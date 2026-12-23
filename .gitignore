@@ -1,0 +1,12 @@
+.DS_Store
+/QA/
+/dist/
+/.build/
+/FangDesk-v0.1.html
+/docs/验证记录.md
+*.xcuserstate
+*.xcuserdatad/
+*.p12
+*.p8
+.env
+*.mobileprovision

@@ -1,0 +1,396 @@
+import AppKit
+
+@main @MainActor final class Mountain: NSObject, NSApplicationDelegate {
+  static func main() {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    let delegate = Mountain()
+    app.delegate = delegate
+    withExtendedLifetime(delegate) { app.run() }
+  }
+  let desktop = DesktopScene()
+  var plan = DeskPlan(version: 1, mode: .classic, wallpaper: .keep)
+  var custom = [HTMLCard]()
+  var cardFailures = 0
+  var capacityIssues = 0
+  var heartbeat: Timer?
+  var observer: NSObjectProtocol?
+  var ready = false
+  let runtimeID = UUID().uuidString
+  let picture = Picture(frame: Box(origin: .zero, size: Item.picture.base))
+  let summit = Summit(frame: Box(origin: .zero, size: Item.summit.base))
+  let months = Months(frame: Box(origin: .zero, size: Item.months.base))
+  let wishes = Wishes(frame: Box(origin: .zero, size: Item.wishes.base))
+  var tiles = [Item: Tile]()
+  var status: NSStatusItem!
+  var saved = Arrangement()
+  var others = [Box]()
+  var tentative: [Box]?
+  var elapsed = 0
+  var prefs = UserDefaults.standard
+  let key = "tilesV11"
+  var session = FocusSession()
+  lazy var focus = FocusStage()
+  func togglePeek() {
+    guard session.running else { return }
+    session.peeking.toggle()
+    updateFocusStatus()
+  }
+  func showPlanner() {
+    if session.presenting && focus.showing {
+      let scene = focus.scene
+      hour.edit(on: scene, area: scene.words.hit, current: session.title)
+    } else {
+      hour.edit()
+    }
+  }
+  func syncScene() {
+    let actual = summit.timing && !summit.demo
+    session.sync(
+      timing: actual, live: actual && summit.deadline != nil, task: hour.active?.text, defaults: prefs)
+    if summit.focusLine != session.title {
+      summit.focusLine = session.title
+      summit.needsDisplay = true
+    }
+    if summit.sceneVisible != session.presenting {
+      summit.sceneVisible = session.presenting
+      summit.needsDisplay = true
+    }
+    if session.presenting && !spot(.summit).hidden,
+      let screen = tiles[.summit]?.screen ?? NSScreen.screens.first
+    {
+      if !focus.showing {
+        hour.pop.close()
+        progress.pop.close()
+      }
+      focus.display(on: screen, session: session, summit: summit)
+    } else if focus.showing {
+      if hour.pop.isShown { hour.pop.close() }
+      focus.retire()
+    }
+  }
+  let progress = ProgressCard(frame: Box(origin: .zero, size: Item.progress.base))
+  let hour = HourCard(frame: Box(origin: .zero, size: Item.hour.base))
+  var beforeReset: Arrangement?
+  var shelf: [Box] {
+    [690, 870, 1050, 1230].map { x in Box(x: x - 68, y: 848 - 56, width: 136, height: 142) }
+  }
+  var start: [Item: Spot] {
+    let screen = NSScreen.screens.first?.frame.width ?? 1920
+    let right = max(376, screen - 360)
+    let short = (NSScreen.screens.first?.visibleFrame.height ?? 900) < 760
+    let top = short ? max(46, (Place.screens.first?.minY ?? 30) + 7) : 70.0
+    return [
+      .picture: Spot(x: 16, y: top + 360, width: 344, banner: true),
+      .hour: Spot(x: 16, y: top + 180, width: 344),
+      .progress: Spot(x: right, y: top, width: 344),
+      .months: Spot(x: 16, y: top, width: 344, hidden: short && plan.mode == .create),
+      .wishes: Spot(x: short ? right : 16, y: top + (short ? 360 : 540), width: 344),
+      .summit: Spot(x: Ridge.target.minX, y: Ridge.target.minY, width: 344),
+    ]
+  }
+  func record() {
+    saved.page = picture.page
+    if let encoded = try? JSONEncoder().encode(saved) { prefs.set(encoded, forKey: key) }
+  }
+  func spot(_ k: Item) -> Spot { saved.spots[k.rawValue] ?? start[k]! }
+  func applyLayout() {
+    guard tiles.count == Item.allCases.count else { return }
+    var fixed = others
+    var waiting = [Item]()
+    var layout = [Item: Box]()
+    let screens = Place.screens
+    for kind in [Item.summit] + Item.allCases.filter({ $0 != .summit }) {
+      let s = spot(kind)
+      let tile = tiles[kind]!
+      tile.locked = s.pinned
+      if s.hidden {
+        if tile.isVisible { tile.orderOut(nil) }
+        continue
+      }
+      let box = s.rectangle(kind)
+      if screens.contains(where: { $0.contains(box) }) && Place.fits(box, fixed, 0.5) {
+        fixed.append(box)
+        layout[kind] = box
+      } else {
+        waiting.append(kind)
+      }
+    }
+    var displaced = [Item]()
+    for k in waiting {
+      let t = tiles[k]!
+      let last = t.frameOnDesk
+      if t.isVisible && last.size == spot(k).rectangle(k).size && screens.contains(where: { $0.contains(last) })
+        && Place.fits(last, fixed, 0.5)
+      {
+        layout[k] = last
+        fixed.append(last)
+      } else {
+        displaced.append(k)
+      }
+    }
+    for k in displaced {
+      let r = Place.locate(spot(k).rectangle(k), fixed + shelf, limits: screens)
+      layout[k] = r
+      fixed.append(r)
+    }
+    for (k, r) in layout {
+      let tile = tiles[k]!
+      if tile.frameOnDesk != r || !tile.isVisible { tile.setBox(r) }
+      if !tile.isVisible { tile.orderFrontRegardless() }
+    }
+    if spot(.summit).hidden {
+      summit.eraseText()
+      if summit.demo { summit.clear() }
+    }
+    if ready { reposition() }
+  }
+  func moved(_ kind: Item, _ rect: Box, _ snap: Bool) {
+    let blocked = others + tiles.compactMap { (k, t) in k != kind && t.isVisible ? t.frameOnDesk : nil }
+    let resizing = tiles[kind]?.frameOnDesk.size != rect.size
+    let b = Place.locate(rect, resizing ? blocked + shelf : blocked, snap: saved.align && snap)
+    var s = spot(kind)
+    s.x = b.minX
+    s.y = b.minY
+    s.width = kind == .summit ? 344 : b.width
+    saved.spots[kind.rawValue] = s
+    tiles[kind]?.setBox(b)
+    if kind == .summit { prefs.set(true, forKey: "manualPosition") }
+    if beforeReset != nil {
+      beforeReset = nil
+      updateMenu()
+    }
+    reposition()
+    record()
+  }
+  func resize(_ kind: Item, _ width: Double, banner: Bool = false) {
+    guard let box = tiles[kind]?.frameOnDesk else { return }
+    saved.spots[kind.rawValue]?.banner = banner
+    let n = Spot(x: box.minX, y: box.minY, width: width, banner: banner).rectangle(kind)
+    moved(kind, n, false)
+  }
+  func visible(_ k: Item, _ visible: Bool) {
+    var s = spot(k)
+    s.hidden = !visible
+    saved.spots[k.rawValue] = s
+    beforeReset = nil
+    record()
+    applyLayout()
+    syncScene()
+    updateMenu()
+  }
+  func showAll() {
+    for k in Item.allCases { saved.spots[k.rawValue]?.hidden = false }
+    record()
+    applyLayout()
+    updateMenu()
+  }
+  func resetPositions() {
+    if let b = beforeReset {
+      saved.spots = b.spots
+      beforeReset = nil
+    } else {
+      beforeReset = saved
+      prefs.removeObject(forKey: "manualPosition")
+      for k in Item.allCases {
+        var s = start[k]!
+        s.hidden = spot(k).hidden
+        s.pinned = spot(k).pinned
+        if !s.pinned { saved.spots[k.rawValue] = s }
+      }
+    }
+    record()
+    applyLayout()
+    updateMenu()
+  }
+  func switchMonth(_ amount: Int) {
+    months.now = Date()
+    months.offset = amount == 0 ? 0 : max(-1200, min(1200, months.offset + amount))
+    months.needsDisplay = true
+  }
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    if !ready { return true }
+    if !tiles.values.contains(where: { $0.isVisible }) { showAll() } else { status.button?.performClick(nil) }
+    return true
+  }
+  func applicationWillTerminate(_ note: Notification) {
+    if ready {
+      record()
+      report(stopped: true)
+    }
+    heartbeat?.invalidate()
+    desktop.stop()
+    if let observer { DistributedNotificationCenter.default().removeObserver(observer) }
+  }
+  func applicationDidChangeScreenParameters(_ note: Notification) {
+    guard !tiles.isEmpty else { return }
+    for t in tiles.values { t.cancelDrag() }
+    others = Place.readOther()
+    refreshComposition(reset: true)
+    syncScene()
+    summit.reader?.fit()
+  }
+  func applicationDidFinishLaunching(_ note: Notification) {
+    #if FD_TEST
+      if CommandLine.arguments.contains("--check") {
+        Task { @MainActor in await self.check() }
+        return
+      }
+    #endif
+    do {
+      let profile = try Profile.load()
+      let defaults = try profile.initialize()
+      try launch(profile, defaults)
+    } catch {
+      let alert = NSAlert()
+      alert.messageText = "FangDesk · 还没有完成配置"
+      alert.informativeText = error.localizedDescription
+      NSApp.activate(ignoringOtherApps: true)
+      alert.runModal()
+      NSApp.terminate(nil)
+    }
+  }
+  func launch(_ profile: Profile, _ defaults: UserDefaults) throws {
+    FD.active = profile
+    prefs = defaults
+    plan = profile.plan
+    if let selected = prefs.string(forKey: "wallpaperChoice").flatMap(WallpaperChoice.init(rawValue:)) {
+      plan.wallpaper = selected
+    }
+    let root = profile.folder
+    wishes.store = Store.shared
+    others = Place.readOther()
+    refreshComposition(reset: false)
+    if NSScreen.screens.isEmpty { throw SetupIssue("请在 Mac 图形界面登录后启动。") }
+    if let data = prefs.data(forKey: key),
+      let original = try? JSONDecoder().decode(Arrangement.self, from: data)
+    {
+      saved = original
+    }
+    let firstRun = saved.spots.isEmpty
+    hour.prefs = prefs
+    progress.prefs = prefs
+    session = FocusSession()
+    summit.prepare(prefs)
+    hour.toolTip = hour.active?.text
+    for k in Item.allCases {
+      if let s = saved.spots[k.rawValue], s.width == s.family(k).width, s.x.isFinite, s.y.isFinite { continue }
+      saved.spots[k.rawValue] = start[k]
+    }
+    if !spot(.summit).pinned && !prefs.bool(forKey: "manualPosition") {
+      saved.spots[Item.summit.rawValue]?.x = Ridge.target.minX
+      saved.spots[Item.summit.rawValue]?.y = Ridge.target.minY
+    }
+    picture.page = (0..<5).contains(saved.page) ? saved.page : 4
+    picture.load(root.appendingPathComponent("Album.plist"))
+    picture.changed = { [weak self] in self?.record() }
+    wishes.refresh()
+    func refreshWords() {
+      if let words = wishes.goals?.words {
+        summit.yearWords = words.map { String($0.prefix(4)) }.joined(separator: "   ")
+      }
+    }
+    refreshWords()
+    months.toolTip = "滚动翻月，点日期回到本月"
+    wishes.toolTip = "点 +1 记录进度，点关键词切换。右键可编辑或撤销。"
+    let views: [NSView] = [picture, months, wishes, summit, progress, hour]
+    for k in Item.allCases {
+      let tile = Tile(k, views[k.rawValue])
+      tile.context = { [weak self] kind in self?.cardMenu(kind) ?? NSMenu() }
+      tile.move = { [weak self] kind, b, a in self?.moved(kind, b, a) }
+      tiles[k] = tile
+    }
+    tiles[.picture]?.step = { [weak self] in self?.picture.step($0) }
+    tiles[.months]?.step = { [weak self] in self?.switchMonth($0) }
+    tiles[.summit]?.step = { [weak self] n in self?.summit.step(n) }
+    status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    status.button?.image = NSImage(systemSymbolName: "sunrise.fill", accessibilityDescription: "FangDesk")
+    status.button?.toolTip = "FangDesk · 添加或移除单个小组件"
+    hour.changed = { [weak self] text in
+      guard let self else { return }
+      self.session.update(text, defaults: self.prefs)
+      if self.session.running { self.session.peeking = false }
+      self.updateFocusStatus()
+    }
+    summit.returnToScene = { [weak self] in if self?.session.peeking == true { self?.togglePeek() } }
+    focus.scene.edit = { [weak self] in self?.showPlanner() }
+    focus.scene.pause = { [weak self] in self?.summit.tap() }
+    focus.scene.reveal = { [weak self] in self?.togglePeek() }
+    focus.scene.options = { [weak self] in self?.cardMenu(.summit) ?? NSMenu() }
+    summit.effect = { [weak self] _ in self?.updateFocusStatus() }
+    applyLayout()
+    updateFocusStatus()
+    if firstRun {
+      for (k, t) in tiles where t.isVisible && !spot(k).pinned {
+        let frame = t.frameOnDesk
+        saved.spots[k.rawValue]?.x = frame.minX
+        saved.spots[k.rawValue]?.y = frame.minY
+      }
+    }
+    ready = true
+    reloadCards()
+    updateMenu()
+    record()
+    observer = DistributedNotificationCenter.default().addObserver(
+      forName: NSNotification.Name("com.afangteam.FangDesk.refresh"), object: nil, queue: .main
+    ) { [weak self] _ in
+      Task { @MainActor in self?.reloadCards() }
+    }
+    heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.tick() }
+    }
+  }
+  var lastFocusState = ""
+  func updateFocusStatus() {
+    syncScene()
+    let state =
+      "\(session.peeking)-\(summit.reading)-\(summit.playing)-\(summit.timing)-\(summit.deadline != nil)-\(summit.finished != nil)-\(summit.demo)-\(summit.minutes)"
+    if lastFocusState != state {
+      lastFocusState = state
+      updateMenu()
+    }
+    let label =
+      summit.demo
+      ? "" : summit.timing ? " " + summit.time(summit.remaining) : summit.finished != nil ? " 休息一下" : ""
+    guard let button = status.button, button.title != label else { return }
+    status.length = label.isEmpty ? NSStatusItem.squareLength : NSStatusItem.variableLength
+    button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+    button.imagePosition = label.isEmpty ? .imageOnly : .imageLeft
+    button.title = label
+  }
+  func tick() {
+    elapsed += 1
+    if elapsed % 10 == 0 {
+      hour.refresh()
+      progress.needsDisplay = true
+      if plan.wallpaper == .keep, desktop.file != desktop.source { refreshComposition(reset: true) }
+      report()
+    }
+    summit.pulse()
+    updateFocusStatus()
+    if !spot(.wishes).hidden {
+      wishes.refresh()
+      if let words = wishes.goals?.words {
+        summit.yearWords = words.map { String($0.prefix(4)) }.joined(separator: "   ")
+      }
+    }
+    if !Calendar.current.isDateInToday(months.now) {
+      months.now = Date()
+      months.needsDisplay = true
+    }
+    if NSEvent.pressedMouseButtons == 0 {
+      for t in tiles.values where t.activePointer { t.cancelDrag() }
+      if elapsed % 5 == 0, let t = tiles[.summit], t.isVisible { summit.syncHorizon(t.frameOnDesk) }
+      let current = Place.readOther()
+      if current == others {
+        tentative = nil
+      } else if tentative == current {
+        others = current
+        tentative = nil
+        applyLayout()
+      } else {
+        tentative = current
+      }
+    }
+  }
+}

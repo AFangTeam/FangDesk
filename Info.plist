@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+<key>CFBundleName</key><string>FangDesk</string>
+<key>CFBundleDisplayName</key><string>FangDesk</string>
+<key>CFBundleExecutable</key><string>FangDesk</string>
+<key>CFBundleIdentifier</key><string>com.afangteam.FangDesk</string>
+<key>CFBundleIconFile</key><string>Mountain.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>VERSION</string>
+<key>FDRevision</key><string>REVISION</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSCalendarsFullAccessUsageDescription</key><string>可选功能。仅在本机读取今天的日程，供你选择接下来一小时的安排。可拒绝，仍能手动填写。</string>
+</dict>
+</plist>

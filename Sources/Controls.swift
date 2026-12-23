@@ -1,0 +1,298 @@
+import AppKit
+
+@MainActor private final class Choice: NSMenuItem {
+  var handler: (() -> Void)?
+  @objc func apply() { handler?() }
+}
+@MainActor extension NSMenu {
+  fileprivate func row(
+    _ name: String, _ symbol: String? = nil, enabled: Bool = true, on: Bool = false,
+    _ action: @escaping () -> Void
+  ) {
+    autoenablesItems = false
+    let i = Choice(title: name, action: #selector(Choice.apply), keyEquivalent: "")
+    i.target = i
+    i.handler = action
+    i.isEnabled = enabled
+    i.state = on ? .on : .off
+    if let icon = symbol { i.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil) }
+    addItem(i)
+  }
+  fileprivate func group(_ name: String, _ icon: String, menu: NSMenu) {
+    let item = NSMenuItem(title: name, action: nil, keyEquivalent: "")
+    item.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
+    item.submenu = menu
+    addItem(item)
+  }
+  fileprivate func heading(_ text: String) {
+    let i = NSMenuItem(title: text, action: nil, keyEquivalent: "")
+    i.isEnabled = false
+    addItem(i)
+  }
+}
+extension Mountain {
+  func updateMenu() {
+    let m = NSMenu()
+    let sun = summit
+    if session.running && !spot(.summit).hidden {
+      m.row(session.peeking ? "回到专注画面" : "暂时查看桌面", "rectangle.on.rectangle") { [weak self] in self?.togglePeek()
+      }
+      m.row("修改这一小时的安排", "pencil") { [weak self] in self?.showPlanner() }
+    }
+    if sun.timing || sun.finished != nil || sun.reading || sun.demo {
+      if sun.finished == nil && !sun.demo {
+        if sun.reading { m.row("显示提词器", "text.quote") { sun.reader?.orderFrontRegardless() } }
+        let live = sun.reading ? sun.playing : sun.deadline != nil
+        let name = sun.reading ? "试读" : "专注"
+        m.row((live ? "暂停" : "继续") + name, live ? "pause" : "play") { sun.tap() }
+      }
+      m.row(sun.reading ? "清空试读文案" : sun.demo ? "结束预演" : "收起专注计时", "xmark") {
+        sun.eraseText()
+        sun.clear()
+      }
+      m.addItem(.separator())
+    } else if !spot(.summit).hidden {
+      m.row("开始专注 · \(sun.minutes) 分钟", "sun.horizon") { sun.begin(sun.minutes) }
+      m.row(
+        plan.mode == .gift ? "拆开新年信 · 12 秒" : sun.scene?.motif == .sun ? "日落预演 · 12 秒" : "新年预演 · 12 秒", "sunset"
+      ) { sun.previewSunset() }
+      m.row("从剪贴板试读文案", "text.quote") { sun.paste() }
+      m.addItem(.separator())
+    }
+    m.row("阿方山景 · 退出即还原", "photo", on: plan.wallpaper == .mountain) { [weak self] in
+      self?.chooseWallpaper(.mountain)
+    }
+    m.row("保留我的壁纸", "photo.on.rectangle", on: plan.wallpaper == .keep) { [weak self] in
+      self?.chooseWallpaper(.keep)
+    }
+    m.row("重新分析并放置" + sun.skyTitle, "viewfinder", enabled: !spot(.summit).pinned) { [weak self] in
+      self?.recenter()
+    }
+    if cardFailures + capacityIssues > 0 { m.heading("有卡片未显示，请检查 HTML 或腾出空间") }
+    if !custom.isEmpty {
+      m.row("显示自定义卡片", "rectangle.stack", on: !prefs.bool(forKey: "hideHTML")) { [weak self] in
+        guard let self else { return }
+        self.prefs.set(!self.prefs.bool(forKey: "hideHTML"), forKey: "hideHTML")
+        self.reposition()
+        self.updateMenu()
+      }
+    }
+    m.row("打开自定义组件目录", "folder") { NSWorkspace.shared.open(FD.widgets) }
+    m.row("重新载入 HTML 组件", "arrow.clockwise") { [weak self] in self?.reloadCards() }
+    m.heading("FangDesk  ·  勾选要显示的小组件")
+    for k in Item.allCases {
+      let hidden = spot(k).hidden
+      m.row(k.title, k.symbol, on: !hidden) { [weak self] in self?.visible(k, hidden) }
+    }
+    if Item.allCases.contains(where: { spot($0).hidden }) {
+      m.row("全部显示", "square.grid.2x2") { [weak self] in self?.showAll() }
+    }
+    m.addItem(.separator())
+    m.row("靠近时自动对齐", on: saved.align) { [weak self] in
+      self?.saved.align.toggle()
+      self?.record()
+      self?.updateMenu()
+    }
+    m.row(beforeReset == nil ? "整理未锁定的卡片" : "撤销整理", "rectangle.3.group") { [weak self] in self?.resetPositions()
+    }
+    m.addItem(.separator())
+    m.row("退出 FangDesk", "power") { NSApp.terminate(nil) }
+    status.menu = m
+  }
+  func cardMenu(_ k: Item) -> NSMenu {
+    let m = NSMenu(title: k.title)
+    let s = spot(k)
+    switch k {
+    case .hour:
+      m.row("安排下一小时", "pencil") { [weak self] in self?.hour.edit() }
+      m.row("清空本次安排", "xmark", enabled: hour.active != nil) { [weak self] in self?.hour.save("") }
+    case .progress:
+      m.row("今年", "calendar", on: !progress.life) { [weak self] in self?.progress.showYear() }
+      m.row("设置人生进度…", "slider.horizontal.3") { [weak self] in self?.progress.configure() }
+    case .summit:
+      let sun = summit
+      if sun.reading {
+        m.row(sun.playing ? "暂停试读" : "继续试读", sun.playing ? "pause" : "play") { sun.tap() }
+        m.row("从头试读", "backward.end") { sun.rewind() }
+        let speed = NSMenu()
+        for n in Set([80, 120, 160, 200, 240, 280, 320, 360, 400, 440, 480, sun.pace]).sorted() {
+          speed.row("每分钟 \(n) 字", on: n == sun.pace) { sun.changeSpeed(n) }
+        }
+        m.group("语速", "gauge.with.dots.needle.33percent", menu: speed)
+        m.row("结束并清空文案", "xmark") { sun.eraseText() }
+      } else if sun.demo {
+        m.row("结束预演", "stop") { sun.clear() }
+      } else if sun.timing {
+        if session.running {
+          m.row(session.peeking ? "回到专注画面" : "暂时查看桌面", "rectangle.on.rectangle") { [weak self] in
+            self?.togglePeek()
+          }
+          m.row("修改这一小时的安排", "pencil") { [weak self] in self?.showPlanner() }
+        }
+        m.row(sun.deadline != nil ? "暂停专注" : "继续专注", sun.deadline != nil ? "pause" : "play") { sun.tap() }
+        m.row("结束专注", "stop") { sun.clear() }
+      } else {
+        m.row("开始专注 · \(sun.minutes) 分钟", "sun.horizon") { sun.begin(sun.minutes) }
+        let choices = NSMenu()
+        for n in [5, 15, 25, 45, 60, 90] { choices.row("\(n) 分钟", on: n == sun.minutes) { sun.begin(n) } }
+        m.group("按时长开始", "timer", menu: choices)
+        m.row(
+          plan.mode == .gift ? "拆开新年信 · 12 秒" : sun.scene?.motif == .sun ? "日落预演 · 12 秒" : "新年预演 · 12 秒",
+          "sunset"
+        ) { sun.previewSunset() }
+        m.row("从剪贴板试读文案", "text.quote") { sun.paste() }
+        m.heading("也可以直接拖入文字或文稿")
+      }
+      m.addItem(.separator())
+      m.row("恢复推荐位置", "mountain.2", enabled: !s.pinned) { [weak self] in
+        self?.recenter()
+      }
+      let styles = NSMenu()
+      for (i, t) in ["简约数字", "经典衬线", "隐藏时钟"].enumerated() {
+        styles.row(t, on: (sun.quiet ? 2 : sun.style) == i) {
+          sun.quiet = i == 2
+          if i < 2 { sun.style = i }
+          sun.save()
+          sun.needsDisplay = true
+        }
+      }
+      m.group("钟面", "clock", menu: styles)
+    case .picture:
+      let free = !picture.busy && !picture.broken && picture.picker == nil
+      let index = picture.page
+      m.row("更换这张照片…", "photo.badge.plus", enabled: free) { [weak self] in
+        DispatchQueue.main.async { self?.picture.pick() }
+      }
+      m.row("粘贴照片", "doc.on.clipboard", enabled: free) { [weak self] in _ = self?.picture.accept(.general) }
+      m.row("撤销上次更换", "arrow.uturn.backward", enabled: free && picture.album.previous != nil) { [weak self] in
+        self?.picture.undo()
+      }
+      m.addItem(.separator())
+      m.row("上一张", "chevron.left") { [weak self] in self?.picture.step(-1) }
+      m.row("下一张", "chevron.right") { [weak self] in self?.picture.step(1) }
+      m.row("恢复这张原图", "arrow.counterclockwise", enabled: free && picture.album.slots[index] != nil) {
+        [weak self] in self?.picture.reset()
+      }
+      if picture.album.slots.compactMap({ $0 }).count > 1 {
+        m.row("恢复全部原图", "photo.stack", enabled: free) { [weak self] in self?.picture.reset(true) }
+      }
+    case .months:
+      m.row("回到本月", "calendar") { [weak self] in self?.switchMonth(0) }
+      m.row("上个月", "chevron.left") { [weak self] in self?.switchMonth(-1) }
+      m.row("下个月", "chevron.right") { [weak self] in self?.switchMonth(1) }
+      m.row("打开日历", "arrow.up.right.square") {
+        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") {
+          NSWorkspace.shared.open(app)
+        }
+      }
+    case .wishes:
+      wishes.refresh()
+      m.row("编辑心愿和进度…", "pencil") { [weak self] in DispatchQueue.main.async { self?.editGoals() } }
+      m.row("撤销上次更改", "arrow.uturn.backward", enabled: wishes.undoPair != nil) { [weak self] in
+        self?.wishes.undoLast()
+      }
+      if let g = wishes.goals {
+        let sub = NSMenu()
+        for (i, word) in g.words.enumerated() {
+          sub.row(word, on: g.focus == i) { [weak self] in self?.wishes.change(i + 3) }
+        }
+        m.group("切换关键词", "scope", menu: sub)
+      }
+    }
+    m.addItem(.separator())
+    let sizes = NSMenu()
+    for family in k.sizes {
+      sizes.row(family.title, on: s.family(k) == family) { [weak self] in
+        self?.resize(k, family.width, banner: family == .medium)
+      }
+    }
+    if k.sizes.count > 1 { m.group("调整大小", "arrow.up.left.and.arrow.down.right", menu: sizes) }
+    m.row(s.pinned ? "解锁位置" : "锁定位置", s.pinned ? "lock.open" : "lock") { [weak self] in
+      self?.saved.spots[k.rawValue]?.pinned.toggle()
+      self?.tiles[k]?.locked = !s.pinned
+      self?.beforeReset = nil
+      self?.record()
+      self?.updateMenu()
+    }
+    m.row("移除「" + k.title + "」", "minus.circle") { [weak self] in self?.visible(k, false) }
+    return m
+  }
+  func editGoals() {
+    let base: Goals
+    do { base = try wishes.store.read() } catch {
+      guard !FileManager.default.fileExists(atPath: wishes.store.url.path) else {
+        let m = NSAlert()
+        m.messageText = "无法读取原心愿，已保留原文件"
+        m.runModal()
+        return
+      }
+      base = Goals()
+    }
+    let alert = NSAlert()
+    alert.messageText = "编辑新年心愿"
+    alert.informativeText = "修改会同步到原来的心愿卡。进度不能超过目标。"
+    let form = NSView(frame: Box(x: 0, y: 0, width: 414, height: 198))
+    func caption(_ text: String, _ x: Int, _ y: Int) {
+      let f = NSTextField(labelWithString: text)
+      f.textColor = .secondaryLabelColor
+      f.frame = Box(x: x, y: y, width: 95, height: 19)
+      form.addSubview(f)
+    }
+    var fields = [NSTextField]()
+    func field(_ text: String, _ x: Int, _ y: Int, _ w: Int) {
+      let f = NSTextField(string: text)
+      f.frame = Box(x: x, y: y, width: w, height: 24)
+      f.isEditable = true
+      f.isSelectable = true
+      f.lineBreakMode = .byClipping
+      form.addSubview(f)
+      fields.append(f)
+    }
+    caption("心愿", 0, 172)
+    caption("已完成", 248, 172)
+    caption("目标", 334, 172)
+    for (i, g) in base.goals.enumerated() {
+      let y = 142 - i * 32
+      field(g.title, 0, y, 238)
+      field(String(g.count), 248, y, 76)
+      field(String(g.target), 334, y, 76)
+    }
+    caption("关键词", 0, 42)
+    for (i, word) in base.words.enumerated() { field(word, 104 * i, 12, 98) }
+    alert.accessoryView = form
+    alert.addButton(withTitle: "保存")
+    alert.addButton(withTitle: "取消")
+    alert.window.initialFirstResponder = fields.first
+    NSApp.activate(ignoringOtherApps: true)
+    while alert.runModal() == .alertFirstButtonReturn {
+      let values = fields.map { $0.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) }
+      var next = base
+      for i in 0..<3 {
+        next.goals[i] = Goal(
+          title: values[3 * i], count: Int(values[i * 3 + 1]) ?? -1, target: Int(values[i * 3 + 2]) ?? 0)
+      }
+      next.words = Array(values.suffix(4))
+      if (try? next.checked()) == nil {
+        alert.informativeText = "请填完所有字段。心愿最多 48 字，关键词最多 16 字。目标为 1 至 99999 的整数，进度在 0 和目标之间。"
+        continue
+      }
+      do {
+        let result = try wishes.store.update { g in
+          guard g == base else { throw CocoaError(.fileWriteFileExists) }
+          g = next
+        }
+        if result != base { wishes.undoPair = (base, result) }
+        wishes.error = false
+        wishes.refresh()
+        wishes.needsDisplay = true
+      } catch {
+        let info = NSAlert()
+        info.messageText = "保存未完成"
+        info.informativeText = "请检查文件是否可写，或重新打开编辑器查看最新的心愿。"
+        info.runModal()
+        wishes.refresh()
+      }
+      return
+    }
+  }
+}

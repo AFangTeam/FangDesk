@@ -1,0 +1,178 @@
+import AppKit
+import Foundation
+
+enum Route: String, Codable { case classic, create, gift }
+enum WallpaperChoice: String, Codable { case mountain, keep }
+enum Motif: String, Codable, CaseIterable {
+  case auto, sun, moon, kite, lantern, constellation, drawing
+  var name: String {
+    switch self {
+    case .auto: return "自动"
+    case .sun: return "太阳"
+    case .moon: return "月亮"
+    case .kite: return "风筝"
+    case .lantern: return "天灯"
+    case .constellation: return "星座"
+    case .drawing: return "我的图案"
+    }
+  }
+}
+
+struct SetupIssue: LocalizedError {
+  let reason: String
+  init(_ reason: String) { self.reason = reason }
+  var errorDescription: String? { reason }
+}
+
+struct DeskPlan: Codable {
+  let version: Int
+  let mode: Route
+  var wallpaper: WallpaperChoice
+  var motif: Motif?
+  var message: String?
+  var words: [String]?
+  var colors: [String]?
+  var drawing: [[[Double]]]?
+  var goals: [Goal]?
+  var minutes: Int?
+  var placement: [Double]?
+  var caption: String?
+
+  func validate() throws {
+    func valid(_ word: String, _ limit: Int) -> Bool {
+      !word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && word.count <= limit
+        && word.rangeOfCharacter(from: .controlCharacters) == nil
+    }
+    guard version == 1 else { throw SetupIssue("配置版本不匹配，请让 Agent 读取当前安装说明。") }
+    if mode == .gift {
+      guard let words, words.count == 4, let message, valid(message, 28) else {
+        throw SetupIssue("新年惊喜需要四个关键词和一条专属寄语。")
+      }
+    }
+    if let message, !valid(message, 28) { throw SetupIssue("寄语长度为 1–28 个字符。") }
+    if let caption, !valid(caption, 16) { throw SetupIssue("元素名称长度为 1–16 个字符。") }
+    if let words, words.count != 4 || !words.allSatisfy({ valid($0, 4) }) {
+      throw SetupIssue("请写四个关键词，每个最多四字。")
+    }
+    if let colors,
+      colors.count != 2
+        || !colors.allSatisfy({ $0.range(of: "^#[0-9a-fA-F]{6}$", options: .regularExpression) != nil })
+    {
+      throw SetupIssue("配色需要两种 #RRGGBB 颜色。")
+    }
+    if let goals,
+      goals.count != 3
+        || !goals.allSatisfy({
+          valid($0.title, 20) && (1...99999).contains($0.target) && (0...$0.target).contains($0.count)
+        })
+    {
+      throw SetupIssue("需要三项有效目标，请检查目标值和完成数。")
+    }
+    if let minutes, ![5, 15, 25, 45, 60, 90].contains(minutes) { throw SetupIssue("专注时长无效。") }
+    if let placement,
+      placement.count != 2 || !(0.33...0.67).contains(placement[0]) || !(0.30...0.48).contains(placement[1])
+    {
+      throw SetupIssue("请将元素放在屏幕中间偏上。")
+    }
+    if motif == .drawing || drawing != nil {
+      guard motif == .drawing, let drawing, (1...16).contains(drawing.count),
+        drawing.allSatisfy({
+          (2...60).contains($0.count)
+            && $0.allSatisfy({
+              $0.count == 2 && $0.allSatisfy { (0...100).contains($0) }
+            })
+        })
+      else { throw SetupIssue("请检查图案的折线与坐标。") }
+    }
+  }
+}
+
+enum FD {
+  static let home = FileManager.default.homeDirectoryForCurrentUser
+    .appendingPathComponent("Library/Application Support/FangDesk", isDirectory: true)
+  static var active: Profile?
+  static var directory: URL { active?.folder ?? home }
+  static var widgets: URL { directory.appendingPathComponent("Widgets", isDirectory: true) }
+  static var version: String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+  }
+
+  static func read(_ url: URL, maxBytes: Int) throws -> Data {
+    let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey])
+    guard values.isRegularFile == true, values.isSymbolicLink != true,
+      (values.fileSize ?? Int.max) <= maxBytes
+    else { throw SetupIssue("文件过大或类型无效。") }
+    let data = try Data(contentsOf: url)
+    guard data.count <= maxBytes else { throw SetupIssue("超过文件大小限制。") }
+    return data
+  }
+  static func isFolder(_ url: URL) -> Bool {
+    guard let meta = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else {
+      return false
+    }
+    return meta.isDirectory == true && meta.isSymbolicLink != true
+  }
+  static func write(_ json: [String: Any], to url: URL) throws {
+    try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys, .prettyPrinted])
+      .write(to: url, options: .atomic)
+  }
+}
+
+struct Profile {
+  let id: String
+  let folder: URL
+  let plan: DeskPlan
+  var suite: String { "com.afangteam.FangDesk.profile." + id }
+  static func load(home: URL = FD.home) throws -> Profile {
+    let profiles = home.appendingPathComponent("Profiles")
+    guard FD.isFolder(home), FD.isFolder(profiles),
+      let data = try? FD.read(home.appendingPathComponent("Current"), maxBytes: 80),
+      let id = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+      UUID(uuidString: id)?.uuidString == id.uppercased()
+    else {
+      throw SetupIssue("请先让你的 Agent 从 github.com/AFangTeam/FangDesk 配置桌面。")
+    }
+    let folder = profiles.appendingPathComponent(id)
+    guard FD.isFolder(folder), FD.isFolder(folder.appendingPathComponent("Widgets")) else {
+      throw SetupIssue("配置目录无效。")
+    }
+    let payload = try FD.read(folder.appendingPathComponent("setup.json"), maxBytes: 65536)
+    let plan = try JSONDecoder().decode(DeskPlan.self, from: payload)
+    try plan.validate()
+    let html = try cards(in: folder.appendingPathComponent("Widgets"))
+    if plan.mode == .create && html.isEmpty { throw SetupIssue("请让 Agent 先生成至少一张原创卡片。") }
+    guard html.count <= 8 else { throw SetupIssue("最多 8 张 HTML 卡片。") }
+    return Profile(id: id, folder: folder, plan: plan)
+  }
+  static func cards(in directory: URL) throws -> [URL] {
+    guard FD.isFolder(directory) else { throw SetupIssue("自定义组件目录不可用。") }
+    return try FileManager.default.contentsOfDirectory(
+      at: directory, includingPropertiesForKeys: nil,
+      options: .skipsHiddenFiles
+    ).filter { $0.pathExtension.lowercased() == "html" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+  }
+  func initialize() throws -> UserDefaults {
+    guard let prefs = UserDefaults(suiteName: suite) else { throw SetupIssue("无法载入配置。") }
+    let store = Store(url: folder.appendingPathComponent("goals.json"))
+    if !FileManager.default.fileExists(atPath: store.url.path) {
+      try store.update { value in
+        if plan.mode != .classic {
+          value.goals = [
+            Goal(title: "读完一本书", count: 0, target: 1), Goal(title: "去散步", count: 0, target: 12),
+            Goal(title: "记录开心的瞬间", count: 0, target: 52),
+          ]
+          value.weeks = Array(repeating: 0, count: 52)
+        }
+        if let words = plan.words { value.words = words }
+        if let goals = plan.goals {
+          value.goals = goals
+          value.weeks = Array(repeating: 0, count: 52)
+        }
+      }
+    } else {
+      _ = try store.read()
+    }
+    if prefs.object(forKey: "sunDuration") == nil, let n = plan.minutes { prefs.set(n, forKey: "sunDuration") }
+    return prefs
+  }
+}

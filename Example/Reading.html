@@ -1,0 +1,30 @@
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px -apple-system;color:#182f3c;user-select:none;height:100vh;overflow:hidden;
+background:radial-gradient(ellipse at 94% 0,#f6efda 0%,transparent 54%),linear-gradient(152deg,#eaf6fb,#a9cadf);padding:18px 22px}
+header{display:flex;align-items:center;justify-content:space-between;letter-spacing:.08em}h2{font:600 23px -apple-system;margin:10px 0}
+button{border:0;color:inherit;font:500 14px -apple-system;background:#ffffff99;border-radius:22px;padding:7px 14px;cursor:pointer}button:active{transform:translateY(1px)}
+#dots{display:flex;gap:5px;margin-top:10px}i{height:3px;flex:1;background:#24506a29;border-radius:2px}i.done{background:#2c6780}
+</style>
+<header>我的阅读周 <span id="day"></span></header>
+<h2>每天读十页书</h2>
+<button id="step">今天读完了</button>
+<div id="dots"></div>
+<script>
+const key=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
+const button=document.querySelector('button'),dots=document.querySelector('#dots');
+let days=[];
+function draw(){
+ const today=new Date();
+ document.querySelector('#day').textContent=(today.getMonth()+1)+' 月 '+today.getDate()+' 日';
+ button.textContent=days.includes(key(today))?'✓ 今天已读完 · 撤销':'今天读完了';
+ dots.replaceChildren();
+ for(let i=6;i>=0;i--){const day=new Date();day.setDate(today.getDate()-i);const dot=document.createElement('i');
+ if(days.includes(key(day)))dot.className='done';dots.append(dot)}
+}
+button.disabled=true;
+(async()=>{const saved=await window.FangDesk.load();days=Array.isArray(saved)?saved:[];draw();button.disabled=false})();
+button.onclick=async()=>{const id=key(new Date());const before=days;
+ days=days.includes(id)?days.filter(x=>x!==id):[...days,id].slice(-30);draw();
+ try{await window.FangDesk.save(days)}catch{days=before;draw();button.textContent='未保存，请重试'}};
+setInterval(draw,60000);
+</script>

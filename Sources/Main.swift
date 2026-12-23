@@ -13,6 +13,10 @@ import AppKit
   var custom = [HTMLCard]()
   var cardFailures = 0
   var capacityIssues = 0
+  var compacted = Set<Item>()
+  var folderState = "off"
+  var folderDetail = ""
+  var folderReview: FolderReview?
   var heartbeat: Timer?
   var observer: NSObjectProtocol?
   var ready = false
@@ -73,13 +77,31 @@ import AppKit
   let hour = HourCard(frame: Box(origin: .zero, size: Item.hour.base))
   var beforeReset: Arrangement?
   var shelf: [Box] {
-    [690, 870, 1050, 1230].map { x in Box(x: x - 68, y: 848 - 56, width: 136, height: 142) }
+    Guides.current.shelf
   }
   var start: [Item: Spot] {
     let screen = NSScreen.screens.first?.frame.width ?? 1920
     let right = max(376, screen - 360)
     let short = (NSScreen.screens.first?.visibleFrame.height ?? 900) < 760
     let top = short ? max(46, (Place.screens.first?.minY ?? 30) + 7) : 70.0
+    if plan.version == 2 {
+      let guide = Guides.current
+      let tools = plan.toolsToShow
+      let full = tools.count == 4
+      return [
+        .wishes: Spot(x: guide.left, y: guide.top + (full ? 360 : 0), width: 344, hidden: !plan.showWishes),
+        .months: Spot(
+          x: guide.left, y: guide.top + (full ? 0 : 180), width: 344, hidden: !tools.contains("calendar")),
+        .hour: Spot(
+          x: full ? guide.left : guide.right, y: guide.top + (full ? 180 : 0), width: 344,
+          hidden: !tools.contains("hour")),
+        .progress: Spot(x: guide.right, y: guide.top, width: 344, hidden: !tools.contains("year")),
+        .picture: Spot(
+          x: guide.right, y: guide.top + (full ? 360 : 180), width: 344, hidden: !tools.contains("photo"),
+          banner: true),
+        .summit: Spot(x: Ridge.target.minX, y: Ridge.target.minY, width: 344, hidden: !plan.showSky),
+      ]
+    }
     return [
       .picture: Spot(x: 16, y: top + 360, width: 344, banner: true),
       .hour: Spot(x: 16, y: top + 180, width: 344),
@@ -96,6 +118,10 @@ import AppKit
   func spot(_ k: Item) -> Spot { saved.spots[k.rawValue] ?? start[k]! }
   func applyLayout() {
     guard tiles.count == Item.allCases.count else { return }
+    if plan.version == 2 {
+      applyRails()
+      return
+    }
     var fixed = others
     var waiting = [Item]()
     var layout = [Item: Box]()
@@ -149,6 +175,7 @@ import AppKit
     let blocked = others + tiles.compactMap { (k, t) in k != kind && t.isVisible ? t.frameOnDesk : nil }
     let resizing = tiles[kind]?.frameOnDesk.size != rect.size
     let b = Place.locate(rect, resizing ? blocked + shelf : blocked, snap: saved.align && snap)
+    if plan.version == 2 && kind != .summit { prefs.set(true, forKey: "moved.\(kind.rawValue)") }
     var s = spot(kind)
     s.x = b.minX
     s.y = b.minY
@@ -196,7 +223,10 @@ import AppKit
         var s = start[k]!
         s.hidden = spot(k).hidden
         s.pinned = spot(k).pinned
-        if !s.pinned { saved.spots[k.rawValue] = s }
+        if !s.pinned {
+          saved.spots[k.rawValue] = s
+          prefs.removeObject(forKey: "moved.\(k.rawValue)")
+        }
       }
     }
     record()
@@ -210,7 +240,11 @@ import AppKit
   }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
     if !ready { return true }
-    if !tiles.values.contains(where: { $0.isVisible }) { showAll() } else { status.button?.performClick(nil) }
+    if plan.version == 1 && !tiles.values.contains(where: { $0.isVisible }) {
+      showAll()
+    } else {
+      status.button?.performClick(nil)
+    }
     return true
   }
   func applicationWillTerminate(_ note: Notification) {
@@ -219,6 +253,7 @@ import AppKit
       report(stopped: true)
     }
     heartbeat?.invalidate()
+    custom.forEach { $0.stop() }
     desktop.stop()
     if let observer { DistributedNotificationCenter.default().removeObserver(observer) }
   }
@@ -272,6 +307,7 @@ import AppKit
     progress.prefs = prefs
     session = FocusSession()
     summit.prepare(prefs)
+    summit.primaryAction = { [weak self] action in self?.performSky(action) }
     hour.toolTip = hour.active?.text
     for k in Item.allCases {
       if let s = saved.spots[k.rawValue], s.width == s.family(k).width, s.x.isFinite, s.y.isFinite { continue }
@@ -328,11 +364,12 @@ import AppKit
       }
     }
     ready = true
+    configureFolderReview()
     reloadCards()
     updateMenu()
     record()
     observer = DistributedNotificationCenter.default().addObserver(
-      forName: NSNotification.Name("com.afangteam.FangDesk.refresh"), object: nil, queue: .main
+      forName: NSNotification.Name("com.afangteam.FangDesk.series3.refresh"), object: nil, queue: .main
     ) { [weak self] _ in
       Task { @MainActor in self?.reloadCards() }
     }

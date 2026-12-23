@@ -1,0 +1,25 @@
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;color:var(--fd-ink,#282436);font:13px -apple-system;background:linear-gradient(140deg,var(--fd-paper,#fff7e7),var(--fd-wash,#f4d2a3));user-select:none}
+button{display:grid;width:100%;height:100%;align-content:space-between;justify-items:start;color:inherit;background:none;border:0;text-align:left;padding:17px;cursor:pointer}
+span{font-size:13px;font-weight:500}strong{font:600 21px -apple-system}svg{width:72px;height:54px;color:var(--fd-accent,#86432e)}.hold circle{transform-origin:center;animation:easeEye 5s ease-in-out infinite alternate}
+@keyframes easeEye{to{transform:scale(.55)}}@media(prefers-reduced-motion:reduce){.hold circle{animation:none}}
+</style>
+<button id="rest" aria-label="望向远处二十秒"><span>给眼睛放个假</span>
+<svg viewBox="0 0 96 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 33 Q48 -14 92 33 Q48 80 4 33Z"/><circle cx="48" cy="33" r="15"/><circle cx="48" cy="33" r="6" fill="currentColor"/><path d="M48 0v5M28 4l3 5M68 4l-3 5"/></svg>
+<strong>望远 20 秒</strong></button>
+<script>
+const button=document.querySelector('button'),title=document.querySelector('strong');
+let until=0,timer;
+function update(){
+ const left=Math.ceil((until-Date.now())/1000);
+ if(left>0){title.textContent='看远处 · '+left+'s';return}
+ clearInterval(timer);button.classList.remove('hold');
+ title.textContent=until?'好，回来吧':'望远 20 秒';until=0;
+}
+function rest(){
+ if(until){until=0;update();return}
+ until=Date.now()+20000;button.classList.add('hold');update();timer=setInterval(update,300)
+}
+button.onclick=rest;
+window.addEventListener('fangdeskactivate',event=>{event.preventDefault();rest()});
+</script>

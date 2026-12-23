@@ -31,6 +31,6 @@ for cpu in $archs; do
  xcrun swiftc "${flags[@]}" -target "$cpu-apple-macosx14.0" -module-name FangDesk "$files[@]" -o "$stage/$cpu/FangDesk"
 done
 xcrun lipo -create "$stage"/*/FangDesk -output "$app/Contents/MacOS/FangDesk"
-codesign --force --options runtime --sign - "$app"
+codesign --force --options runtime --entitlements FangDesk.entitlements --sign - "$app"
 codesign --verify --strict "$app"
 echo "$app"

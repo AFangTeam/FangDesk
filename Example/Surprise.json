@@ -1,0 +1,11 @@
+{
+  "scope":"all", "mode":"gift", "wallpaper":"keep", "organize":"later",
+  "folders":[{"name":"出发之前","symbol":"suitcase.fill"},{"name":"在路上","symbol":"tram.fill"},{"name":"窗外的风景","symbol":"camera.fill"},{"name":"回程笔记","symbol":"book.closed.fill"}],
+  "cards":[{"file":"Reading.html","size":"2x1","side":"right"}],
+  "tools":[],
+  "goals":[{"title":"周末徒步","target":12,"count":0},{"title":"看一座新城","target":3,"count":0},{"title":"写旅行手记","target":12,"count":0}],
+  "action":"reflection","rehearse":false,
+  "motif":"drawing","caption":"纸飞机",
+  "drawing":[[[4,46],[95,10],[64,85],[45,65],[31,81],[29,57],[4,46]],[[29,57],[95,10],[42,64],[31,81]],[[42,64],[64,85]]],
+  "message":"那张一直舍不得用的年假，留给春天的第一班车。","words":["春天","车窗","远山","抵达"]
+}

@@ -1,42 +1,52 @@
-# 换一台 Mac 怎么测 · Testing on another Mac
+# 换一台 Mac 验证 · Cross-Mac test
 
-请在要测试的 Mac 上，把这一句话发给能操作本机的 Agent。
+在测试机上复制[完整提示词](PROMPTS.zh-CN.md)的最后一句。选你日常用的、能操作这台 Mac 的 Agent。优先找从没装过 Xcode 或命令行开发工具的 Mac，也欢迎 Intel、不同缩放和多显示器。不要为了测试卸载已有工具。
 
-```text
-请按 https://github.com/AFangTeam/FangDesk 的说明，带我选择并配置我的 Mac 桌面。
-```
+## 一台机器试一条就有用
 
-每台设备试一组就有用。优先试从未装过 Xcode 或命令行开发工具的 Mac。不要为了测试卸载已有工具。
-
-| 组合 | 重点观察 |
+| 组合 | 观察点 |
 |---|---|
-| 阿方同款 × 阿方山景 | 太阳和山脊是否对齐，专注能否暂停、继续，菜单里的 12 秒预演能否结束 |
-| 全新组件 × 保留壁纸 | 试一张「今天浇过花了吗」卡片，点击、撤销后再点一次，重新载入 HTML 后是否记得选择 |
-| 新年惊喜 × 保留壁纸 | 分享一个你愿意使用的具体细节，观察图案会不会挡住主体，点信封看完 12 秒，再试普通专注 |
+| 同款 × 山景 | 太阳贴合山脊，点按专注能暂停和恢复，拖入一段不含隐私的文字能试读，菜单预演约 12 秒 |
+| 同款 × 保留 | 无需写新卡片，心愿可计数，图案避开主体，退出后系统壁纸不变 |
+| 共创 × 山景 | 左右留空，不挡中间的太阳与下方四个文件夹，确认新工具能解决你说的问题 |
+| 共创 × 保留 | 试一张能撤销的阅读卡，关掉 Agent，重开 App 后再查看记录 |
+| 惊喜 × 山景 | 新年计划与日常工具同时存在，日常点按和打开新年信能分开用 |
+| 惊喜 × 保留 | 试着只提供一个心愿，看看图案与壁纸是否合拍、能否真的用上、寄语是否写给你 |
 
-每种组合都检查一次选项和 Token 提示是否在安装前出现。两次选择中途取消，不应更改应用和当前配置。选保留壁纸时，留意 Agent 有没有如实说明图片读取失败。选山景时，退出应用后应恢复之前的桌面。关闭 Agent 后，日常操作仍然可用。
+每台都记录自由度、用量提示、壁纸、整理意愿是否询问。中途取消应保留原配置。也可以依次使用三个章节，记录前一章的状态，再看后一章是否保留。测试机没有历史记忆时，Agent 应简短追问，不应假装了解你。
 
-**首次打开由你决定。** 如果系统拦截，记录系统提示和停在哪一步即可。不要关闭系统防护或让 Agent 代点。日历可以拒绝。看见安装成功不代表打开成功。
+## 文件和系统弹窗由本人决定
 
-## 建议的反馈格式
+1. 想只看外观，可以选稍后整理。想验位置，请在独立测试账户预置四份无关紧要的本地样本，如一张图、一段音频、一份文档和一个压缩包。勿用关联工程素材、公司文件或正在同步的重要文件。
+2. 选预览，检查清单，第一次点「暂不整理」。确认没有新文件夹或移动。再从菜单栏「预览桌面整理」打开，取消全选，只选测试样本后确认。Finder 可拒绝自动化。请记录实际位置、权限和排序结果。不要为测试改全局设置。
+3. 试「撤回文件整理」。无改动的样本应回到桌面，四个文件夹保留。可在另一次测试中修改一份已归档样本，确认撤回时它留在原位。文件恢复需要切回原分类配置。如果原分类目录曾更名、被替换或位置有变，请先人工核对。
+4. 系统可能阻止未公证的测试版首次启动。按 [Apple 官方说明](https://support.apple.com/zh-cn/102445)自行判断。不要绕过防护。若受阻，记录停在哪一步即可。日历可拒绝，其他系统权限也由本人处理。
 
-只提供愿意公开的内容。请勿上传整份日志、配置、壁纸或个人寄语。需要反馈时可以使用 [Issues](https://github.com/AFangTeam/FangDesk/issues)。
+## 反馈只写必要信息
+
+可在 [Issues](https://github.com/AFangTeam/FangDesk/issues) 自行反馈。不要公开壁纸、文件名、配置、个人寄语、项目数据或完整日志。
 
 ```text
-macOS 版本 / 芯片 / 屏幕分辨率或缩放
-Agent 名称 / 此前是否装有开发工具
-选了哪两项 / 是否出现预算和选择题
-下载校验 / 首次启动 / 画面与点击 / 退出恢复
-如果没通过，写下停在哪一步、提示原文和预期表现
-可选：Agent 提供的实际用量，以及是否包含排错
+macOS 版本，芯片，桌面缩放，显示器数量
+Agent 名称，是否已有开发工具
+选的路线和壁纸，是否预览文件
+下载校验，首次打开，点击效果，重启保留，退出还原
+实际问题，预期结果，最少复现步骤
+选填：Agent 显示的实际 Token 用量，是否包含排错或接项目
 ```
 
-## Independent installation
+## Agent verification and recovery
 
-Use the one-sentence prompt in the [English README](../README.md). A Mac that has never had developer tools installed is particularly helpful. Leave existing tools in place. Try classic with mountains, a new persistent card with your wallpaper, or a gift over a personal image. Check the two questions, cancellation, macOS warnings, element placement, a real click, persistence and quit. If you choose to share a result, include the OS, CPU family, scale, agent, choices, exact failing step and sanitized error. Never post a personal letter or desktop screenshot without reviewing it.
+Use the [setup guide](AGENT_START.md). Confirm the uploader, release tag, archive checksum and macOS prompts. `install` does not launch the app. `start` requests a normal launch. `status` checks the live PID, profile, version and receipt age (≤35 seconds). Check for the requested chapters, `annualVisible`, `elementVisible`, expected `visibleCards`, `failedCards`, `noRoom` and `omitted`. A visual check and real click are still needed.
 
-## Maintainer evidence
+- `loading` is temporary. `review` means a local decision is pending. `attention` requires a closer look. `stopped` or a stale report never proves a running app. `visualReady` is tracked separately from file work.
+- `folderState` can be `off`, `later`, `review`, `deferred`, `previous`, `positioned`, `partial`, `attention` or `restored`. Only a fresh `positioned` indicates the current operation received the expected coordinates. `previous` means a journal exists. `analysis=fallback` means the image could not guide placement. Keep that distinction in feedback.
+- The app lives at `~/Applications/FangDesk 0.3.app`. Local files live under `~/Library/Application Support/FangDesk/Series3/`. Profiles use separate UUIDs. `Current` selects one profile. `Ports` and the file journal are shared within this series. Card state, settings and notes also use macOS preferences. The journal contains local filenames. Keep it private and available for recovery.
+- To restore a prior visual setup, quit from the menu, run `/bin/zsh -f scripts/setup.zsh activate PREVIOUS_UUID` and start again. Use the original folder set to undo moves. Do not remove Finder directories or clear the journal. For an unwanted setup, quit first. Moving the application to Trash leaves data and existing files in place. The previous release uses its own application and data paths.
+- To diagnose an adapter, first verify an ordinary offline card. Test the [writing example](PROJECTS.md) with synthetic state. Confirm the user’s project separately.
 
-On a logged-in development Mac with Xcode, run `Tests/run.zsh`. It briefly shows desktop panels and reads the primary wallpaper locally. Generated results stay in a unique `.build/test.*` directory. This checks simulated answers to both prompts, validation, six route/background combinations, generated AppKit scenes, WebKit interaction and state, focus controls, a timed New Year reveal and the original wallpaper setting after teardown. The app test process runs with an empty developer-tool search path. It cannot prove Gatekeeper behavior or another Mac's installation.
+## Maintainer verification
 
-Use `./build.sh release` for the universal binary. Package only the resulting app and preserve the signed bundle. Verify the archive's SHA-256 against the release. Source revisions are embedded as `FDRevision`. No viewer has to run these maintainer steps.
+In a logged-in macOS development environment run `./Tests/run.zsh`. This compiles test code and briefly displays application panels. It uses synthetic file trees, local sample photos, isolated profiles and a one-shot example project. The test build skips Finder placement on the real desktop. The application checks run with the compiler search paths disabled. This does not prove an independent Mac can open the downloaded build.
+
+For a release, start from a clean commit and run `./build.sh release` with Xcode installed on the maintainer machine. Verify both architectures, code signature integrity, the embedded revision, resources and checksums before publishing. Keep the archive and SHA-256 file matched to that tag. Check a public anonymous download separately. Do not replace an existing release.

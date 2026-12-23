@@ -38,13 +38,21 @@ struct DeskPlan: Codable {
   var placement: [Double]?
   var caption: String?
 
+  var chapters: [Chapter]?
+  var folders: [FolderSpec]?
+  var organize: FolderChoice?
+  var tools: [String]?
+  var cards: [CardSpec]?
+  var action: SkyAction?
+  var target: String?
+  var rehearse: Bool?
   func validate() throws {
     func valid(_ word: String, _ limit: Int) -> Bool {
       !word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && word.count <= limit
         && word.rangeOfCharacter(from: .controlCharacters) == nil
     }
-    guard version == 1 else { throw SetupIssue("配置版本不匹配，请让 Agent 读取当前安装说明。") }
-    if mode == .gift {
+    guard [1, 2].contains(version) else { throw SetupIssue("配置版本不匹配，请让 Agent 读取当前安装说明。") }
+    if needsLetter {
       guard let words, words.count == 4, let message, valid(message, 28) else {
         throw SetupIssue("新年惊喜需要四个关键词和一条专属寄语。")
       }
@@ -69,6 +77,7 @@ struct DeskPlan: Codable {
       throw SetupIssue("需要三项有效目标，请检查目标值和完成数。")
     }
     if let minutes, ![5, 15, 25, 45, 60, 90].contains(minutes) { throw SetupIssue("专注时长无效。") }
+    try validateDesign()
     if let placement,
       placement.count != 2 || !(0.33...0.67).contains(placement[0]) || !(0.30...0.48).contains(placement[1])
     {
@@ -89,7 +98,7 @@ struct DeskPlan: Codable {
 
 enum FD {
   static let home = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/FangDesk", isDirectory: true)
+    .appendingPathComponent("Library/Application Support/FangDesk/Series3", isDirectory: true)
   static var active: Profile?
   static var directory: URL { active?.folder ?? home }
   static var widgets: URL { directory.appendingPathComponent("Widgets", isDirectory: true) }
@@ -122,7 +131,7 @@ struct Profile {
   let id: String
   let folder: URL
   let plan: DeskPlan
-  var suite: String { "com.afangteam.FangDesk.profile." + id }
+  var suite: String { "com.afangteam.FangDesk.series3.profile." + id }
   static func load(home: URL = FD.home) throws -> Profile {
     let profiles = home.appendingPathComponent("Profiles")
     guard FD.isFolder(home), FD.isFolder(profiles),
@@ -130,7 +139,7 @@ struct Profile {
       let id = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
       UUID(uuidString: id)?.uuidString == id.uppercased()
     else {
-      throw SetupIssue("请先让你的 Agent 从 github.com/AFangTeam/FangDesk 配置桌面。")
+      throw SetupIssue("请让你的 Agent 参考 GitHub 上 AFangTeam 的 FangDesk 配置桌面。")
     }
     let folder = profiles.appendingPathComponent(id)
     guard FD.isFolder(folder), FD.isFolder(folder.appendingPathComponent("Widgets")) else {
@@ -140,8 +149,13 @@ struct Profile {
     let plan = try JSONDecoder().decode(DeskPlan.self, from: payload)
     try plan.validate()
     let html = try cards(in: folder.appendingPathComponent("Widgets"))
-    if plan.mode == .create && html.isEmpty { throw SetupIssue("请让 Agent 先生成至少一张原创卡片。") }
+    if plan.version == 1 && plan.mode == .create && html.isEmpty { throw SetupIssue("请让 Agent 先生成至少一张原创卡片。") }
     guard html.count <= 8 else { throw SetupIssue("最多 8 张 HTML 卡片。") }
+    if plan.version == 2 {
+      guard Set(html.map { $0.lastPathComponent }) == Set((plan.cards ?? []).map { $0.file }) else {
+        throw SetupIssue("组件清单与 Widgets 中的文件不一致。")
+      }
+    }
     return Profile(id: id, folder: folder, plan: plan)
   }
   static func cards(in directory: URL) throws -> [URL] {
@@ -153,10 +167,11 @@ struct Profile {
   }
   func initialize() throws -> UserDefaults {
     guard let prefs = UserDefaults(suiteName: suite) else { throw SetupIssue("无法载入配置。") }
+    try restoreInheritedState(prefs)
     let store = Store(url: folder.appendingPathComponent("goals.json"))
     if !FileManager.default.fileExists(atPath: store.url.path) {
       try store.update { value in
-        if plan.mode != .classic {
+        if plan.version == 2 || plan.mode != .classic {
           value.goals = [
             Goal(title: "读完一本书", count: 0, target: 1), Goal(title: "去散步", count: 0, target: 12),
             Goal(title: "记录开心的瞬间", count: 0, target: 52),

@@ -10,3 +10,5 @@
 *.p8
 .env
 *.mobileprovision
+
+/work/

@@ -1,48 +1,65 @@
-# Creating one viewer's desktop
+# Design for this person
 
-Stay in the private draft. Use `scripts/setup.zsh validate` before installing. The validator checks file shape and limits. Review the code separately. Nothing here grants access to the viewer's files or accounts.
+Use [AGENT_START.md](AGENT_START.md) for setup. Start from one friction point and one thing they wish they did more often. A ten-second action they will repeat beats a dashboard of things they already know. Reuse a FangDesk control if it does the job. Acknowledge what you remembered without printing private history. With no prior context, ask for one small detail.
 
-## HTML cards
+**Spend tokens on the decision.** Which moment? What can a click change? How does the viewer know it worked? What would feel like encouragement on a difficult day? Let the host handle the layout, time, theme, storage and reveal. Reuse one template, change the interaction, then test it. A repriced or relabeled static demo does not count as a new tool.
 
-Write a self-contained UTF-8 fragment for a 344 × 164 point WebKit panel with rounded corners. Use inline CSS, inline JavaScript and optional inline SVG or small data images. The host supplies the doctype, encoding and security policy. Design for a glance, one obvious action and an undo or reset. Prefer system type and readable contrast. Allow for dates, numbers and translations to grow. Avoid hover-only actions, links and keyboard-dependent workflows.
+## One answer file
 
-- 1–8 cards in `create`, 0–8 otherwise. Actual capacity depends on the screen. Start with one.
-- File names like `Reading.html` must match `[A-Za-z0-9_-]+\.html`. Maximum 512 KiB each. Use real files only.
-- Each card has a nonpersistent WebKit data store. Two asynchronous bridge calls provide up to 16 KiB of local JSON per profile and filename. A rename starts a different state. Await writes, handle errors, disable buttons while restoring state and avoid duplicate submissions.
-- No remote resources, trackers, external navigation, frames, file controls, widgets that ask for credentials or arbitrary code downloads. The host blocks ordinary network loads and exposes no native command interface. Only install trusted code. Do not describe this as a sandbox for malicious HTML.
+Use `scope`, `mode`, `wallpaper` and, when appropriate, `organize` from the interview. `prepare` supplies version 2 and the chapter list. Keep existing chapters. Use a new, separate profile to replace an entire design. For a full plan see [co-design](../Example/Creative.json) or [agent surprise](../Example/Surprise.json). The names, wishes and personal stories there are fictional. Only read the relevant example.
 
-```js
-const previous = await window.FangDesk.load()     // null on first use
-await window.FangDesk.save({ done: true })       // JSON-serializable values only
+### 1 · Finding a file
+
+Four real directories share a shelf near 79% screen height. On the reference 1920 × 1080 desktop their centers are (690,848), (870,848), (1050,848) and (1230,848) in points. Positions respond to the usable screen and Dock. Avoid changing Finder settings.
+
+Each folder has a 1–16 character `name` using letters, numbers, internal spaces, underscores or hyphens. Choose short names that tell the viewer where to look. A `symbol` string can name an available system symbol. Omit it for the original clapperboard, box, paper plane and book. Keep those drawings with the mountain preset. Use `extensions` and `keywords` only for exceptions. An example is `{"name":"课程","extensions":["pdf"],"keywords":["讲义","作业"]}`. Keep names unchanged once the viewer has confirmed moves. The organizer will refuse a conflicting set.
+
+### 2 · A useful click and a goal beyond work
+
+```json
+{"scope":"widgets","mode":"create","wallpaper":"keep",
+ "goals":[{"title":"写随笔","count":0,"target":12},{"title":"散步","count":0,"target":50},{"title":"看海","count":0,"target":2}],
+ "tools":["hour"],"cards":[{"file":"Rest.html","size":"1x1"}]}
 ```
 
-[Reading.html](../Example/Reading.html) demonstrates a seven-day reading habit with local persistence. [Today.html](../Example/Today.html) is a minimal reference. Design a fresh card from the viewer's need. For example, an illustrator who forgets breaks could get a single button that records the last stretch and shows the elapsed time. A stock price ticker needs network access and is outside this host's current capabilities.
+Three distinct goals, titles ≤20 characters (shorter than eight reads best), integer target 1–99999, count from zero to target. Put the most meaningful one first. Include at least one life goal. Use truthful counts. This interactive wish card is supplied by the host. The optional `year` card tracks elapsed time separately.
 
-Test in FangDesk. Verify the first click, repeat or undo, the result after `reload` and the status receipt. A loaded page can still contain a JavaScript error.
+Select any of `hour`, `calendar`, `year`, `photo` as `tools`. Use `[]` to show only goals and new HTML. Creative widgets need at least one tool or card. Default to a single useful counterpart to the wish card, then add at most one or two if justified. Preserve negative space. The host balances left and right, keeps the center and shelf clear and tries to avoid visible system widgets. Optional `side` is `auto`, `left` or `right`. No pixel coordinates for cards.
 
-## New Year gifts
+| FangDesk key | Actual window in points | Working example |
+|---|---|---|
+| `1x1` | 164 × 164 | [Look away for 20 seconds](../Example/Rest.html) |
+| `2x1` | 344 × 164 | [One-tap reading log](../Example/Reading.html) |
+| `4x4` | 344 × 344 | [Progress from a local project](../Example/Project.html) |
 
-Give a memory an object the viewer recognizes. Ask about one concrete moment and the next step it points to. A person who kept postponing a trip might get a folded paper plane. Use their own details with permission. Keep names, sensitive facts and other people's messages out of the gift. It will be visible on their desktop.
+<p><img src="rest.png" width="164" alt="Small timer card"> <img src="reading.png" width="344" alt="Medium reading card"></p>
+<p><img src="project.png" width="344" alt="Large writing project card"></p>
 
-Use the new motif as the interactive clock. The regular click starts focus and the small envelope reveals a 12-second transition to 2027. The host supplies the animation, controls, pause, resume and text rehearsal. A custom drawing controls the shape, not the underlying native behavior. No build step is needed.
+These are project labels for three Mac-style footprints with 16 pt gutters. The host displays desktop panels outside WidgetKit. Match filenames exactly in `draft/Widgets`. Up to eight UTF-8 files, 512 KiB each, short ASCII letters, digits, underscore or hyphen plus `.html`. Additional files cannot create more screen space. `prepare` preserves existing cards by filename. Keep the same name for a revision, choose a new one for unrelated state.
 
-- Required in `gift` mode: `message` (1–28 characters) and `words` (exactly four short labels of 1–4 characters each). Count Unicode code points conservatively. Use short language-appropriate phrases. Avoid outputting the surprise before the viewer opens it.
-- Prefer an original line drawing or a deliberately chosen motif with a short caption. Add colors only when they fit the scene. The viewer can keep their own wallpaper with any motif.
-- [A complete paper plane example](../Example/gift.json) shows the format. Invent a different design for a different story. Never substitute the example for personal input.
+Use inline HTML, CSS, SVG and JavaScript. Native type, one legible number or verb, one clear action, 16–22 pt insets, no scrolling or decorative filler. Use `var(--fd-paper)`, `--fd-wash`, `--fd-ink`, `--fd-accent`, `--fd-light` and `--fd-shade`. Respect reduced motion. The host supplies theme updates, a 22 pt corner mask and a nonpersistent WebKit view. External scripts, network fetch, navigation, file drops, arbitrary code execution through the host and frames are unavailable. Inline data images work. Use trusted code only.
 
-## Plan reference
+`await FangDesk.load()` returns JSON or `null`. `await FangDesk.save(value)` persists ≤16 KiB of JSON per filename. Handle rejects without showing false success. Use `textContent` for dynamic data. Test the empty case, click, undo and reopen. For an authorized existing project read [PROJECTS.md](PROJECTS.md).
 
-A plan is a UTF-8 JSON object up to 64 KiB. Use `version: 1`, one of `classic`, `create` or `gift` for `mode` and one of `mountain` or `keep` for `wallpaper`. Omit unused options. No extra fields, control characters or blank labels.
+### 3 · Something worth opening tomorrow
 
-| Field | Accepted values |
+```json
+{"scope":"surprise","mode":"gift","wallpaper":"keep","motif":"kite",
+ "caption":"去看海","action":"reflection","rehearse":false,
+ "words":["海风","留白","出发","再见"],"message":"下次写满日程前，先给海边留一个下午。"}
+```
+
+Keep existing goals. When starting here, add three real goals as above. A specific detail only this person recognizes works better than a slogan. Four words of 1–4 characters each and a 1–28 character message accompany a 12-second reveal. The envelope or menu opens the letter separately. Pick **one** daily action for the object itself.
+
+| `action` | Primary click |
 |---|---|
-| `motif` | `auto` (default), `sun`, `moon`, `kite`, `lantern`, `constellation`, `drawing` |
-| `drawing` | For `drawing` only. 1–16 polylines with 2–60 [x,y] points each. Both coordinates 0–100, origin at top left. Use clean, separated strokes. |
-| `caption` | Element name, 1–16 characters |
-| `colors` | Two `#RRGGBB` strings |
-| `placement` | Preferred [x,y] in normalized primary-screen coordinates from the top left, x 0.33–0.67 and y 0.30–0.48. Leave out for automatic placement and the original ridge alignment. |
-| `minutes` | 5, 15, 25, 45, 60 or 90 |
-| `goals` | Exactly three objects with a `title` of 1–20 characters, integer `target` between 1 and 99999 and integer `count` from 0 to target. Start personalized goals at zero unless told otherwise. |
-| `words`, `message` | See the gift requirements above. |
+| `focus` | Start a focus session. `minutes` may be 5, 15, 25, 45, 60 or 90. |
+| `plan` | Open the next-hour planner. Requires `hour`. |
+| `progress` | Add one to goal one. The wish card offers undo. |
+| `reflection` | Write a short note or revisit the last 30. |
+| `unfold` | Open the personal New Year reveal. |
+| `card` | Send a local event to `target`, the exact filename of a visible card. |
 
-The active profile holds the saved goals, letter and custom card files in ordinary local storage. The host stores card state and UI preferences in per-profile macOS preferences. Treat all of these as personal data. Do not commit, upload or include them in bug reports.
+For `card`, use `window.addEventListener('fangdeskactivate', e => { e.preventDefault(); toggleBreak() })`. It cannot authorize a project action. Use `rehearse:true` for people who actually rehearse text.
+
+Prefer `motif:"auto"` for wallpaper-aware placement. Other values are `sun`, `moon`, `kite`, `lantern`, `constellation` and `drawing`. Match the scene. A tiny paper plane can keep tomorrow’s note, a kite can start a break, a constellation can mark a completed walk. For `drawing` add 1–16 polylines of 2–60 [x,y] points on a 0–100 square. See [the example](../Example/Surprise.json). Optional `caption` ≤16 characters, `colors` two hex colors in `#RRGGBB`, `placement` normalized from top left with x 0.33–0.67 and y 0.30–0.48. The original mountain sun aligns itself when placement is omitted.

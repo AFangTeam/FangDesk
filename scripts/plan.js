@@ -1,37 +1,200 @@
-// Validates a local draft without evaluating its HTML. Never prints personal text.
+// Configuration only. Never evaluate generated HTML or log the viewer's private text.
 ObjC.import("Foundation");
-function inspect(plan, count) {
-    const check=(ok, message)=>{if(!ok)throw Error(message)};
-    const word=(s,n)=>typeof s==="string" && s.trim().length>0 &&
-        Array.from(s).length<=n && !/[\x00-\x1f\x7f-\x9f]/.test(s);
-    check(plan && plan.version===1,"version must be 1");
-    check(Object.keys(plan).every(k=>["version","mode","wallpaper","motif","caption","message","words","minutes","colors","goals","placement","drawing"].includes(k)),"Unknown setup field");
-    check(["classic","create","gift"].includes(plan.mode),"Choose an explicit mode");
-    check(["keep","mountain"].includes(plan.wallpaper),"Choose keep or mountain");
-    check(Number.isInteger(count) && count>=0 && count<=8 && (plan.mode!=="create" || count>0),"create needs 1–8 HTML cards");
-    if ("motif" in plan) check(["auto","sun","moon","lantern","kite","constellation","drawing"].includes(plan.motif),"Unknown motif");
-    if ("caption" in plan) check(word(plan.caption,16),"caption must be 1–16 characters");
-    if ("minutes" in plan) check([5,15,25,45,60,90].includes(plan.minutes),"Unsupported duration");
-    if ("colors" in plan) check(Array.isArray(plan.colors) && plan.colors.length===2 &&
-        plan.colors.every(s=>typeof s==="string" && /^#[0-9a-fA-F]{6}$/.test(s)),"colors needs two hex colors");
-    if ("message" in plan || plan.mode==="gift") check(word(plan.message,28),"Write a personal 1–28 character message");
-    if ("words" in plan || plan.mode==="gift") check(Array.isArray(plan.words) && plan.words.length===4 &&
-        plan.words.every(s=>word(s,4)),"Provide four short words, 1–4 characters each");
-    if ("goals" in plan) check(Array.isArray(plan.goals) && plan.goals.length===3 && plan.goals.every(g=>
-        g && word(g.title,20) && Number.isInteger(g.count) && Number.isInteger(g.target) &&
-        g.count>=0 && g.target>0 && g.count<=g.target && g.target<100000),"Expected three valid goals");
-    if ("placement" in plan) check(Array.isArray(plan.placement) && plan.placement.length===2 &&
+const check = (ok, message) => { if (!ok) throw Error(message) }
+const object = a => a && typeof a === "object" && !Array.isArray(a)
+const text = (a,n) => typeof a==="string" && a.trim().length>0 && Array.from(a).length<=n &&
+    !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(a)
+const keys = (a,allowed) => object(a) && Object.keys(a).every(k=>allowed.includes(k))
+const id = a => text(a,40) && /^[a-z][a-z0-9_-]*$/.test(a)
+const unique = a => Array.isArray(a) && new Set(a).size===a.length
+const stages = ["folders","widgets","surprise"]
+const modes = ["classic","create","gift"]
+const sky = ["motif","caption","message","minutes","colors","placement","drawing","action","target","rehearse"]
+const design = ["chapters","organize","folders","cards","tools","action","target","rehearse"]
+const regular = ["version","mode","wallpaper","motif","caption","message","words","minutes","colors","goals","placement","drawing"]
+function inspect(plan,files) {
+    check(object(plan) && [1,2].includes(plan.version),"Invalid version")
+    const current = plan.version===2
+    check(keys(plan,current?regular.concat(design):regular),"Unknown setup field")
+    check(modes.includes(plan.mode),"Choose a mode")
+    check(["keep","mountain"].includes(plan.wallpaper),"Choose keep or mountain")
+    check(files.length<=8 && (current || plan.mode!=="create" || files.length>0),"Missing / too many cards")
+    if("motif" in plan) check(["auto","sun","moon","lantern","kite","constellation","drawing"].includes(plan.motif),"Unknown motif")
+    if("caption" in plan) check(text(plan.caption,16),"caption must be 1–16 characters")
+    if("minutes" in plan) check([5,15,25,45,60,90].includes(plan.minutes),"Unsupported duration")
+    if("colors" in plan) check(Array.isArray(plan.colors) && plan.colors.length===2 &&
+        plan.colors.every(s=>text(s,7)&&/^#[0-9a-fA-F]{6}$/.test(s)),"colors needs two hex colors")
+    if("goals" in plan) check(Array.isArray(plan.goals) && plan.goals.length===3 && plan.goals.every(g=>
+        keys(g,["title","target","count"]) && text(g.title,20) && Number.isInteger(g.count) && Number.isInteger(g.target) &&
+        g.count>=0 && g.target>0 && g.count<=g.target && g.target<100000),"Expected three valid goals")
+    if(plan.goals && current) check(unique(plan.goals.map(g=>g.title.trim().normalize("NFC").toLowerCase())),"Give each goal a distinct title")
+    if("placement" in plan) check(Array.isArray(plan.placement) && plan.placement.length===2 &&
         plan.placement.every(Number.isFinite) && plan.placement[0]>=0.33 && plan.placement[0]<=0.67 &&
-        plan.placement[1]>=0.30 && plan.placement[1]<=0.48,"Placement outside upper center");
-    if ("drawing" in plan || plan.motif==="drawing") check(plan.motif==="drawing" && Array.isArray(plan.drawing) &&
+        plan.placement[1]>=0.30 && plan.placement[1]<=0.48,"Placement outside upper center")
+    if("drawing" in plan || plan.motif==="drawing") check(plan.motif==="drawing" && Array.isArray(plan.drawing) &&
         plan.drawing.length>=1 && plan.drawing.length<=16 && plan.drawing.every(line=>
         Array.isArray(line) && line.length>=2 && line.length<=60 && line.every(p=>
-        Array.isArray(p) && p.length===2 && p.every(v=>Number.isFinite(v)&&v>=0&&v<=100))),"Invalid motif strokes");
-    return [plan.mode,plan.wallpaper,count].join(" ");
+        Array.isArray(p) && p.length===2 && p.every(v=>Number.isFinite(v)&&v>=0&&v<=100))),"Invalid motif strokes")
+    let gift=plan.mode==="gift"
+    if(current) {
+        const c=plan.chapters
+        check(unique(c) && c.length && c.every(k=>stages.includes(k)),"Choose chapters")
+        gift=c.includes("surprise") && (plan.mode!=="classic" || plan.action==="unfold")
+        if(!c.includes("surprise")) check(!sky.some(k=>k in plan),"Enable the surprise chapter first")
+        if(c.includes("folders")) {
+            check(["review","later"].includes(plan.organize),"Ask before reading the desktop")
+            check(Array.isArray(plan.folders) && plan.folders.length===4,"Give four folder definitions")
+            for(const f of plan.folders){
+                check(keys(f,["name","symbol","extensions","keywords"]) && text(f.name,16) && f.name.trim()===f.name &&
+                    /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} _-]*$/u.test(f.name),"Simple folder names only")
+                if("symbol" in f)check(text(f.symbol,64) && /^[a-z0-9.]+$/.test(f.symbol),"Invalid symbol")
+                if("extensions" in f)check(Array.isArray(f.extensions)&&f.extensions.length<=32&&f.extensions.every(s=>text(s,14)&&/^[a-z0-9]+$/.test(s)),"Invalid extensions")
+                if("keywords" in f)check(Array.isArray(f.keywords)&&f.keywords.length<=12&&f.keywords.every(s=>text(s,20)),"Invalid keywords")
+            }
+            check(unique(plan.folders.map(f=>f.name.normalize("NFC").toLowerCase())),"Duplicate folder names")
+        } else check(!("organize" in plan || "folders" in plan),"Enable folders first")
+        const cards="cards" in plan?plan.cards:[]
+        const tools="tools" in plan?plan.tools:[]
+        check(unique(tools) && tools.every(s=>["calendar","hour","year","photo"].includes(s)),"Unknown or duplicate native tool")
+        check(Array.isArray(cards) && cards.length===files.length,"Card list must match Widgets")
+        for(const card of cards) {
+            check(keys(card,["file","size","side","project"]) && text(card.file,69) && /^[a-zA-Z0-9_-]{1,64}\.html$/.test(card.file) && files.includes(card.file),"Check card filename")
+            check(["1x1","2x1","4x4"].includes(card.size),"Use 1x1, 2x1 or 4x4")
+            if("side" in card)check(["auto","left","right"].includes(card.side),"Invalid side")
+            if("project" in card){
+                const p=card.project
+                check(keys(p,["id","action","label"]) && id(p.id) &&
+                    (("action" in p || "label" in p)?id(p.action)&&text(p.label,32):true),"Only one named local capability is allowed")
+            }
+        }
+        check(unique(cards.map(x=>x.file.toLowerCase())),"Duplicate cards")
+        if(!c.includes("widgets"))check(!cards.length && !tools.length,"Enable widgets first")
+        if(c.includes("widgets") && plan.mode!=="classic")check((tools.length||cards.length)&&plan.goals,"Add a tool and three personal goals")
+        if("action" in plan)check(["focus","progress","plan","unfold","reflection","card"].includes(plan.action),"Invalid sky action")
+        if(plan.action==="plan")check(c.includes("widgets") && (!("tools" in plan)||tools.includes("hour")),"Plan action needs the hour card")
+        if("rehearse" in plan)check(typeof plan.rehearse==="boolean","rehearse must be true or false")
+        check(plan.action==="card"?files.includes(plan.target):!("target" in plan),"Card action needs a named target")
+        if("message" in plan)check("words" in plan,"Add four keywords with the letter")
+    }
+    if("message" in plan||gift)check(text(plan.message,28),"Write a personal 1–28 character message")
+    if("words" in plan||gift)check(Array.isArray(plan.words) && plan.words.length===4 && plan.words.every(s=>text(s,4)),"Provide four short words, 1–4 characters each")
+    return [plan.mode,plan.wallpaper,files.length,current?plan.chapters.join("+"):"legacy"].join(" ")
+}
+function read(path) {
+    const data=$.NSData.dataWithContentsOfFile(path)
+    check(data && data.length<=65536,"Invalid file")
+    return JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data,$.NSUTF8StringEncoding)))
+}
+function compose(input,base) {
+    const scope=input.scope||"all"
+    check(stages.includes(scope)||scope==="all","Unknown scope")
+    check(keys(input,regular.concat(design,["scope"])) && !("chapters" in input),"Invalid answer field")
+    if(base)check(base.version===2,"Use a fresh profile for a legacy plan")
+    const requested=scope==="all"?stages:[scope]
+    const route=input.mode||(base&&base.mode)
+    check(modes.includes(route),"Choose how much to personalize")
+    const mode=base && scope!=="all"?base.mode:route
+    if(base && scope==="all" && route==="classic" && (base.mode!=="classic" || (base.cards||[]).length))
+        throw Error("Use fresh for a separate classic profile, or extend selected chapters")
+    const plan=Object.assign({},base||{})
+    if(base && base.organize==="review" && !requested.includes("folders"))plan.organize="later"
+    if(base && input.motif && input.motif!=="drawing")delete plan.drawing
+    if(base && input.action && input.action!=="card")delete plan.target
+    const additions=input.cards
+    const limit=scope==="all"?regular.concat(design):["scope","version","mode","wallpaper"].concat(
+      scope==="folders"?["organize","folders"]:scope==="widgets"?["goals","words","cards","tools"]:sky.concat(["words","goals"]))
+    if(scope!=="all")check(keys(input,limit),"A chapter cannot overwrite another chapter")
+    Object.assign(plan,input)
+    delete plan.scope
+    plan.mode=mode
+    plan.version=2
+    plan.chapters=stages.filter(s=>requested.includes(s)||(base && base.chapters.includes(s)))
+    if(requested.includes("folders")){
+        check(["review","later"].includes(input.organize),"Choose review or later")
+        if(!plan.folders)plan.folders=["影音创作","项目文件","灵感图片","文档资料"].map(name=>({name:name}))
+    }
+    if(requested.includes("widgets") && route!=="classic"){
+        check((input.cards||[]).length||(input.tools||[]).length,"Choose one real tool")
+        check(plan.goals,"Add personal goals")
+        if(!("tools" in plan))plan.tools=[]
+    }
+    if(requested.includes("surprise") && route!=="classic"){
+        check(plan.message && plan.words && plan.action,"Choose the note, words and primary action")
+        if(!("rehearse" in plan))plan.rehearse=false
+    }
+    if(base && additions){
+        const merged=(base.cards||[]).slice()
+        for (const a of additions){
+            const i=merged.findIndex(f=>f.file===a.file)
+            if(i<0)merged.push(a)
+            else merged[i]=a
+        }
+        plan.cards=merged
+    }
+    // Promote a chapter sequence without changing inherited classic defaults.
+    if(base && scope!=="all" && modes.indexOf(route)>modes.indexOf(mode) &&
+        (!plan.chapters.includes("surprise") || (plan.message && plan.words)) &&
+        (!plan.chapters.includes("widgets") || (plan.goals && ((plan.cards||[]).length || (plan.tools||[]).length)))) {
+        if(base.chapters.includes("surprise") && !requested.includes("surprise") && !("rehearse" in plan))plan.rehearse=mode==="classic"
+        plan.mode=route
+    }
+    if(plan.chapters.includes("widgets") && plan.mode!=="classic" && !plan.tools && !plan.cards)plan.tools=["hour"]
+    return plan
+}
+// Optional, explicit opt-in. Only landscape nouns may leave this process.
+function landscape(url) {
+    try {
+        if(!url || !url.isFileURL || !["","localhost"].includes(ObjC.unwrap(url.host)||""))return []
+        if(!["jpg","jpeg","png","tiff","tif","heic","heif","webp","avif"].includes(ObjC.unwrap(url.pathExtension).toLowerCase()))return []
+        const meta=$.NSFileManager.defaultManager.attributesOfItemAtPathError(url.path,null)
+        if(!meta || ObjC.unwrap(meta.objectForKey($.NSFileType))!=="NSFileTypeRegular" ||
+           Number(ObjC.unwrap(meta.objectForKey($.NSFileSize)))>33554432)return []
+        ObjC.import("Vision")
+        const q=$.VNClassifyImageRequest.alloc.init
+        const h=$.VNImageRequestHandler.alloc.initWithURLOptions(url,$.NSDictionary.dictionary)
+        if(!h.performRequestsError($.NSArray.arrayWithObject(q),null))return []
+        const allow=["cityscape","skyscraper","sky","blue_sky","cloudy","stars","night","night_sky",
+                     "mountain","forest","waterfall","ocean","beach","lake","snow","sunset_sunrise","lava","fire"]
+        const tags=[], results=q.results
+        for(let i=0;i<results.count && tags.length<4;i++){
+            const value=results.objectAtIndex(i), name=ObjC.unwrap(value.identifier)
+            if(value.confidence>=0.38 && allow.includes(name))tags.push(name)
+        }
+        return tags
+    } catch(e){return []}
 }
 function run(args) {
-    const data=$.NSData.dataWithContentsOfFile(args[0]);
-    if(!data || data.length>65536)throw Error("Invalid file");
-    const json=ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data,$.NSUTF8StringEncoding));
-    return inspect(JSON.parse(json),Number(args[1]));
+    if(args[0]==="scene"){
+        let hints=[]
+        try {
+            ObjC.import("AppKit")
+            const screen=$.NSScreen.screens.firstObject
+            hints=landscape($.NSWorkspace.sharedWorkspace.desktopImageURLForScreen(screen))
+        } catch(e){}
+        return JSON.stringify({landscape:hints})
+    }
+    if(args[0]==="make"){
+        const base=args[2]?read(args[2]):null
+        if(base && ["keep","mountain"].includes(args[3]))base.wallpaper=args[3]
+        const plan=compose(read(args[1]),base)
+        inspect(plan,(plan.cards||[]).map(f=>f.file))
+        return JSON.stringify(plan,null,2)
+    }
+    if(args[0]==="summary"){
+        const p=read(args[1])
+        return JSON.stringify({mode:p.mode,wallpaper:args[2]||p.wallpaper,chapters:p.chapters,tools:p.tools,
+            cards:(p.cards||[]).map(c=>[c.file,c.size]),hasFolderPlan:!!p.folders,hasNote:!!p.message,hasGoals:!!p.goals,action:p.action})
+    }
+    if(args[0]==="inherit"){
+        const old=read(args[1]),p=read(args[2]),saved=read(args[3])
+        if(p.goals && JSON.stringify(old.goals)!==JSON.stringify(p.goals)){
+            saved.goals=p.goals.map(g=>{
+                const match=saved.goals.find(old=>old.title===g.title)
+                return {title:g.title,count:match?Math.min(match.count,g.target):g.count,target:g.target}
+            })
+        }
+        if(p.words && JSON.stringify(old.words)!==JSON.stringify(p.words))saved.words=p.words
+        return JSON.stringify(saved)
+    }
+    return inspect(read(args[0]),args.slice(1))
 }

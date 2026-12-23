@@ -1,0 +1,10 @@
+{
+  "scope":"all", "mode":"create", "wallpaper":"keep", "organize":"later",
+  "folders":[{"name":"声音剪辑","symbol":"waveform"},{"name":"个人项目","symbol":"hammer.fill"},{"name":"旅行灵感","symbol":"map.fill"},{"name":"读书摘录","symbol":"books.vertical.fill"}],
+  "cards":[{"file":"Reading.html","size":"2x1"},{"file":"Rest.html","size":"1x1"}],
+  "tools":["hour"],
+  "goals":[{"title":"读完 6 本书","count":0,"target":6},{"title":"去看海","count":0,"target":3},{"title":"认真吃晚饭","count":0,"target":100}],
+  "action":"card","target":"Rest.html","rehearse":false,
+  "caption":"海风","motif":"kite","words":["留白","呼吸","走远","回家"],
+  "message":"赶了一年的稿，这一次，去追一阵风吧。"
+}

@@ -54,9 +54,18 @@ extension Mountain {
     } else if !spot(.summit).hidden {
       m.row("开始专注 · \(sun.minutes) 分钟", "sun.horizon") { sun.begin(sun.minutes) }
       m.row(
-        plan.mode == .gift ? "拆开新年信 · 12 秒" : sun.scene?.motif == .sun ? "日落预演 · 12 秒" : "新年预演 · 12 秒", "sunset"
+        plan.hasLetter ? "拆开新年信 · 12 秒" : sun.scene?.motif == .sun ? "日落预演 · 12 秒" : "新年预演 · 12 秒", "sunset"
       ) { sun.previewSunset() }
-      m.row("从剪贴板试读文案", "text.quote") { sun.paste() }
+      if plan.enablesReading { m.row("从剪贴板试读文案", "text.quote") { sun.paste() } }
+      m.addItem(.separator())
+    }
+    if plan.folders != nil {
+      m.row("预览桌面整理…", "folder") { [weak self] in DispatchQueue.main.async { self?.reviewDesktop() } }
+      m.row("重新配色并排列文件夹…", "paintpalette") { [weak self] in DispatchQueue.main.async { self?.refreshFolders() }
+      }
+      m.row("撤回文件整理…", "arrow.uturn.backward") { [weak self] in
+        DispatchQueue.main.async { self?.reverseDesktop() }
+      }
       m.addItem(.separator())
     }
     m.row("阿方山景 · 退出即还原", "photo", on: plan.wallpaper == .mountain) { [weak self] in
@@ -137,11 +146,11 @@ extension Mountain {
         for n in [5, 15, 25, 45, 60, 90] { choices.row("\(n) 分钟", on: n == sun.minutes) { sun.begin(n) } }
         m.group("按时长开始", "timer", menu: choices)
         m.row(
-          plan.mode == .gift ? "拆开新年信 · 12 秒" : sun.scene?.motif == .sun ? "日落预演 · 12 秒" : "新年预演 · 12 秒",
+          plan.hasLetter ? "拆开新年信 · 12 秒" : sun.scene?.motif == .sun ? "日落预演 · 12 秒" : "新年预演 · 12 秒",
           "sunset"
         ) { sun.previewSunset() }
-        m.row("从剪贴板试读文案", "text.quote") { sun.paste() }
-        m.heading("也可以直接拖入文字或文稿")
+        if plan.enablesReading { m.row("从剪贴板试读文案", "text.quote") { sun.paste() } }
+        if plan.enablesReading { m.heading("也可以直接拖入文字或文稿") }
       }
       m.addItem(.separator())
       m.row("恢复推荐位置", "mountain.2", enabled: !s.pinned) { [weak self] in

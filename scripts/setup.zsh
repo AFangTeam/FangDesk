@@ -6,13 +6,13 @@ setopt pipefail
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 readonly here=${0:A:h}
-readonly version=0.2.0
+readonly version=0.3.0
 readonly owner=AFangTeam
 readonly repository="https://github.com/$owner/FangDesk"
 readonly asset="FangDesk-$version-macOS.zip"
 readonly base="$repository/releases/download/v$version"
-readonly root="$HOME/Library/Application Support/FangDesk"
-readonly app="$HOME/Applications/FangDesk.app"
+readonly root="$HOME/Library/Application Support/FangDesk/Series3"
+readonly app="$HOME/Applications/FangDesk 0.3.app"
 fail(){ print -ru2 -- "$*";exit 1; }
 show(){ print -r -- "$*"; }
 system_check(){
@@ -28,14 +28,16 @@ check_plan(){
   [[ -f "$draft/setup.json" && ! -L "$draft/setup.json" && -d "$draft/Widgets" && ! -L "$draft/Widgets" ]] || fail 'Provide setup.json and a real Widgets/ directory.'
   local files=("$draft"/Widgets/*(ND))
   local f
+  local -a names=()
   (( $#files <= 8 )) || fail 'At most eight cards.'
   for f in "$files[@]";do
     [[ -f "$f" && ! -L "$f" && "${f:t}" =~ '^[a-zA-Z0-9_-]+\.html$' && -s "$f" ]] || fail 'Use only non-empty regular HTML files, e.g. Today.html.'
     (( $(stat -f %z "$f") <= 524288 )) || fail 'Card exceeds 512 KiB.'
     LC_ALL=C grep -q '[^[:space:]]' "$f" || fail 'Empty widget source.'
+    names+=("${f:t}")
     iconv -f UTF-8 -t UTF-8 "$f" >/dev/null || fail 'Use UTF-8 HTML.'
   done
-  osascript -l JavaScript "$here/plan.js" "$draft/setup.json" "$#files" || fail 'Invalid plan. Nothing installed.'
+  osascript -l JavaScript "$here/plan.js" "$draft/setup.json" "${names[@]}" || fail 'Invalid plan. Nothing installed.'
 }
 new_stage(){
   stage=$(mktemp -d "${TMPDIR:-/tmp}/FangDesk.XXXXXXXX") || fail 'Unable to stage.'
@@ -47,7 +49,7 @@ verify_app(){
   local bundle="$1"
   [[ -d "$bundle" && ! -L "$bundle" && ! -L "$bundle/Contents" && ! -L "$bundle/Contents/MacOS/FangDesk" ]] || fail 'Invalid app.'
   codesign --verify --strict "$bundle" || fail 'Signature integrity check failed.'
-  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk &&
+  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk.series3 &&
      $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$version" ]] || fail 'Unexpected app identifier or version.'
 }
 download(){
@@ -108,7 +110,7 @@ valid_id(){
   [[ "$1" =~ '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$' ]] || fail 'Invalid profile ID.'
 }
 safe_root(){
-  [[ ! -L "$root" && ! -L "$root/Profiles" && ! -L "$root/Current" && ! -d "$root/Current" ]] || fail 'Unexpected profile path.'
+  [[ ! -L "${root:h}" && ! -L "$root" && ! -L "$root/Profiles" && ! -L "$root/Current" && ! -d "$root/Current" ]] || fail 'Unexpected profile path.'
 }
 current_id(){
   safe_root
@@ -137,14 +139,113 @@ verify_installed(){
   [[ -f "$root/verified.bin.sha256" && ! -L "$root/verified.bin.sha256" ]] || fail 'Existing installation has no verification record. No changes made.'
   [[ $(<"$root/verified.bin.sha256") == "$(shasum -a 256 "$app/Contents/MacOS/FangDesk" | awk '{print $1}')" ]] || fail 'Installed binary changed. No replacement made.'
 }
+# A viewer can switch the wallpaper in the app after the profile was installed.
+# Only this small preference is inherited from a same-profile receipt, never its liveness.
+latest_wall(){
+  local p="$root/Profiles/$current" selected=""
+  if [[ -f "$p/status.json" && ! -L "$p/status.json" &&
+        "$(plutil -extract profile raw "$p/status.json" 2>/dev/null)" == "$current" &&
+        "$(plutil -extract version raw "$p/status.json" 2>/dev/null)" == "$version" ]];then
+    selected=$(plutil -extract wallpaper raw "$p/status.json" 2>/dev/null || true)
+  fi
+  case "$selected" in
+    keep|mountain) show "$selected";;
+    *) plutil -extract wallpaper raw "$p/setup.json";;
+  esac
+}
+summary(){
+  safe_root
+  if [[ ! -e "$root/Current" ]]; then show '{"new":true}';return;fi
+  current_id
+  local p="$root/Profiles/$current/setup.json"
+  [[ -f "$p" && ! -L "$p" ]] || fail 'Invalid plan.'
+  osascript -l JavaScript "$here/plan.js" summary "$p" "$(latest_wall)"
+}
+interview(){
+  safe_root
+  local prior=""
+  if [[ -f "$root/Current" ]];then
+    current_id
+    prior=$(latest_wall)
+  fi
+  osascript -l JavaScript "$here/choose.js" "$1" "$2" "$prior"
+}
+survey(){
+  [[ "$1" == "--counts-only" ]] || fail 'First ask for permission to count top-level desktop types.'
+  local desk="$HOME/Desktop" f
+  [[ -d "$desk" && ! -L "$desk" && -r "$desk" ]] || fail 'No readable local Desktop.'
+  /bin/ls -A "$desk" >/dev/null || fail 'Desktop unavailable. Do not request additional access.'
+  integer media=0 work=0 photos=0 docs=0
+  for f in "$desk"/*(N.);do
+    [[ ! -x "$f" && ! -L "$f" && "${f:t}" != '~'* ]] || continue
+    case "${f:e:l}" in
+      download|partial|icloud|filepart|crdownload|part|tmp|app|alias|dmg|pkg|command|sh|zsh|p12|pem|keychain-db|keychain|lock|exe|pkgpart) continue;;
+      mov|m4v|mp4|mxf|mkv|avi|mp3|aac|m4a|wav|aiff|flac|braw|fcpxml) ((++media));;
+      stl|stp|step|obj|3mf|blend|sketch|psd|ai|swift|py|js|tsx|html|css|zip|dwg) ((++work));;
+      png|jpg|jpeg|heic|gif|svg|tif|tiff|webp|avif|webloc|dng|cr3) ((++photos));;
+      *) ((++docs));;
+    esac
+  done
+  show "{\"media\":$media,\"projects\":$work,\"images\":$photos,\"other\":$docs}"
+}
+prepare(){
+  safe_root
+  local intent="$1" dst="$2" fresh="$3" base="" f
+  [[ -f "$intent" && ! -L "$intent" ]] || fail 'Expected local choices JSON.'
+  [[ -n "$dst" && ! -e "$dst" && ! -L "$dst" ]] || fail 'Choose a new draft folder.'
+  intent=${intent:A}
+  dst=${dst:A}
+  if [[ -e "$root/Current" && "$fresh" == no ]];then
+    current_id
+    base="$root/Profiles/$current"
+    check_plan "$base" >/dev/null
+  fi
+  local data
+  if [[ -n "$base" ]];then
+    data=$(osascript -l JavaScript "$here/plan.js" make "$intent" "$base/setup.json" "$(latest_wall)") || fail 'Could not extend the plan.'
+  else
+    data=$(osascript -l JavaScript "$here/plan.js" make "$intent") || fail 'Check the plan before creating any files.'
+  fi
+  mkdir -m 700 "$dst" "$dst/Widgets"
+  print -r -- "$data" > "$dst/setup.json"
+  if [[ -n "$base" ]];then
+    print -r -- "$current" > "$dst/BasedOn"
+    for f in "$base"/Widgets/*.html(N); do cp -X "$f" "$dst/Widgets/";done
+  fi
+  osascript -l JavaScript "$here/plan.js" summary "$dst/setup.json"
+}
+carry(){
+  local src="$1" dst="$2"
+  if [[ -f "$src/goals.json" && ! -L "$src/goals.json" ]];then
+    osascript -l JavaScript "$here/plan.js" inherit "$src/setup.json" "$dst/setup.json" "$src/goals.json" > "$dst/goals.json"
+  fi
+  if [[ -f "$src/Album.plist" && ! -L "$src/Album.plist" ]];then
+    cp -X "$src/Album.plist" "$dst/"
+  fi
+  print -r -- "$current" > "$dst/BasedOn"
+}
+
 install_config(){
   safe_root
   check_plan "$1"
   not_running
+  local prior=""
+  if [[ -e "$draft/BasedOn" || -L "$draft/BasedOn" ]];then
+    [[ -f "$draft/BasedOn" && ! -L "$draft/BasedOn" ]] || fail 'Invalid previous profile.'
+    current_id
+    [[ $(<"$draft/BasedOn") == "$current" ]] || fail 'Profile changed. Rebuild from the current profile.'
+    prior="$root/Profiles/$current"
+    local next="$draft"
+    check_plan "$prior" >/dev/null
+    draft="$next"
+  fi
   [[ ! -L "$HOME/Applications" ]] || fail "Use a regular Applications directory."
   if [[ -e "$app" || -L "$app" ]];then
     verify_installed
     show 'Existing matching build found. No application replacement.'
+    if [[ -n "$prior" && "$(latest_wall)" == "$(plutil -extract wallpaper raw "$draft/setup.json")" ]] && cmp -s "$draft/setup.json" "$prior/setup.json" && diff -qr "$draft/Widgets" "$prior/Widgets" >/dev/null;then
+      show "Unchanged. Active profile: $current";return
+    fi
   else
     download
     mkdir -p "$HOME/Applications"
@@ -169,6 +270,7 @@ install_config(){
   cp "$draft/setup.json" "$dst/"
   local f
   for f in "$draft"/Widgets/*.html(N);do cp "$f" "$dst/Widgets/";done
+  if [[ -n "$prior" ]];then carry "$prior" "$dst";fi
   activate "$id"
 }
 read_status(){
@@ -187,12 +289,19 @@ read_status(){
 }
 system_check
 case "${1:-}" in
+ summary) summary;;
+ ask) interview "${2:-zh}" "${3:-all}";;
+ scene) [[ "$#" == 2 && "$2" == --landscape-only ]] || fail 'Ask before sharing landscape words with the agent.'
+        osascript -l JavaScript "$here/plan.js" scene 2>/dev/null || show '{"landscape":[]}';;
+ survey) survey "${2:-}";;
+ prepare) prepare "${2:-}" "${3:-}" no;;
+ fresh) prepare "${2:-}" "${3:-}" yes;;
  validate) check_plan "${2:-}";;
  verify) download;;
  install) install_config "${2:-}";;
  activate) not_running;activate "${2:-}";;
  start) current_id;verify_installed;not_running;open "$app";;
  status) read_status;;
- reload) current_id;osascript -l JavaScript -e 'ObjC.import("Foundation");$.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObjectUserInfoDeliverImmediately($("com.afangteam.FangDesk.refresh"),null,null,true)' ;;
- *) fail 'validate DRAFT | verify | install DRAFT | activate UUID | start | status | reload';;
+ reload) current_id;osascript -l JavaScript -e 'ObjC.import("Foundation");$.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObjectUserInfoDeliverImmediately($("com.afangteam.FangDesk.series3.refresh"),null,null,true)' ;;
+ *) fail 'summary | ask zh|en [all|folders|widgets|surprise] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT | validate DRAFT | verify | install DRAFT | activate UUID | start | status | reload';;
 esac

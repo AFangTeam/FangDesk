@@ -70,6 +70,16 @@ func mountain(_ x: Double, _ y: Double, _ width: Double, _ height: Double) {
   NSGraphicsContext.restoreGraphicsState()
 }
 final class LocalWeb: WKWebView {
+  private var gesture: TimeInterval?
+  override func mouseDown(with event: NSEvent) {
+    gesture = ProcessInfo.processInfo.systemUptime
+    super.mouseDown(with: event)
+  }
+  func takeGesture() -> Bool {
+    defer { gesture = nil }
+    guard let gesture else { return false }
+    return ProcessInfo.processInfo.systemUptime - gesture < 2
+  }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
   override func otherMouseDown(with event: NSEvent) {}
 }
@@ -201,7 +211,10 @@ final class Wishes: NSView {
     }
   }
   override func draw(_ r: Box) {
-    wash(bounds, color(0xfffcf2), color(0xFFEDD6), 66)
+    let palette = DeskTheme.current
+    let ink = color(palette.foreground)
+    let orange = color(palette.accent)
+    wash(bounds, color(palette.paper[0]), color(palette.paper[1]), 66)
     guard let d = goals else {
       label("请检查愿望配置", 20, 76, 15, ink)
       return
@@ -244,6 +257,7 @@ final class Wishes: NSView {
       color([0xf6b36e, 0xe88758, 0xb4504b, 0x69344a][j]).setFill()
       path.fill()
     }
+    DeskTheme.tone(inset)
     let text = "2027" as NSString
     let font = NSFont.systemFont(ofSize: 32, weight: .semibold)
     let attrs: [NSAttributedString.Key: Any] = [.font: font, .kern: -1, .foregroundColor: ink]

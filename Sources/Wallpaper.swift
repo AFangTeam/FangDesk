@@ -224,7 +224,13 @@ struct Composition {
   var current: Composition?
 
   var covered: Bool { layer?.isVisible == true }
+  #if FD_TEST
+    var sampleWallpaper: URL?
+  #endif
   var file: URL? {
+    #if FD_TEST
+      if let sampleWallpaper { return sampleWallpaper }
+    #endif
     guard let screen = NSScreen.screens.first, let url = NSWorkspace.shared.desktopImageURL(for: screen),
       url.isFileURL, (url.host ?? "").isEmpty || url.host == "localhost"
     else { return nil }
@@ -263,6 +269,7 @@ struct Composition {
     let sampled: SkySample? =
       original && (plan.motif == nil || plan.motif == .auto || plan.motif == .sun)
       ? nil : url.flatMap { SkySample($0, canvas: size) }
+    DeskTheme.current = DeskTheme.derive(sampled, isMountain: original || plan.version == 1)
     current = Composition.build(
       size: size, plan: plan, original: original, sample: sampled, obstacles: obstacles)
     return current

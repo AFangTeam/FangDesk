@@ -233,6 +233,7 @@ enum Lettering {
     (tall ? year : sky).draw(
       in: bounds, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil
     )
+    DeskTheme.tone(bounds)
   }
   static func hour(_ bounds: Box, now: Date, plan: OneHour?, hover: Bool) {
     paint(bounds, tall: false)

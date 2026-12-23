@@ -1,11 +1,7 @@
 # FangDesk
 
-## When the viewer asks for a desktop
+For a viewer asking to set up a Mac or design part of it, read **[docs/AGENT_START.md](docs/AGENT_START.md)** first. It is the execution guide for all four prompts. Read the short authoring or project notes only if the selected route needs them. Use the viewer's language. Keep source files, unrelated folders, other projects and secrets out of the conversation.
 
-Follow [docs/AGENT_START.md](docs/AGENT_START.md) in the viewer's language. Read only the setup protocol initially. Offer all three routes and give a token estimate for each **before** making anything. Separately ask whether to keep the wallpaper. Use interactive choices where possible, stop on cancel, never assume consent from silence. There is no scripted default.
+The viewer installs the verified prebuilt macOS host. No clone, local build, package manager or model key. Stop on cancellation, an unexpected system prompt or a failed integrity check. The viewer handles security dialogs, real file moves and project actions personally.
 
-Use only the pinned prebuilt release for setup. A viewer needs a capable local agent and a Mac, with no developer tool installation. Keep all custom work in a new profile outside the app. Never remove quarantine, weaken security, answer privacy prompts, access personal data without permission, overwrite existing work or publish anything during setup. Describe any unverified step honestly.
-
-## When maintaining this project
-
-Keep release identifiers, viewer scripts and both READMEs consistent. Build from an explicit source commit with `./build.sh release`. The separate `Tests/run.zsh` needs a logged-in test Mac and briefly presents desktop windows. Keep test code, live profiles, user wallpapers, private photos and machine paths out of the distribution. Use the included public demo photos for visual checks. Publish only with explicit authorization.
+For maintainers changing FangDesk itself, see [docs/TESTING.md](docs/TESTING.md). Use synthetic profiles. Never aim the test harness at the viewer's real desktop.

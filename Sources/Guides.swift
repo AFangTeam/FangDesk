@@ -1,0 +1,116 @@
+import AppKit
+
+/// Coordinates are screen points measured from the top left of the main display.
+struct Guides {
+  let screen: CGSize
+  let safe: Box
+  var anchors: [Pt] {
+    let center = min(max(screen.width / 2, safe.minX + 240), safe.maxX - 240)
+    let step = min(180, max(116, (safe.width - 886) / 3))
+    let y = min(safe.maxY - 94, max(safe.minY + 66, round(screen.height * 848 / 1080)))
+    return (0..<4).map { Pt(x: round(center + (CGFloat($0) - 1.5) * step), y: y) }
+  }
+  var shelf: [Box] { anchors.map { Box(x: $0.x - 68, y: $0.y - 56, width: 136, height: 142) } }
+  var top: CGFloat { max((safe.height < 760 ? 46 : 70), safe.minY + 11) }
+  var left: CGFloat { max(16, safe.minX + 11) }
+  var right: CGFloat { min(screen.width - 360, safe.maxX - 355) }
+  @MainActor static var current: Guides {
+    let size = NSScreen.screens.first?.frame.size ?? CGSize(width: 1920, height: 1080)
+    return Guides(screen: size, safe: Place.screens.first ?? Box(origin: .zero, size: size))
+  }
+  /// Keep whole 164-point cells and their 16-point gutters. Only the two rails are candidates.
+  func rail(_ size: CGSize, side: CardSide = .auto, occupied: [Box]) -> Box? {
+    guard safe.height >= 164 else { return nil }
+    var best: Box?
+    var price = CGFloat.infinity
+    let live = occupied.filter { $0.maxX <= left + 360 || $0.minX >= right - 16 }
+    for edge in [CardSide.left, .right] {
+      let west = edge == .left
+      let origin = west ? left : right
+      let load = live.filter { ($0.midX < screen.width / 2) == west }.reduce(0) {
+        $0 + Int(round($1.width / 180)) * Int(round($1.height / 180))
+      }
+      let columns = size.width < 300 ? (west ? [0, 1] : [1, 0]) : [0]
+      let penalty: CGFloat = side == .auto || edge == side ? 0 : 1000
+      for row in 0...Int(safe.height / 180) {
+        for (index, column) in columns.enumerated() {
+          let b = Box(
+            x: origin + 180 * CGFloat(column), y: top + CGFloat(row) * 180, width: size.width,
+            height: size.height)
+          guard safe.contains(b), Place.fits(b, occupied + shelf, 7.8) else { continue }
+          let cost = penalty + CGFloat(4 * load + row * 10 + index)
+          if cost < price {
+            best = b
+            price = cost
+          }
+        }
+      }
+    }
+    return best
+  }
+}
+
+/// Four related shades per icon, two paper colors and accessible ink for local HTML.
+struct DeskTheme: Equatable {
+  static let original = DeskTheme(
+    icons: [
+      [0xFFE3A1, 0xFFB34C, 0xE98436, 0xB64B20], [0xFFC5AF, 0xFC8972, 0xDE6258, 0xAC3F42],
+      [0xC6EAFF, 0x80BDE7, 0x5097C6, 0x396DAD], [0xD9EBB8, 0x93C7A3, 0x58A18E, 0x357F75],
+    ],
+    paper: [0xfffcf2, 0xffedd6], foreground: 0x352425, accent: 0x963f23)
+  let icons: [[Int]]
+  let paper: [Int]
+  let foreground: Int
+  let accent: Int
+  static func colorInt(_ hue: Double, _ sat: Double, _ val: Double) -> Int {
+    let h = hue - floor(hue)
+    let n = NSColor(calibratedHue: h, saturation: sat, brightness: val, alpha: 1).usingColorSpace(.sRGB)!
+    let x = Int(round(n.redComponent * 255))
+    let y = Int(round(n.greenComponent * 255))
+    let z = Int(round(n.blueComponent * 255))
+    return (x << 16) + (y << 8) + z
+  }
+  static func derive(_ sample: SkySample?, isMountain: Bool) -> DeskTheme {
+    if isMountain { return .original }
+    let regions = [
+      Box(x: 0.12, y: 0.1, width: 0.7, height: 0.44), Box(x: 0.05, y: 0.5, width: 0.6, height: 0.32),
+      Box(x: 0.42, y: 0.36, width: 0.55, height: 0.52),
+    ]
+    let hues = regions.compactMap { rect -> (Double, Double)? in
+      guard let a = sample?.measure(rect) else { return nil }
+      let color = NSColor(calibratedRed: a.r, green: a.g, blue: a.b, alpha: 1)
+      return (color.hueComponent, color.saturationComponent)
+    }
+    let strongest = hues.max { $0.1 < $1.1 } ?? (0.59, 0.14)
+    let primary = hues.first.map { $0.1 > 0.13 ? $0 : strongest } ?? strongest
+    let hue = primary.1 < 0.05 ? 0.59 : primary.0
+    let strength = min(0.68, max(0.42, 0.25 + primary.1 * 0.86))
+    let secondary = hues.first(where: { abs($0.0 - hue) > 0.12 && $0.1 > 0.11 })?.0 ?? (hue + 0.19)
+    let centers = [hue, hue - 0.075, secondary, secondary + 0.11]
+    let sets = centers.map { u in
+      [
+        colorInt(u, strength * 0.36, 0.99), colorInt(u, strength * 0.78, 0.90),
+        colorInt(u + 0.012, strength, 0.73), colorInt(u + 0.025, min(0.86, strength + 0.07), 0.49),
+      ]
+    }
+    return DeskTheme(
+      icons: sets, paper: [colorInt(hue, 0.024, 0.996), colorInt(hue, 0.13, 0.948)],
+      foreground: colorInt(hue, 0.47, 0.21), accent: colorInt(hue, 0.65, 0.40))
+  }
+  var css: String {
+    let keys = ["paper", "wash", "ink", "accent", "light", "shade"]
+    let values = paper + [foreground, accent, icons[0][0], icons[0][3]]
+    return ":root{"
+      + zip(keys, values).map { "--fd-\($0.0):#" + String(format: "%06X", $0.1) }.joined(separator: ";") + "}"
+  }
+  @MainActor static var current = DeskTheme.original
+  @MainActor static func tone(_ bounds: Box) {
+    let theme = current
+    guard theme != .original, let gc = NSGraphicsContext.current?.cgContext else { return }
+    gc.saveGState()
+    gc.setBlendMode(.color)
+    color(theme.icons[0][2], 0.87).setFill()
+    gc.fill(bounds)
+    gc.restoreGState()
+  }
+}

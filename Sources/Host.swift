@@ -2,12 +2,15 @@ import AppKit
 import CryptoKit
 import WebKit
 
-/// The only bridge exposed to an individual trusted card is a 16 KiB JSON value.
-/// No path, command, URL, clipboard, notification or calendar argument is accepted.
+/// Per-card local state plus a single optional, explicitly configured project port.
+/// No path, command, URL, clipboard or calendar argument is accepted from HTML.
 @MainActor final class CardStore: NSObject, WKScriptMessageHandlerWithReply {
   let key: String
   let prefs: UserDefaults
-  init(file: URL, prefs: UserDefaults) {
+  let port: ProjectPort?
+  var onFault: (() -> Void)?
+  init(file: URL, prefs: UserDefaults, port: Port?, root: URL?) {
+    self.port = port.map { ProjectPort($0, root: root ?? FD.home.appendingPathComponent("Ports")) }
     self.prefs = prefs
     key =
       "card." + SHA256.hash(data: Data(file.lastPathComponent.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -22,6 +25,37 @@ import WebKit
       return
     }
     switch call["op"] as? String {
+    case "fault":
+      onFault?()
+      replyHandler(true, nil)
+    case "project", "request", "receipt":
+      guard let port else {
+        replyHandler(nil, "no connected project")
+        return
+      }
+      do {
+        let result: [String: Any]
+        if call["op"] as? String == "project" {
+          result = port.state()
+        } else if call["op"] as? String == "receipt" {
+          result = port.receipt(call["id"] as? String ?? "")
+        } else {
+          guard let web = message.webView as? LocalWeb, web.window?.isVisible == true, web.takeGesture() else {
+            replyHandler(nil, "click the card to request a project action")
+            return
+          }
+          result = try port.send {
+            let dialog = NSAlert()
+            dialog.messageText = port.spec.label ?? "本地项目操作"
+            dialog.informativeText = "只向 \(port.spec.id) 发送一次 \(port.spec.action ?? "") 请求。有效期 30 秒。"
+            dialog.addButton(withTitle: "取消")
+            dialog.addButton(withTitle: "确认发送")
+            return dialog.runModal() == .alertSecondButtonReturn
+          }
+        }
+        let body = try JSONSerialization.data(withJSONObject: result)
+        replyHandler(String(decoding: body, as: UTF8.self), nil)
+      } catch { replyHandler(nil, "local project unavailable") }
     case "get": replyHandler(prefs.string(forKey: key) ?? "null", nil)
     case "set":
       guard let value = call["value"] as? String, value.utf8.count <= 16384,
@@ -38,12 +72,20 @@ import WebKit
 }
 enum CardState { case loading, ready, failed }
 @MainActor final class HTMLCard: NSObject, WKNavigationDelegate {
+  let spec: CardSpec
   let panel: NSPanel
   let web: LocalWeb
   var state: CardState = .loading
   var changed: (() -> Void)?
   private var started = false
-  init(_ file: URL, _ box: Box, prefs: UserDefaults = .standard) throws {
+  init(
+    _ file: URL, _ box: Box, prefs: UserDefaults = .standard, definition: CardSpec? = nil, portRoot: URL? = nil
+  ) throws {
+    let spec = definition ?? CardSpec(file: file.lastPathComponent, size: .medium)
+    self.spec = spec
+    guard box.size == spec.size.points && spec.file == file.lastPathComponent else {
+      throw SetupIssue("卡片尺寸或名称不匹配。")
+    }
     guard let html = String(data: try FD.read(file, maxBytes: 524288), encoding: .utf8),
       !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     else {
@@ -54,14 +96,21 @@ enum CardState { case loading, ready, failed }
     c.preferences.javaScriptCanOpenWindowsAutomatically = false
     c.preferences.isElementFullscreenEnabled = false
     c.mediaTypesRequiringUserActionForPlayback = .all
-    c.userContentController.addScriptMessageHandler(
-      CardStore(file: file, prefs: prefs), contentWorld: .page, name: "desk")
+    let store = CardStore(file: file, prefs: prefs, port: spec.project, root: portRoot)
+    c.userContentController.addScriptMessageHandler(store, contentWorld: .page, name: "desk")
     let script = """
       (() => {
         const send = body => window.webkit.messageHandlers.desk.postMessage(body);
+        // Report the fact of failure only, never the error or the viewer's content.
+        const fault = () => send({op:'fault'}).catch(()=>{});
+        addEventListener('error',fault,{once:true});
+        addEventListener('unhandledrejection',fault,{once:true});
         Object.defineProperty(window, 'FangDesk', {value: Object.freeze({
           load: async () => JSON.parse(await send({op:'get'})),
-          save: value => send({op:'set',value:JSON.stringify(value)})
+          save: value => send({op:'set',value:JSON.stringify(value)}),
+          project: async () => JSON.parse(await send({op:'project'})),
+          request: async () => JSON.parse(await send({op:'request'})),
+          receipt: async id => JSON.parse(await send({op:'receipt',id}))
         })});
         ['dragover','drop'].forEach(type=>addEventListener(type,e=>{e.stopImmediatePropagation();e.preventDefault()},true));
       })();
@@ -73,6 +122,10 @@ enum CardState { case loading, ready, failed }
       contentRect: Place.flip(box), styleMask: [.nonactivatingPanel, .borderless], backing: .buffered,
       defer: false)
     super.init()
+    store.onFault = { [weak self] in
+      self?.state = .failed
+      self?.changed?()
+    }
     panel.backgroundColor = .clear
     panel.isOpaque = false
     panel.isReleasedWhenClosed = false
@@ -89,6 +142,7 @@ enum CardState { case loading, ready, failed }
     web.loadHTMLString(
       """
       <!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'">
+      <style id="fangdesk-theme">\(DeskTheme.current.css)</style>
       \(html)
       """, baseURL: nil)
   }
@@ -102,6 +156,7 @@ enum CardState { case loading, ready, failed }
     decisionHandler(allowed ? .allow : .cancel)
   }
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    guard state != .failed else { return }
     state = .ready
     changed?()
   }
@@ -145,7 +200,15 @@ extension Mountain {
     summit.plan = plan
     summit.scene = scene
     summit.backdrop = desktop.source
-    summit.setAccessibilityLabel(summit.skyTitle + "，点按开始专注，拖入文案试读")
+    summit.setAccessibilityLabel(
+      summit.skyTitle + "，" + summit.primaryTitle + (plan.enablesReading ? "，拖入文案试读" : ""))
+    for tile in tiles.values { tile.inside.needsDisplay = true }
+    let css = DeskTheme.current.css
+    for card in custom {
+      card.web.callAsyncJavaScript(
+        "document.querySelector('#fangdesk-theme').textContent=css", arguments: ["css": css], in: nil,
+        in: .page, completionHandler: nil)
+    }
     if reset, !tiles.isEmpty {
       if !spot(.summit).pinned && !prefs.bool(forKey: "manualPosition") {
         saved.spots[Item.summit.rawValue]?.x = scene.frame.minX
@@ -169,9 +232,19 @@ extension Mountain {
       cardFailures = 1
     }
     cardFailures += max(0, files.count - 8)
-    for file in files.prefix(8) {
+    let ordered =
+      plan.version == 2
+      ? (plan.cards ?? []).compactMap { def in files.first(where: { $0.lastPathComponent == def.file }) }
+      : files
+    if plan.version == 2 {
+      cardFailures += abs(ordered.count - (plan.cards ?? []).count) + abs(files.count - ordered.count)
+    }
+    for file in ordered.prefix(8) {
       do {
-        let card = try HTMLCard(file, Box(x: 16, y: 50, width: 344, height: 164), prefs: prefs)
+        let definition = plan.cards?.first(where: { $0.file == file.lastPathComponent })
+        let card = try HTMLCard(
+          file, Box(origin: Pt(x: 16, y: 50), size: definition?.size.points ?? CardSize.medium.points),
+          prefs: prefs, definition: definition)
         card.changed = { [weak self] in
           self?.report()
           self?.updateMenu()
@@ -183,6 +256,10 @@ extension Mountain {
     updateMenu()
   }
   func reposition() {
+    if plan.version == 2 {
+      applyRails()
+      return
+    }
     var occupied = others + tiles.values.filter { $0.isVisible }.map { $0.frameOnDesk }
     capacityIssues = 0
     for card in custom {
@@ -210,10 +287,25 @@ extension Mountain {
     let fails = cardFailures + custom.filter { $0.state == .failed }.count
     let loading = custom.contains { $0.state == .loading }
     let needsSpace = capacityIssues > 0
-    let missingHTML = plan.mode == .create && custom.isEmpty
+    let missingHTML = plan.version == 1 && plan.mode == .create && custom.isEmpty
+    let required =
+      compacted.contains(.wishes) || compacted.contains(.summit)
+      || (plan.action == .plan && compacted.contains(.hour))
+    let visual =
+      loading ? "loading" : fails > 0 || needsSpace || missingHTML || required ? "attention" : "ready"
     let status =
-      stopped ? "stopped" : loading ? "loading" : fails > 0 || needsSpace || missingHTML ? "attention" : "ready"
+      stopped
+      ? "stopped"
+      : folderState == "review"
+        ? "review"
+        : (folderState == "partial" || folderState == "attention") ? "attention" : visual
     let record: [String: Any] = [
+      "chapters": plan.stages.map { $0.rawValue }.sorted(), "primaryAction": (plan.action ?? .focus).rawValue,
+      "folderState": folderState, "folderDetail": folderDetail,
+      "visualReady": visual == "ready" && !stopped,
+      "annualVisible": tiles[.wishes]?.isVisible == true && !stopped,
+      "cardSizes": custom.filter { $0.panel.isVisible }.map { $0.spec.size.rawValue },
+      "omitted": compacted.map { $0.title }.sorted(),
       "version": FD.version, "profile": active.id, "session": runtimeID,
       "pid": ProcessInfo.processInfo.processIdentifier,
       "timestamp": Int(Date().timeIntervalSince1970), "status": status,

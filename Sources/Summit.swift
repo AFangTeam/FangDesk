@@ -73,7 +73,9 @@ final class Summit: NSView {
   var note = "", noteEnd = Date.distantPast
   var lastMinute = -1
   var giftRect: Box { Box(x: 250, y: 118, width: 62, height: 38) }
-  var hasLetter: Bool { plan?.mode == .gift && !timing && !demo && !reading && finished == nil }
+  var primaryAction: ((SkyAction) -> Void)?
+  var primaryTitle: String { (plan?.action ?? .focus).title(minutes) }
+  var hasLetter: Bool { plan?.hasLetter == true && !timing && !demo && !reading && finished == nil }
   var hover: NSTrackingArea?
   var returnToScene: (() -> Void)?
   var sceneVisible = false
@@ -124,7 +126,7 @@ final class Summit: NSView {
     registerForDraggedTypes([.string, .fileURL])
     setAccessibilityElement(true)
     setAccessibilityRole(.button)
-    setAccessibilityLabel(skyTitle + "，点按开始专注，拖入文案试读")
+    setAccessibilityLabel(skyTitle + "，" + primaryTitle + (plan?.enablesReading == false ? "" : "，拖入文案试读"))
     pulse()
   }
   func save() {
@@ -260,7 +262,11 @@ final class Summit: NSView {
     } else if finished != nil {
       clear()
     } else {
-      begin(minutes)
+      if let action = plan?.action, action != .focus, let primaryAction {
+        primaryAction(action)
+      } else {
+        begin(minutes)
+      }
     }
     needsDisplay = true
     effect?(false)
@@ -382,6 +388,7 @@ final class Summit: NSView {
     return u
   }
   func accept(_ board: NSPasteboard) -> Bool {
+    guard plan?.enablesReading != false else { return false }
     if board.types?.contains(.fileURL) == true {
       guard let url = file(board),
         let attr = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
@@ -398,7 +405,8 @@ final class Summit: NSView {
   }
   override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
     let pb = sender.draggingPasteboard
-    guard !timing, pb.types?.contains(.fileURL) == true ? file(pb) != nil : pb.types?.contains(.string) == true
+    guard plan?.enablesReading != false, !timing,
+      pb.types?.contains(.fileURL) == true ? file(pb) != nil : pb.types?.contains(.string) == true
     else { return [] }
     lit = true
     needsDisplay = true
@@ -559,13 +567,13 @@ final class Summit: NSView {
       let f = NSFont.systemFont(ofSize: 97, weight: .light)
       let heading = NSFont.systemFont(ofSize: 16, weight: .medium)
       if out > 0 && !quiet {
-        let paint = color(0x502936, 0.86 * out)
+        let paint = headline.withAlphaComponent(0.86 * out)
         inked(date, 25 - 7 * (1 - out), heading, 2.2, paint)
         inked(
           timeLabel, 91 - 9 * (1 - out), style == 1 ? NSFont(name: "Baskerville", size: 97) ?? f : f, -3, paint)
       }
       if appear > 0 {
-        let paint = color(0x522c35, 0.9 * appear)
+        let paint = (lightInk ? color(0xfff5e7) : color(0x522c35)).withAlphaComponent(0.94 * appear)
         inked("2027", 85 + 16 * (1 - appear), NSFont(name: "Baskerville", size: 108) ?? f, 5, paint)
         inked(yearWords, 165 + 20 * (1 - appear), .systemFont(ofSize: 15, weight: .medium), 1.1, paint)
         if let msg = plan?.message {
@@ -611,7 +619,7 @@ final class Summit: NSView {
       let size: Double = complete ? 43 : 86
       let base = NSFont.systemFont(ofSize: size, weight: complete ? .medium : .light)
       let custom = style == 1 && !complete ? (NSFont(name: "Baskerville", size: size) ?? base) : base
-      let tone = style == 1 ? color(0x70382c, 0.90) : color(0x502936, 0.86)
+      let tone = lightInk ? headline : (style == 1 ? color(0x70382c, 0.90) : color(0x502936, 0.86))
       inked(desc, 26, .systemFont(ofSize: 14, weight: .medium), 1.9, tone)
       inked(wording, 87, custom, complete ? 2 : -1.8, tone)
     }
@@ -625,7 +633,7 @@ final class Summit: NSView {
       }
     }
     if lit || (over && !timing && !complete) || !note.isEmpty {
-      let hint = !note.isEmpty ? note : lit ? "松手试读" : "专注 \(minutes) 分钟"
+      let hint = !note.isEmpty ? note : lit ? "松手试读" : primaryTitle
       if !note.isEmpty || complete || timing {
         capsule(hint, 56, 165, 232, 31, 14, color(0x51293b, 0.89), white)
       } else {

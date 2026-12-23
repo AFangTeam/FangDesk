@@ -78,6 +78,17 @@ import WebKit
       host.desktop.sampleWallpaper = resource(design == "Surprise" ? "album3" : "album0", "jpg")
       try host.launch(profile, prefs)
       for card in host.custom { try await waitForCard(card) }
+      if design == "Creative", let old = host.custom.first {
+        let request = UUID().uuidString
+        try Data(request.utf8).write(to: profile.folder.appendingPathComponent("ReloadCards"), options: .atomic)
+        host.tick()
+        let next = host.custom.first
+        host.tick()
+        assertDesk(
+          name + " reload exactly once per external request",
+          host.cardReload == request && next != nil && next !== old && next === host.custom.first)
+        for card in host.custom { try await waitForCard(card) }
+      }
       host.report()
       let rec =
         try JSONSerialization.jsonObject(

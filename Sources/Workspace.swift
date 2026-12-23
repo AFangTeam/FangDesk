@@ -109,9 +109,7 @@ extension Mountain {
       try launch(profile, defaults)
       if plan.mode == .classic || plan.version == 1 { prefs.set(true, forKey: "styleAccepted") }
       if !prefs.bool(forKey: "styleAccepted") { previewDesign() }
-      do {
-        if let id = try pendingLook() { try previewLook(id) }
-      } catch { styleError(error) }
+      pollRequests()
       if previewPanel == nil { configureFolderReview() }
       opening = false
       report()
@@ -160,10 +158,7 @@ extension Mountain {
       pendingScreenRefresh = false
       refreshComposition(reset: true)
     }
-    if pendingReload {
-      pendingReload = false
-      reloadRequest()
-    }
+    pollRequests()
     applyLayout()
     syncScene()
     report()

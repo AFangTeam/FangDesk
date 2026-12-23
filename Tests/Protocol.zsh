@@ -104,6 +104,12 @@ setup export-style "$exported"
 setup validate-style "$exported"
 reject setup export-style "$exported"
 pr="$base/Profiles/$cur"
+token=$(setup reload)
+[[ "$token" == *"$(<"$pr/ReloadCards")"* ]]
+last=$(<"$pr/ReloadCards")
+setup reload >/dev/null
+[[ "$last" != "$(<"$pr/ReloadCards")" ]]
+echo 'PASS HTML refresh uses an isolated, verifiable request'
 mkdir -p "$pr/Looks"
 id=$(uuidgen)
 cp -R "$new" "$pr/Looks/$id"

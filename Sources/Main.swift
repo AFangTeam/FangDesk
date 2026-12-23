@@ -12,7 +12,7 @@ import AppKit
   var waiting: Profile?
   var placement: PlacementGuide?
   var pendingScreenRefresh = false
-  var pendingReload = false
+  var cardReload = ""
   var spaceObserver: NSObjectProtocol?
   var previewPanel: PreviewPanel?
   var previewState: AppearanceState?
@@ -29,7 +29,6 @@ import AppKit
   var folderDetail = ""
   var folderReview: FolderReview?
   var heartbeat: Timer?
-  var observer: NSObjectProtocol?
   var ready = false
   var opening = false
   let runtimeID = UUID().uuidString
@@ -289,7 +288,6 @@ import AppKit
     heartbeat?.invalidate()
     custom.forEach { $0.stop() }
     desktop.stop()
-    if let observer { DistributedNotificationCenter.default().removeObserver(observer) }
   }
   func applicationDidChangeScreenParameters(_ note: Notification) {
     guard !tiles.isEmpty else { return }
@@ -413,14 +411,10 @@ import AppKit
         forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
       ) { [weak self] _ in Task { @MainActor in self?.spaceChanged() } }
     #endif
+    cardReload = (try? requestID("ReloadCards")) ?? ""
     reloadCards()
     updateMenu()
     record()
-    observer = DistributedNotificationCenter.default().addObserver(
-      forName: NSNotification.Name("com.afangteam.FangDesk.series4.refresh"), object: nil, queue: .main
-    ) { [weak self] _ in
-      Task { @MainActor in self?.reloadRequest() }
-    }
     heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.tick() }
     }
@@ -445,6 +439,7 @@ import AppKit
   }
   func tick() {
     elapsed += 1
+    if ready && desktop.onTarget { pollRequests() }
     if elapsed % 10 == 0 {
       hour.refresh()
       progress.needsDisplay = true

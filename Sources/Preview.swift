@@ -166,10 +166,7 @@ extension Mountain {
     } catch { styleError(error) }
   }
   func previewLook(_ id: String, localEdit: Bool = false) throws {
-    guard desktop.onTarget else {
-      pendingReload = true
-      return
-    }
+    guard desktop.onTarget else { return }
     let candidate = try readLook(id)
     if previewState == nil { previewState = appearance }
     // Several menu edits and agent revisions can belong to one preview.
@@ -194,22 +191,37 @@ extension Mountain {
     updateMenu()
     report()
   }
-  func pendingLook() throws -> String? {
-    let file = FD.directory.appendingPathComponent("PendingLook")
+  // An external agent writes one small atomic request per profile. Consume the
+  // latest UUID on the existing clock tick even when the app is in the background.
+  func requestID(_ named: String) throws -> String? {
+    let file = FD.directory.appendingPathComponent(named)
     guard Organizer.exists(file) else { return nil }
     let value = String(decoding: try FD.read(file, maxBytes: 80), as: UTF8.self)
       .trimmingCharacters(in: .whitespacesAndNewlines)
-    guard UUID(uuidString: value)?.uuidString == value.uppercased() else { throw SetupIssue("主题编号有误。") }
-    return value == prefs.string(forKey: "seenLook") || value == previewID ? nil : value
+    guard UUID(uuidString: value)?.uuidString == value.uppercased() else { throw SetupIssue("更新请求编号有误。") }
+    return value
   }
-  func reloadRequest() {
-    guard desktop.onTarget else {
-      pendingReload = true
-      return
-    }
+  func pendingLook() throws -> String? {
+    guard let value = try requestID("PendingLook") else { return nil }
+    return value == previewID || value == prefs.string(forKey: "seenLook") ? nil : value
+  }
+  func pollRequests() {
+    guard desktop.onTarget else { return }
     do {
-      if let id = try pendingLook() { try previewLook(id) } else { reloadCards() }
-    } catch { styleError(error) }
+      if let id = try pendingLook() {
+        do { try previewLook(id) } catch {
+          // A damaged request must not trigger a modal alert every second.
+          prefs.set(id, forKey: "seenLook")
+          throw error
+        }
+      }
+    } catch {
+      if styleStatus != "rejected" { styleError(error) }
+    }
+    if let id = try? requestID("ReloadCards"), id != cardReload {
+      cardReload = id
+      reloadCards()
+    }
   }
   func revise(_ item: Item, style: StyleSpec?, newImage: URL? = nil) {
     do {

@@ -86,8 +86,14 @@ export_look(){
   [[ -f "$1/Theme.json" ]] || show '{"version":1,"widgets":{}}' > "$1/Theme.json"
   show 'Local style draft ready. Keep all images on the Mac.'
 }
-refresh(){
-  osascript -l JavaScript -e 'ObjC.import("Foundation");$.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObjectUserInfoDeliverImmediately($("com.afangteam.FangDesk.series4.refresh"),null,null,true)'
+request_reload(){
+  current_id
+  local base="$root/Profiles/$current" id=$(uuidgen) temp
+  [[ ! -L "$base/ReloadCards" && ! -d "$base/ReloadCards" ]] || fail 'Invalid reload path.'
+  temp=$(mktemp "$base/ReloadCards.XXXXXXXX")
+  show "$id" > "$temp"
+  mv -f "$temp" "$base/ReloadCards"
+  show "HTML reload requested: $id. Verify cardReload and visibleCards in status."
 }
 preview_look(){
   current_id
@@ -101,7 +107,6 @@ preview_look(){
   temp=$(mktemp "$base/PendingLook.XXXXXXXX")
   show "$id" > "$temp"
   mv -f "$temp" "$base/PendingLook"
-  refresh
   show "Preview requested: $id. Return to the chosen desktop to keep or undo it."
 }
 check_plan(){
@@ -438,7 +443,7 @@ case "${1:-}" in
           *) fail 'Start normally, or use here only from an already selected regular desktop.';;
         esac;;
  status) read_status;;
- reload) current_id;refresh;;
+ reload) request_reload;;
  style) preview_look "${2:-}";;
  export-style) export_look "${2:-}";;
  validate-style) check_look "${2:-}" required;show 'Theme OK';;

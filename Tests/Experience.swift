@@ -261,7 +261,7 @@ import SwiftUI
   try JSONEncoder().encode(look).write(to: candidate.appendingPathComponent("Theme.json"))
   let initial = host.appearance
   try Data(rev.utf8).write(to: profile.folder.appendingPathComponent("PendingLook"))
-  host.reloadRequest()
+  host.tick()
   let hot = try status()
   assertDesk(
     "hot native theme preview",
@@ -281,6 +281,7 @@ import SwiftUI
   try await renderDesktop(dest.appendingPathComponent("Native-theme.jpg"), controller: host)
   let originalPanel = host.previewPanel
   host.revise(.months, style: StyleSpec(pattern: .ridges))
+  host.tick()
   let outstanding = try host.pendingLook()
   assertDesk(
     "local edits stay in the same agent preview",

@@ -332,7 +332,8 @@ extension Mountain {
       "workspace": desktop.isolated ? "single-space" : "legacy",
       "onSelectedDesktop": desktop.onTarget && !stopped,
       "folderShortcuts": stopped ? 0 : desktop.shelfCount,
-      "theme": activeLook, "themeState": styleStatus, "styledWidgets": Looks.current.spec.widgets.keys.sorted(),
+      "theme": activeLook, "themeState": styleStatus, "cardReload": cardReload,
+      "styledWidgets": Looks.current.spec.widgets.keys.sorted(),
       "focusCenterX": focus.showing ? Int(focus.scene.sun.frame.midX.rounded()) : -1,
       "visualReady": visual == "ready" && !opening && !stopped && desktop.onTarget && previewPanel == nil
         && styleStatus != "rejected",

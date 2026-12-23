@@ -6,11 +6,11 @@ Use [AGENT_START.md](AGENT_START.md) for setup. Start from one friction point an
 
 ## One answer file
 
-Use `scope`, `mode`, `wallpaper` and, when appropriate, `organize` from the interview. `prepare` supplies version 2 and the chapter list. Keep existing chapters. Use a new, separate profile to replace an entire design. For a full plan see [co-design](../Example/Creative.json) or [agent surprise](../Example/Surprise.json). The names, wishes and personal stories there are fictional. Only read the relevant example.
+Use `scope`, `mode`, `wallpaper` and, when appropriate, `organize` from the interview. `prepare` supplies version 2 and the chapter list. Keep existing chapters. Use a new, separate profile to replace an entire design. For a full plan see [native controls](../Example/Tailored.json), [an HTML variation](../Example/Creative.json) or [an original design](../Example/Surprise.json). The names, wishes and personal stories there are fictional. Only read the relevant example.
 
 ### 1 · Finding a file
 
-Four real directories share a shelf near 79% screen height. On the reference 1920 × 1080 desktop their centers are (690,848), (870,848), (1050,848) and (1230,848) in points. Positions respond to the usable screen and Dock. Avoid changing Finder settings.
+Four searchable local shortcuts share a shelf near 79% screen height. On the reference 1920 × 1080 desktop their centers are (690,848), (870,848), (1050,848) and (1230,848) in points. Positions respond to the usable screen and Dock. Use `organize:"later"` for references with originals in place. The viewer can allow local listing on first use. Only `review` with viewer confirmation can create real directories and move selected loose files. Avoid changing Finder settings.
 
 Each folder has a 1–16 character `name` using letters, numbers, internal spaces, underscores or hyphens. Choose short names that tell the viewer where to look. A `symbol` string can name an available system symbol. Omit it for the original clapperboard, box, paper plane and book. Keep those drawings with the mountain preset. Use `extensions` and `keywords` only for exceptions. An example is `{"name":"课程","extensions":["pdf"],"keywords":["讲义","作业"]}`. Keep names unchanged once the viewer has confirmed moves. The organizer will refuse a conflicting set.
 
@@ -24,7 +24,7 @@ Each folder has a 1–16 character `name` using letters, numbers, internal space
 
 Three distinct goals, titles ≤20 characters (shorter than eight reads best), integer target 1–99999, count from zero to target. Put the most meaningful one first. Include at least one life goal. Use truthful counts. This interactive wish card is supplied by the host. The optional `year` card tracks elapsed time separately.
 
-Select any of `hour`, `calendar`, `year`, `photo` as `tools`. Use `[]` to show only goals and new HTML. Creative widgets need at least one tool or card. Default to a single useful counterpart to the wish card, then add at most one or two if justified. Preserve negative space. The host balances left and right, keeps the center and shelf clear and tries to avoid visible system widgets. Optional `side` is `auto`, `left` or `right`. No pixel coordinates for cards.
+Select any of `hour`, `calendar`, `year`, `photo` as `tools`. Use `[]` to show only goals and new HTML. Creative widgets need at least one tool or card. Default to a single useful counterpart to the wish card, then add at most one or two if justified. Preserve negative space. The host balances left and right, keeping the center and shelf clear on the selected desktop layer. Use [the built-in theme interface](THEMES.md) to adapt native controls before considering new HTML. Optional `side` is `auto`, `left` or `right`. No pixel coordinates for cards.
 
 | FangDesk key | Actual window in points | Working example |
 |---|---|---|
@@ -46,10 +46,10 @@ Use inline HTML, CSS, SVG and JavaScript. Native type, one legible number or ver
 ```json
 {"scope":"surprise","mode":"gift","wallpaper":"keep","motif":"kite",
  "caption":"去看海","action":"reflection","rehearse":false,
- "words":["海风","留白","出发","再见"],"message":"下次写满日程前，先给海边留一个下午。"}
+ "words":["海风","留白","出发","再见"]}
 ```
 
-Keep existing goals. When starting here, add three real goals as above. A specific detail only this person recognizes works better than a slogan. Four words of 1–4 characters each and a 1–28 character message accompany a 12-second reveal. The envelope or menu opens the letter separately. Pick **one** daily action for the object itself.
+Keep existing goals. When starting here, add three real goals as above. Use permitted context to distill four distinct words of 1–4 characters each. Normal focus completion always shows 2027 and these words directly for about ten seconds. Early exit skips this. A separate 1–28 character message is optional unless using `unfold`. It is for the envelope or menu preview only. Omit it by default. Pick **one** daily action for the object itself.
 
 | `action` | Primary click |
 |---|---|
@@ -60,6 +60,6 @@ Keep existing goals. When starting here, add three real goals as above. A specif
 | `unfold` | Open the personal New Year reveal. |
 | `card` | Send a local event to `target`, the exact filename of a visible card. |
 
-For `card`, use `window.addEventListener('fangdeskactivate', e => { e.preventDefault(); toggleBreak() })`. It cannot authorize a project action. Use `rehearse:true` for people who actually rehearse text.
+For `card`, use `window.addEventListener('fangdeskactivate', e => { e.preventDefault(); toggleBreak() })`. It cannot authorize a project action. Use `rehearse:true` for people who actually rehearse text. Even when the primary click does something else, the menu can start a focus session. Use `fd reload` after revising an installed HTML file in place with approval. A new card needs a prepared profile.
 
 Prefer `motif:"auto"` for wallpaper-aware placement. Other values are `sun`, `moon`, `kite`, `lantern`, `constellation` and `drawing`. Match the scene. A tiny paper plane can keep tomorrow’s note, a kite can start a break, a constellation can mark a completed walk. For `drawing` add 1–16 polylines of 2–60 [x,y] points on a 0–100 square. See [the example](../Example/Surprise.json). Optional `caption` ≤16 characters, `colors` two hex colors in `#RRGGBB`, `placement` normalized from top left with x 0.33–0.67 and y 0.30–0.48. The original mountain sun aligns itself when placement is omitted.

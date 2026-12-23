@@ -31,8 +31,23 @@ import AppKit
   }
 }
 extension Mountain {
+  private func addStopConfirmation(to menu: NSMenu) {
+    let stop = NSMenu()
+    stop.row("确认结束", "xmark") { [weak self] in
+      if self?.summit.timing == true { self?.summit.clear() }
+    }
+    stop.row("保留计时", "arrow.uturn.backward") {}
+    menu.group("结束专注", "stop", menu: stop)
+  }
   func updateMenu() {
     let m = NSMenu()
+    if !desktop.onTarget {
+      m.heading("请切回刚才选定的 FangDesk 桌面")
+      if summit.timing { addStopConfirmation(to: m) }
+      m.row("退出 FangDesk", "power") { NSApp.terminate(nil) }
+      status.menu = m
+      return
+    }
     let sun = summit
     if session.running && !spot(.summit).hidden {
       m.row(session.peeking ? "回到专注画面" : "暂时查看桌面", "rectangle.on.rectangle") { [weak self] in self?.togglePeek()
@@ -46,9 +61,13 @@ extension Mountain {
         let name = sun.reading ? "试读" : "专注"
         m.row((live ? "暂停" : "继续") + name, live ? "pause" : "play") { sun.tap() }
       }
-      m.row(sun.reading ? "清空试读文案" : sun.demo ? "结束预演" : "收起专注计时", "xmark") {
-        sun.eraseText()
-        sun.clear()
+      if sun.timing {
+        addStopConfirmation(to: m)
+      } else {
+        m.row(sun.reading ? "清空试读文案" : sun.demo ? "结束预演" : "收起新年画面", "xmark") {
+          sun.eraseText()
+          sun.clear()
+        }
       }
       m.addItem(.separator())
     } else if !spot(.summit).hidden {
@@ -59,7 +78,7 @@ extension Mountain {
       if plan.enablesReading { m.row("从剪贴板试读文案", "text.quote") { sun.paste() } }
       m.addItem(.separator())
     }
-    if plan.folders != nil {
+    if plan.folders != nil && previewPanel == nil {
       m.row("预览桌面整理…", "folder") { [weak self] in DispatchQueue.main.async { self?.reviewDesktop() } }
       m.row("重新配色并排列文件夹…", "paintpalette") { [weak self] in DispatchQueue.main.async { self?.refreshFolders() }
       }
@@ -76,6 +95,12 @@ extension Mountain {
     }
     m.row("重新分析并放置" + sun.skyTitle, "viewfinder", enabled: !spot(.summit).pinned) { [weak self] in
       self?.recenter()
+    }
+    if previewPanel != nil {
+      m.row("保留这套外观", "checkmark") { [weak self] in self?.finishPreview(true) }
+      m.row("取消预览", "arrow.uturn.backward") { [weak self] in self?.finishPreview(false) }
+    } else if priorAppearance != nil {
+      m.row("切回上次的外观与排版", "arrow.uturn.backward") { [weak self] in self?.undoAppearance() }
     }
     if cardFailures + capacityIssues > 0 { m.heading("有卡片未显示，请检查 HTML 或腾出空间") }
     if !custom.isEmpty {
@@ -139,7 +164,7 @@ extension Mountain {
           m.row("修改这一小时的安排", "pencil") { [weak self] in self?.showPlanner() }
         }
         m.row(sun.deadline != nil ? "暂停专注" : "继续专注", sun.deadline != nil ? "pause" : "play") { sun.tap() }
-        m.row("结束专注", "stop") { sun.clear() }
+        addStopConfirmation(to: m)
       } else {
         m.row("开始专注 · \(sun.minutes) 分钟", "sun.horizon") { sun.begin(sun.minutes) }
         let choices = NSMenu()
@@ -153,6 +178,7 @@ extension Mountain {
         if plan.enablesReading { m.heading("也可以直接拖入文字或文稿") }
       }
       m.addItem(.separator())
+      m.row("水平居中并锁定", "align.horizontal.center") { [weak self] in self?.centerSky() }
       m.row("恢复推荐位置", "mountain.2", enabled: !s.pinned) { [weak self] in
         self?.recenter()
       }
@@ -209,6 +235,32 @@ extension Mountain {
       }
     }
     m.addItem(.separator())
+    if k != .summit {
+      let looks = NSMenu()
+      if k != .picture {
+        looks.row("选择本机背景图…", "photo") { [weak self] in DispatchQueue.main.async { self?.chooseImage(k) } }
+      }
+      for (name, colors, ink, accent, pattern) in [
+        ("暮蓝星光", ["#141F38", "#334761"], "#F3F3EB", "#FFCF8A", Pattern.stars),
+        ("湖岸微风", ["#F0F6F0", "#B6D8D1"], "#173738", "#176862", Pattern.waves),
+        ("霞光山影", ["#FFF7E5", "#F8CB98"], "#472733", "#993B25", Pattern.ridges),
+      ] {
+        looks.row(name, "paintpalette") { [weak self] in
+          var style = Looks.current.spec.widgets[k.styleKey] ?? StyleSpec()
+          style.paper = colors
+          style.ink = ink
+          style.accent = accent
+          if k == .picture {
+            style.opacity = 0.82
+          } else {
+            style.pattern = pattern
+          }
+          self?.revise(k, style: style)
+        }
+      }
+      looks.row("恢复随壁纸配色", "arrow.counterclockwise") { [weak self] in self?.revise(k, style: nil) }
+      m.group("外观与背景", "paintpalette", menu: looks)
+    }
     let sizes = NSMenu()
     for family in k.sizes {
       sizes.row(family.title, on: s.family(k) == family) { [weak self] in
@@ -217,6 +269,7 @@ extension Mountain {
     }
     if k.sizes.count > 1 { m.group("调整大小", "arrow.up.left.and.arrow.down.right", menu: sizes) }
     m.row(s.pinned ? "解锁位置" : "锁定位置", s.pinned ? "lock.open" : "lock") { [weak self] in
+      if k == .summit { self?.prefs.removeObject(forKey: "centerSky") }
       self?.saved.spots[k.rawValue]?.pinned.toggle()
       self?.tiles[k]?.locked = !s.pinned
       self?.beforeReset = nil
@@ -241,10 +294,10 @@ extension Mountain {
     alert.messageText = "编辑新年心愿"
     alert.informativeText = "修改会同步到原来的心愿卡。进度不能超过目标。"
     let form = NSView(frame: Box(x: 0, y: 0, width: 414, height: 198))
-    func caption(_ text: String, _ x: Int, _ y: Int) {
+    func caption(_ text: String, _ x: Int, _ y: Int, _ w: Int = 95) {
       let f = NSTextField(labelWithString: text)
       f.textColor = .secondaryLabelColor
-      f.frame = Box(x: x, y: y, width: 95, height: 19)
+      f.frame = Box(x: x, y: y, width: w, height: 19)
       form.addSubview(f)
     }
     var fields = [NSTextField]()
@@ -266,7 +319,7 @@ extension Mountain {
       field(String(g.count), 248, y, 76)
       field(String(g.target), 334, y, 76)
     }
-    caption("关键词", 0, 42)
+    caption("关键词 · 专注结束最多显示每个词的前 4 个字", 0, 42, 410)
     for (i, word) in base.words.enumerated() { field(word, 104 * i, 12, 98) }
     alert.accessoryView = form
     alert.addButton(withTitle: "保存")

@@ -98,7 +98,7 @@ struct DeskPlan: Codable {
 
 enum FD {
   static let home = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/FangDesk/Series3", isDirectory: true)
+    .appendingPathComponent("Library/Application Support/FangDesk/Series4", isDirectory: true)
   static var active: Profile?
   static var directory: URL { active?.folder ?? home }
   static var widgets: URL { directory.appendingPathComponent("Widgets", isDirectory: true) }
@@ -131,7 +131,7 @@ struct Profile {
   let id: String
   let folder: URL
   let plan: DeskPlan
-  var suite: String { "com.afangteam.FangDesk.series3.profile." + id }
+  var suite: String { "com.afangteam.FangDesk.series4.profile." + id }
   static func load(home: URL = FD.home) throws -> Profile {
     let profiles = home.appendingPathComponent("Profiles")
     guard FD.isFolder(home), FD.isFolder(profiles),
@@ -164,6 +164,28 @@ struct Profile {
       at: directory, includingPropertiesForKeys: nil,
       options: .skipsHiddenFiles
     ).filter { $0.pathExtension.lowercased() == "html" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+  }
+  func revertPointer() throws {
+    let profiles = folder.deletingLastPathComponent()
+    let previous = folder.appendingPathComponent("Previous")
+    guard Organizer.exists(previous), FD.isFolder(profiles), FD.isFolder(folder) else { return }
+    let home = profiles.deletingLastPathComponent()
+    let pointer = home.appendingPathComponent("Current")
+    let current = String(decoding: try FD.read(pointer, maxBytes: 80), as: UTF8.self)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard current == id else { return }
+    let raw = String(decoding: try FD.read(previous, maxBytes: 80), as: UTF8.self)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    if raw == "none" {
+      // There was no active profile. Archive the pointer with the rejected draft.
+      try FileManager.default.moveItem(
+        at: pointer, to: folder.appendingPathComponent("Cancelled-" + UUID().uuidString))
+      return
+    }
+    guard UUID(uuidString: raw)?.uuidString == raw.uppercased(), raw != id,
+      FD.isFolder(profiles.appendingPathComponent(raw))
+    else { throw SetupIssue("旧配置目录不可用。") }
+    try Data((raw + "\n").utf8).write(to: pointer, options: .atomic)
   }
   func initialize() throws -> UserDefaults {
     guard let prefs = UserDefaults(suiteName: suite) else { throw SetupIssue("无法载入配置。") }

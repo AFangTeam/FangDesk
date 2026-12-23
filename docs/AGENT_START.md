@@ -1,56 +1,53 @@
-# FangDesk · v0.3.0 · viewer setup
+# FangDesk · v0.4.0 · setup on the viewer’s Mac
 
-Use this guide on the viewer's own Mac, in their language. The viewer needs a local agent, macOS 14+ and a GUI session. Use AFangTeam/FangDesk only. No clone, Swift build, Xcode, admin access or model key. Keep unrelated memory, projects, names and file contents private. The test app is ad hoc signed and unnotarized. Say this before installing. Leave every macOS decision to the viewer.
+Use the viewer’s language. You need an agent with local execution, a GUI session on macOS 14+ and access to AFangTeam/FangDesk. Tell them this test app is ad hoc signed and lacks Apple notarization. Stop at system dialogs or failed integrity checks. No cloning, source build, administrator privileges, package manager, developer tools or model key. Never remove quarantine, change system settings, scan private directories or grant permissions.
 
-## Identify the request first
+## Match their one sentence
 
-| Intent in the viewer's words | Scope | What changes |
+| Intent | Scope | Route and illustrative setup cost |
 |---|---|---|
-| 先捋顺 · sort loose files | `folders` | Four illustrated Finder folders below center, with a private preview |
-| 写组件 · design around daily friction and a habit | `widgets` | A useful action, a personal 2027 plan and balanced sides |
-| 藏彩蛋 · a small encouragement in the wallpaper | `surprise` | An interactive object, its own everyday function and a personal reveal |
-| 一次配好 · set up my desktop | `all` | All three chapters in **one** interview, plan and install |
+| 一次配好 · whole desktop | `all` | Offer all three rows below before the viewer chooses |
+| 先捋顺 · four visual shortcuts | `folders` | `classic` · low · ~3–8k tokens |
+| 写组件 · practical tool and a life goal | `widgets` | `create` · medium · ~5–15k+ |
+| 藏彩蛋 · everyday object and focus finale | `surprise` | `gift` · high · ~12–40k+ |
 
-A chapter works alone. `widgets` and `surprise` each include a 2027 plan, shared when combined. Continue an existing design without repeating settled questions. Do not execute the other chapters just because the reference includes them.
+A single chapter adds only its scope. Widgets and surprise share one set of 2027 goals. Token ranges are unmeasured full-route budgets, not limits. Integrations and retries cost extra. The host spends no tokens in daily use.
 
-## Get the three small helpers
+## Fetch only the helpers
 
-Run the block in one new shell, with normal user permissions. Keep its printed working directory for subsequent commands. Check the hashes before running the scripts. Do not fetch or execute a moving branch.
+Run in one fresh shell. Keep the printed working directory for later steps. Check all three pinned hashes first.
 
 ```sh
 set -eu
 umask 077
 work=$(mktemp -d "${TMPDIR:-/tmp}/FangDeskSetup.XXXXXXXX")
-src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v0.3.0
+src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v0.4.0
 cd "$work"
 mkdir scripts
 for name in setup.zsh plan.js choose.js; do
-  /usr/bin/curl -q -fsSL --proto '=https' --proto-redir '=https' --max-time 60 \
+  /usr/bin/curl -q -fsSL --proto '=https' --proto-redir '=https' --max-time 60 --retry 3 \
     "$src/scripts/$name" -o "scripts/$name"
 done
 /usr/bin/shasum -a 256 -c - <<'SUMS'
-56719c822fb7251cb4c92a472b894b3e9012b25dfa649761c2a38681a03f9e3c  scripts/setup.zsh
-69e61c2fa5a20971b864c988fcf973422f02146793c6ba9b9b9152c005d427b6  scripts/plan.js
-af3c438951ce931f302a72defb863c2ef29d4f4545b0aead4753867e9f4307d4  scripts/choose.js
+2709eaf1b52124596e4c26242130f1c90042c93bdbd3554b42e9e901cd8d6881  scripts/setup.zsh
+e943ad3346126d10c2242b95156cf934b6f6dee88d9823a90fd4eafc1c74cbb2  scripts/plan.js
+5046c0b8dff2d9ce7b0ce54c84e57141a690a400e66159873adfee1f9b0c6002  scripts/choose.js
 SUMS
 pwd
 /bin/zsh -f scripts/setup.zsh summary
 ```
 
-Below, `fd` means `/bin/zsh -f scripts/setup.zsh` from that directory. An existing profile is summarized without its text. If the viewer requests a separate start, `fresh` keeps the previous profile available. Otherwise use `prepare` and preserve prior work, filenames, confirmed folder names and wallpaper. A new classic setup alongside custom work needs a separate profile.
+In this directory `fd` below means `/bin/zsh -f scripts/setup.zsh`. Summary omits personal text. Preserve settled choices and original filenames on subsequent chapters.
 
-## Ask once, then design
+## One interview, one design
 
-Use your own choice UI **or** run `fd ask zh all` (English `en`, or replace `all` with the chapter). The latter returns the base JSON. Stop on `cancelled`. Never answer on the viewer's behalf.
+Use your question UI **or** run `fd ask zh all` once (substitute `en` or the requested scope). Stop on `cancelled`. Save the returned base JSON as `answers.json`, then add the personal fields below. Never decide consent for the viewer.
 
-1. For `all`, ask how freely to design. Show all choices and approximate setup budgets **before** they choose. `classic` 阿方同款 · low ~3–8k tokens. `create` 一起设计 · medium ~8–30k+. `gift` 交给 Agent 惊喜 · high ~12–40k+. These are planning examples, unmeasured and uncapped. Debugging or new integrations may use more. Daily use of FangDesk costs no model tokens. For a single chapter explain the corresponding tier (in table order) and skip the route picker.
-2. For a full setup or first chapter ask `keep` 保留我的壁纸 or `mountain` 阿方山景 until quit. Both preserve the system setting. A readable local image drives color, subject avoidance and placement. If the viewer also agrees to share up to four landscape words with you, `fd scene --landscape-only` helps design for `keep`. Never send their wallpaper, screenshot or file path. No hints? Use `auto` or ask for one visual detail.
-3. Only for folders or all, offer `review` or `later`. Review permits top-level type totals via `fd survey --counts-only` and an on-Mac checklist. Only the viewer can confirm real moves. Warn about changed paths, projects and iCloud. Later skips the scan and folder creation. Don't list the desktop yourself.
-4. Use one or two relevant details the viewer shared or permitted you to remember. If needed, ask one short question about an everyday nuisance and one thing they want for 2027. Avoid inventing intimate memories. Preserve the surprise. For a known local project, offer one named connection and scope first. Follow [PROJECTS.md](PROJECTS.md) only with agreement. Otherwise choose an offline action.
+1. For `all` show all costs. **阿方同款** `classic` goes straight to mountains with the built-in layout, sun and prompter. Skip the wallpaper and tone questions. **按我的桌面改造** `create` preserves native features. **自由创作** `gift` lets you invent a useful interaction. For the last two or a standalone chapter ask `keep` or `mountain` once. Preserve the established wallpaper on chapter additions. For `create` offer `tone` of `auto`, `coast`, `sunrise` or `night`. A readable wallpaper becomes a local still. With permission only, `fd scene --landscape-only` shares up to four landscape hints. Never send screenshots or images out.
+2. For folders offer `organize:"later"` first. It shows four searchable local categories, with consent on first browse. `"review"` allows a type count via `fd survey --counts-only` and a local checklist. Warn that real moves change paths across Spaces and may sync to iCloud. Only the viewer selects and confirms. Never enumerate names yourself.
+3. Use relevant context they permitted. If needed ask one short question covering a recurring task and a 2027 wish. Choose **four distinct words** yourself from this context, 1–4 characters each. Do not recycle the example, ask them to write the words or invent memories. Include three achievable goals, at least one outside work. Preserve real counts. Keep the reveal private.
 
-## Prepare one answer file
-
-Save `answers.json` in the temporary working directory. Start with the answers, add only fields for the requested scope. Example of a full classic profile with deferred sorting, using imaginary details:
+A full example with fictional details follows. Omit unrelated fields for a chapter. Every setup with `surprise` requires `words`. Folders alone need neither words nor goals.
 
 ```json
 {"scope":"all","mode":"classic","wallpaper":"mountain","organize":"later",
@@ -59,13 +56,14 @@ Save `answers.json` in the temporary working directory. Start with the answers, 
  "words":["表达","好奇","呼吸","出发"]}
 ```
 
-- Folders use four short unique names based on how they retrieve work. In order, the default groups are media, projects and archives, pictures and references, then documents and other files. Each folder may add lowercase `extensions` without dots and `keywords` for other categories. First matching keyword wins, then extension, then defaults. Keep the original four drawings on mountain. Positioning is automatic.
-- Keep classic inexpensive. Personalize three goals, four words and folder names as applicable. Leave the original side cards, focus sun and drop-to-rehearse interaction intact. No custom HTML needed.
-- For tools, prefer an existing interaction when it fits. For `create` co-design around one actual need. For `gift` invent the tool **and** the surprise. Both full routes require a practical tool, three goals, four words and a personal interaction. Read [AUTHORING.md](AUTHORING.md) only for these or a creative chapter. Chapter defaults are `folders → classic`, `widgets → create`, `surprise → gift`. Drop fields from unrelated chapters.
+- Keep four unique short labels. The defaults cover media, projects/archives, pictures/references and documents/other. Add `keywords` or `extensions` for exceptions. Keep the original illustrations on the mountains. Never rename previously confirmed physical folders.
+- **Classic** needs no more files. **Create** starts from [Tailored.json](../Example/Tailored.json). Choose useful `tools`, e.g. `["hour","calendar","photo"]`. Preserve built-in behaviors. Prefer automatic colors or [one small theme](THEMES.md). Avoid rewriting working controls in HTML.
+- **Gift** uses [AUTHORING.md](AUTHORING.md). Build one genuinely useful control or object from their habits. Connect a [specific local project](PROJECTS.md) only with explicit scope and permission. Use offline tools otherwise. Keep the center clear, sides balanced and sparse. For any custom sky choose `action`, e.g. `"focus"`, and prefer `motif:"auto"`. A normal timer ends with 2027 and four words. No message needed.
 
-## Install and check
+## Prepare, show and verify
 
-1. Run `fd prepare answers.json draft`. Use `fd fresh answers.json draft` for an agreed separate profile. Write any declared new HTML directly into `draft/Widgets/`. Run `fd validate draft`. Show the intended change and explain the action. Avoid spoiling the reveal.
-2. Ask the viewer to quit an existing FangDesk normally if needed. Run `fd install draft` once. Retain the printed previous UUID for recovery. The first install verifies the versioned release ZIP, checksum, app integrity and bundle identity. A matching app is reused.
-3. Run `fd start` via normal Launch Services. Pause at any system prompt. Never bypass protections or approve file moves. Use `fd status` after opening. Retry briefly for `loading`. A `review` needs the viewer. Check live `ready`, expected chapters, annual and object visibility when requested, card count and `omitted`. Only `folderState=positioned` verifies the current placement. Report deferred, partial, previous and fallback separately. A ready app cannot prove a project action. Verify that separately.
-4. Show one daily action and how to undo it. Leave local draft and rollback locations with the viewer. After quitting, `fd activate PREVIOUS_UUID` then `fd start` restores that visual profile. Use the menu in the original folder configuration for file recovery. For questions see [TESTING.md](TESTING.md).
+1. `fd prepare answers.json draft` extends the selected profile. Use `fd fresh answers.json draft` for an agreed independent start, including a clean classic after customization. Only if requested, after `fresh` use `fd retain-goals 0.2 draft` or `fd retain-goals 0.3 draft` to carry prior wishes and counts with new words. Add declared HTML files in `draft/Widgets/` and any theme at the draft root. Run `fd validate draft`. Summarize actions without spoiling the reveal.
+2. Have the viewer quit any existing FangDesk normally. `fd install draft` checks the versioned ZIP, checksum, signature integrity and app identity or reuses the verified app. Keep the previous UUID. Run `fd start` from the wallpaper to keep. Ask the viewer to use Control–Up, + on the main display, enter that regular Space and click **在此桌面打开**. Prefer no widgets. Only use `fd start here` when they have already selected and confirmed that Space.
+3. `fd status` prints a private-text-free receipt and exits nonzero until ready. Wait briefly for `loading`. `choose-desktop`, `away` and `review` need the viewer. `preview` means show **one** live design. Revise the same draft on request with `fd style draft`. The viewer clicks **保留这套** or cancels. Never approve on their behalf.
+4. Confirm `ready`, `visualReady`, `workspace=single-space`, requested chapters, four `folderShortcuts` when applicable, `annualVisible`, `elementVisible`, card count and `omitted`. Report any fallback or missing item. Only `folderState=positioned` verifies a new physical placement. Test one real interaction with the viewer. Verify a project action separately.
+5. Give the viewer one daily tip and recovery steps. For a theme, use the menu’s previous appearance. For a profile, quit, run `fd activate PREVIOUS_UUID` then `fd start`. File recovery is separate. See [TESTING.md](TESTING.md).

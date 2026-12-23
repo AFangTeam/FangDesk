@@ -1,5 +1,16 @@
 import AppKit
 
+enum DesktopLevel {
+  // Keep this stack above Finder's desktop surface and below normal app windows.
+  private static func level(_ offset: Int) -> NSWindow.Level {
+    NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + offset)
+  }
+  static let backdrop = level(4)
+  static let tile = level(5)
+  static let focus = level(7)
+  static let cue = level(8)
+}
+
 enum Item: Int, CaseIterable, Codable {
   case picture, months, wishes, summit, progress, hour
   var title: String { ["作品相册", "山景月历", "新年心愿", "互动时钟", "人生进度", "接下来一小时"][rawValue] }
@@ -182,8 +193,8 @@ final class Tile: NSPanel {
     hasShadow = kind != .summit
     hidesOnDeactivate = false
     isReleasedWhenClosed = false
-    level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
-    collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+    level = DesktopLevel.tile
+    collectionBehavior = [.stationary, .ignoresCycle]
     acceptsMouseMovedEvents = true
     base.frame = rect
     base.wantsLayer = true

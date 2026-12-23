@@ -18,4 +18,16 @@ guide=docs/AGENT_START.md
 grep -Fqx "src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v$(cat VERSION)" "$guide"
 digests=$(grep -E '^[0-9a-f]{64}  scripts/' "$guide")
 [[ "$digests" == "$(shasum -a 256 scripts/{setup.zsh,plan.js,choose.js})" ]]
+for doc in README.md README.zh-CN.md; do
+  for name in fangdesk native focus finale; do
+    [[ -s "docs/$name.jpg" ]] && grep -Fq "(docs/$name.jpg)" "$doc" || exit 1
+  done
+  grep -Fq "(docs/THEMES.md)" "$doc"
+  grep -Fq "<details>" "$doc"
+  grep -Fq "(docs/AGENT_START.md)" "$doc"
+done
+grep -Fq 'retain-goals 0.2 draft' "$guide"
+grep -Fq 'fd style draft' "$guide"
+grep -Fq 'workspace=single-space' "$guide"
 echo 'PASS four standalone address-free prompts and pinned helper digests'
+echo 'PASS native theme, desktop guidance and gallery links'

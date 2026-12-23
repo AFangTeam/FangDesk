@@ -58,6 +58,7 @@ struct FocusSession {
 }
 
 @MainActor final class FocusWords: NSView {
+  var finale: String? { didSet { if oldValue != finale { needsDisplay = true } } }
   var task: String? { didSet { if oldValue != task { needsDisplay = true } } }
   var hover = false { didSet { if oldValue != hover { needsDisplay = true } } }
   var hit = Box.zero
@@ -67,6 +68,28 @@ struct FocusSession {
   override func draw(_ rect: Box) {
     NSColor.clear.setFill()
     bounds.fill(using: .copy)
+    paint()
+  }
+  func paint() {
+    if let finale {
+      hit = .zero
+      let k = min(canvas.height / 1080, canvas.width / 1450)
+      let c = canvas.midX
+      let y = canvas.height * 0.211
+      let ink = color(0xfff4d9)
+      NSGraphicsContext.saveGraphicsState()
+      defer { NSGraphicsContext.restoreGraphicsState() }
+      let shade = NSShadow()
+      shade.shadowBlurRadius = 28 * k
+      shade.shadowColor = color(0x241126, 0.59)
+      shade.set()
+      FocusArt.emblem(Pt(x: c, y: y - 91 * k), scale: k, paint: color(0xffdc99))
+      Lettering.write("2027", c + 5 * k, y, Lettering.serif(128 * k), ink, spacing: 10 * k, anchor: 0.5)
+      Lettering.write(
+        finale, c + 1.5 * k, y + 91 * k, Lettering.intention(35 * k), ink, spacing: 3 * k,
+        anchor: 0.5, limit: canvas.width * 0.84)
+      return
+    }
     hit = FocusArt.heading(canvas, text: task, dusk: true, serif: true, hover: hover)
   }
 }
@@ -79,9 +102,12 @@ struct FocusSession {
   override var isFlipped: Bool { true }
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
   override func draw(_ rect: Box) {
-    guard let summit else { return }
     NSColor.clear.setFill()
     bounds.fill(using: .copy)
+    paint()
+  }
+  func paint() {
+    guard let summit else { return }
     summit.scenery(amount, aligned: aligned)
     if hover {
       let time = summit.time(summit.remaining)
@@ -102,14 +128,62 @@ struct FocusSession {
   private let darkening = CAGradientLayer()
   private var tracker: NSTrackingArea?
   private var idleHide: Timer?
+  let controls = NSStackView()
+  var end: (() -> Void)?
   var edit: (() -> Void)?
   var pause: (() -> Void)?
   var reveal: (() -> Void)?
   var options: (() -> NSMenu)?
   override var isFlipped: Bool { true }
-  override var acceptsFirstResponder: Bool { false }
+  override var acceptsFirstResponder: Bool { true }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-  override func hitTest(_ point: NSPoint) -> NSView? { bounds.contains(point) ? self : nil }
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    let p = convert(point, from: superview)
+    if !controls.isHidden, controls.frame.contains(p), let hit = controls.hitTest(p) { return hit }
+    return bounds.contains(p) ? self : nil
+  }
+  private(set) var confirmingEnd = false
+  private var resetEnd: Timer?
+  func confirmEnd(_ armed: Bool) {
+    resetEnd?.invalidate()
+    confirmingEnd = armed
+    guard let stop = controls.arrangedSubviews.last as? NSButton,
+      let pause = controls.arrangedSubviews.first as? NSButton
+    else { return }
+    let title = armed ? "确认结束" : "结束专注"
+    stop.attributedTitle = Lettering.note(" " + title, stop.font!, armed ? color(0xffbd98) : color(0xfff3d9))
+    stop.setAccessibilityLabel(title)
+    let first = armed ? "继续" : "暂停"
+    pause.attributedTitle = Lettering.note(" " + first, pause.font!, color(0xfff3d9))
+    pause.setAccessibilityLabel(first)
+    pause.image = NSImage(systemSymbolName: armed ? "play.fill" : "pause.fill", accessibilityDescription: nil)
+    if armed {
+      resetEnd = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
+        MainActor.assumeIsolated { self?.confirmEnd(false) }
+      }
+    }
+  }
+  @objc func pausePressed() {
+    if confirmingEnd { confirmEnd(false) } else { pause?() }
+  }
+  @objc func peekPressed() {
+    confirmEnd(false)
+    reveal?()
+  }
+  @objc func endPressed() {
+    if confirmingEnd {
+      confirmEnd(false)
+      end?()
+    } else {
+      confirmEnd(true)
+    }
+  }
+  override func cancelOperation(_ sender: Any?) {
+    if words.finale != nil { end?() } else if confirmingEnd { confirmEnd(false) } else { reveal?() }
+  }
+  override func keyDown(with event: NSEvent) {
+    if event.keyCode == 53 { cancelOperation(self) } else { super.keyDown(with: event) }
+  }
   override init(frame: Box) {
     super.init(frame: frame)
     wantsLayer = true
@@ -123,14 +197,44 @@ struct FocusSession {
     ]
     darkening.opacity = 0
     dusk.layer?.addSublayer(darkening)
+    controls.orientation = .horizontal
+    controls.spacing = 8
+    controls.edgeInsets = NSEdgeInsets(top: 5, left: 10, bottom: 5, right: 10)
+    controls.wantsLayer = true
+    controls.layer?.cornerRadius = 18
+    controls.layer?.backgroundColor = color(0x1b1429, 0.58).cgColor
+    for (title, icon, action) in [
+      ("暂停", "pause.fill", #selector(pausePressed)),
+      ("暂看桌面", "rectangle.on.rectangle", #selector(peekPressed)),
+      ("结束专注", "xmark", #selector(endPressed)),
+    ] {
+      let button = NSButton(title: title, target: self, action: action)
+      button.isBordered = false
+      button.font = .systemFont(ofSize: 13, weight: .medium)
+      button.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
+      button.imagePosition = .imageLeading
+      button.contentTintColor = color(0xfff3d9)
+      button.attributedTitle = Lettering.note(" " + title, button.font!, color(0xfff3d9))
+      button.setAccessibilityLabel(title)
+      button.heightAnchor.constraint(equalToConstant: 26).isActive = true
+      button.widthAnchor.constraint(equalToConstant: title.count > 2 ? 87 : 57).isActive = true
+      controls.addArrangedSubview(button)
+    }
+    addSubview(controls)
     setAccessibilityElement(true)
-    setAccessibilityRole(.button)
-    setAccessibilityHelp("点图案暂停，点任务修改，点空白处查看桌面。")
+    setAccessibilityRole(.group)
+    setAccessibilityHelp("点图案暂停，点任务修改，点空白处或按 Esc 暂看桌面，计时继续。")
   }
   required init?(coder: NSCoder) { fatalError() }
   override func accessibilityPerformPress() -> Bool {
     pause?()
     return true
+  }
+  static func placement(in bounds: Box, panorama: Bool) -> Box {
+    let (scale, offset) = FocusArt.fit(bounds)
+    let k = panorama ? scale : min(bounds.width / 1450, bounds.height / 1080)
+    let centerY = panorama ? offset.y + 426 * k : bounds.height * 0.414
+    return Box(x: bounds.midX - 172 * k, y: centerY - 236 * k, width: 344 * k, height: 344 * k)
   }
   func arrange(_ screen: NSScreen, _ summit: Summit) {
     sky.load(summit.backdrop ?? NSWorkspace.shared.desktopImageURL(for: screen))
@@ -140,26 +244,31 @@ struct FocusSession {
     CATransaction.setDisableActions(true)
     darkening.frame = dusk.bounds
     CATransaction.commit()
-    let (scale, offset) = FocusArt.fit(bounds)
     let panorama = summit.scene?.ridge ?? (sky.source?.lastPathComponent == FocusArt.landscape)
-    let k = panorama ? scale : min(bounds.width / 1450, bounds.height / 1080)
-    let centerY = panorama ? offset.y + 426 * k : bounds.height * 0.414
-    if let target = summit.scene?.frame, screen == NSScreen.screens.first {
-      sun.frame = target
-    } else {
-      sun.frame = Box(x: bounds.midX - 172 * k, y: centerY - 236 * k, width: 344 * k, height: 344 * k)
-    }
+    sun.frame = Self.placement(in: bounds, panorama: panorama)
+    let size = controls.fittingSize
+    controls.frame = Box(
+      x: screen.visibleFrame.maxX - screen.frame.minX - size.width - 22,
+      y: screen.frame.maxY - screen.visibleFrame.maxY + 14, width: size.width, height: size.height)
     sun.bounds = Box(x: 0, y: 0, width: 344, height: 344)
     sun.summit = summit
     sun.aligned = panorama
-    words.frame = Box(x: 0, y: 0, width: bounds.width, height: bounds.height * 0.333)
+    words.frame = Box(x: 0, y: 0, width: bounds.width, height: bounds.height * 0.37)
     words.canvas = bounds
     sky.needsDisplay = true
     sun.needsDisplay = true
     words.needsDisplay = true
   }
-  func present(_ title: String?, _ amount: Double) {
-    if words.task != title || accessibilityLabel() == nil {
+  func present(_ title: String?, _ amount: Double, finale: String? = nil) {
+    let changed = finale != words.finale
+    words.finale = finale
+    controls.isHidden = finale != nil
+    sun.isHidden = finale != nil
+    if let finale {
+      if confirmingEnd { confirmEnd(false) }
+      setAccessibilityLabel("2027，" + finale)
+      if changed { animateIn() }
+    } else if changed || words.task != title || accessibilityLabel() == nil {
       words.task = title
       setAccessibilityLabel("专注，" + (title ?? "点击填写安排"))
     }
@@ -227,6 +336,10 @@ struct FocusSession {
       return
     }
     let p = convert(e.locationInWindow, from: nil)
+    if words.finale != nil {
+      end?()
+      return
+    }
     if words.hit.contains(p) { edit?() } else if onSun(p) { pause?() } else { reveal?() }
   }
   override func rightMouseDown(with e: NSEvent) {
@@ -239,14 +352,14 @@ struct FocusSession {
   var showing = false
   private var transition = 0
   override var canBecomeMain: Bool { false }
-  override var canBecomeKey: Bool { false }
+  override var canBecomeKey: Bool { true }
   init() {
     super.init(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
       defer: false)
     title = "山间专注"
-    level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 3)
-    collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+    level = DesktopLevel.focus
+    collectionBehavior = [.stationary, .ignoresCycle]
     isReleasedWhenClosed = false
     hidesOnDeactivate = false
     hasShadow = false
@@ -263,7 +376,7 @@ struct FocusSession {
       scene.arrange(screen, summit)
     }
     let fraction = 1 - summit.remaining / Double(max(1, summit.minutes * 60))
-    scene.present(session.title, min(1, max(0, fraction)))
+    scene.present(session.title, min(1, max(0, fraction)), finale: summit.finale ? summit.yearWords : nil)
     guard !showing else { return }
     transition += 1
     showing = true
@@ -271,6 +384,10 @@ struct FocusSession {
     ignoresMouseEvents = false
     scene.displayIfNeeded()
     orderFrontRegardless()
+    if !summit.finale {
+      makeKey()
+      makeFirstResponder(scene)
+    }
     scene.animateIn()
     NSAnimationContext.runAnimationGroup { ctx in
       ctx.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.64
@@ -281,9 +398,12 @@ struct FocusSession {
   func retire(animated: Bool = true) {
     guard showing else { return }
     showing = false
+    if isKeyWindow { resignKey() }
     transition += 1
     let token = transition
     scene.quiet()
+    scene.confirmEnd(false)
+    ignoresMouseEvents = true
     let motion = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     scene.words.layer?.removeAnimation(forKey: "appear")
     NSAnimationContext.runAnimationGroup { ctx in

@@ -327,22 +327,32 @@ final class Picture: NSView {
     if p.x < 112 { step(-1) } else if p.x > 232 { step(1) }
   }
   override func draw(_ r: Box) {
-    let im = images[page]
+    let skin = Looks.style(.picture)
+    let list = skin?.pictures ?? []
+    let themed = !list.isEmpty && album.slots[page] == nil
+    let im = themed ? list[page % list.count] : images[page]
     let s = im.size
     let ratio = bounds.width / bounds.height
     let d = min(s.width / ratio, s.height)
     fill(bounds, color(0x292631), 0)
-    im.draw(
-      in: bounds, from: Box(x: (s.width - d * ratio) / 2, y: (s.height - d) / 2, width: d * ratio, height: d),
-      operation: .sourceOver, fraction: 1, respectFlipped: true,
-      hints: [.interpolation: NSImageInterpolation.high.rawValue])
+    if let skin {
+      wash(bounds, skin.paper[0], skin.paper[1])
+      skin.drawImage(im, in: bounds, fraction: skin.spec.opacity ?? 1)
+    } else {
+      im.draw(
+        in: bounds, from: Box(x: (s.width - d * ratio) / 2, y: (s.height - d) / 2, width: d * ratio, height: d),
+        operation: .sourceOver, fraction: 1, respectFlipped: true,
+        hints: [.interpolation: NSImageInterpolation.high.rawValue])
+    }
     wash(Box(x: 0, y: bounds.height - 102, width: 344, height: 102), color(0x150F17, 0), color(0x150F17, 0.60))
-    if !compact { label(album.slots[page] == nil ? "山野与城市" : "我的照片", 20, dotsY, 15, white, .semibold) }
+    if !compact {
+      label(themed ? "我的收藏" : album.slots[page] == nil ? "山野与城市" : "我的照片", 20, dotsY, 15, white, .semibold)
+    }
     let w: Double = compact ? 11 : 7
     for i in 0..<5 {
       fill(
         Box(x: dotsX + Double(i) * dotStep - w / 2, y: dotsY - w / 2, width: w, height: w),
-        color(0xffffff, i == page ? 1 : 0.50), w / 2)
+        i == page ? skin?.accent ?? .white : color(0xffffff, 0.50), w / 2)
     }
     if over && !highlight {
       let e: Double = compact ? 45 : 32

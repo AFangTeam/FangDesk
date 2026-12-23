@@ -49,7 +49,7 @@ extension DeskPlan {
   var stages: Set<Chapter> { version == 1 ? [.widgets, .surprise] : Set(chapters ?? []) }
   var showSky: Bool { stages.contains(.surprise) }
   var showWishes: Bool { stages.contains(.widgets) || showSky }
-  var needsLetter: Bool { version == 1 ? mode == .gift : showSky && (mode != .classic || action == .unfold) }
+  var needsLetter: Bool { version == 1 ? mode == .gift : showSky && action == .unfold }
   var hasLetter: Bool { showSky && message != nil && words?.count == 4 }
   var enablesReading: Bool { rehearse ?? (version == 1 || mode == .classic) }
   var toolsToShow: Set<String> {
@@ -117,6 +117,11 @@ extension DeskPlan {
       try require(goals != nil, "请为观众写三条自己的年度目标。")
     }
     if showSky {
+      try require(
+        words?.count == 4
+          && Set(words?.map({ $0.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) }) ?? []).count
+            == 4,
+        "请让你的 Agent 提炼四个不同的 2027 关键词。")
       try require(action != .card || list.contains(where: { $0.file == target }), "互动图案需要绑定存在的卡片。")
       try require(action == .card || target == nil, "无效的互动目标。")
       try require(action != .plan || toolsToShow.contains("hour"), "下一小时功能需要 hour 卡片。")
@@ -146,7 +151,7 @@ extension Profile {
     guard let uuid = UUID(uuidString: parent), uuid.uuidString == parent.uppercased(), parent != id,
       FD.isFolder(folder.deletingLastPathComponent().appendingPathComponent(parent))
     else { throw SetupIssue("原配置不可用，新配置未接管。") }
-    let domain = "com.afangteam.FangDesk.series3.profile." + parent
+    let domain = "com.afangteam.FangDesk.series4.profile." + parent
     let keep: Set<String> = [
       "lifeBirth", "lifeYears", "lifeMode", "currentHourV9", "cueSpeed", "cueSize", "sunTypography",
       "sunDuration", "reflections",

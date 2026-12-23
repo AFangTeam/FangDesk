@@ -80,6 +80,7 @@ final class Summit: NSView {
   var returnToScene: (() -> Void)?
   var sceneVisible = false
   var focusLine: String?
+  var finale: Bool { finished != nil && !demo }
   var yearWords = "聚焦   造物   出发   留白"
   var effect: ((Bool) -> Void)?
   var style = 0
@@ -217,7 +218,7 @@ final class Summit: NSView {
       }
       needsDisplay = true
     }
-    if let d = finished, now.timeIntervalSince(d) > (demo ? (plan?.message == nil ? 3 : 7) : 35) { clear() }
+    if let d = finished, now.timeIntervalSince(d) > (demo ? (plan?.message == nil ? 3 : 7) : 10) { clear() }
     if !note.isEmpty && now >= noteEnd {
       note = ""
       needsDisplay = true
@@ -560,8 +561,8 @@ final class Summit: NSView {
     let ratio = demo ? 1 - remaining / 12 : complete ? 1 : (timing ? 1 - remaining / Double(minutes * 60) : 0)
     scenery(ratio)
     let run = deadline != nil
-    if demo {
-      let progress = 1 - remaining / 12
+    if demo || complete {
+      let progress = complete ? 1 : 1 - remaining / 12
       let out = max(0, min(1, 1 - (progress - 0.05) * 3.6))
       let appear = max(0, min(1, (progress - 0.76) * 4.6))
       let f = NSFont.systemFont(ofSize: 97, weight: .light)
@@ -576,7 +577,7 @@ final class Summit: NSView {
         let paint = (lightInk ? color(0xfff5e7) : color(0x522c35)).withAlphaComponent(0.94 * appear)
         inked("2027", 85 + 16 * (1 - appear), NSFont(name: "Baskerville", size: 108) ?? f, 5, paint)
         inked(yearWords, 165 + 20 * (1 - appear), .systemFont(ofSize: 15, weight: .medium), 1.1, paint)
-        if let msg = plan?.message {
+        if demo, let msg = plan?.message {
           let shade = lightInk ? color(0x161b2e, 0.6 * appear) : color(0xffedd6, 0.62 * appear)
           let halo = NSGradient(colors: [shade, shade.withAlphaComponent(0)])!
           halo.draw(
@@ -613,15 +614,13 @@ final class Summit: NSView {
       if over { glyph(run ? "pause.fill" : "play.fill", 172, 222, 16, sand) }
       return
     }
-    if !quiet || complete || over || lit {
-      let desc = complete ? "已完成  ·  \(minutes) 分钟" : date
-      let wording = complete ? "休息一下" : timeLabel
-      let size: Double = complete ? 43 : 86
-      let base = NSFont.systemFont(ofSize: size, weight: complete ? .medium : .light)
-      let custom = style == 1 && !complete ? (NSFont(name: "Baskerville", size: size) ?? base) : base
+    if !quiet || over || lit {
+      let size = 86.0
+      let base = NSFont.systemFont(ofSize: size, weight: .light)
+      let custom = style == 1 ? (NSFont(name: "Baskerville", size: size) ?? base) : base
       let tone = lightInk ? headline : (style == 1 ? color(0x70382c, 0.90) : color(0x502936, 0.86))
-      inked(desc, 26, .systemFont(ofSize: 14, weight: .medium), 1.9, tone)
-      inked(wording, 87, custom, complete ? 2 : -1.8, tone)
+      inked(date, 26, .systemFont(ofSize: 14, weight: .medium), 1.9, tone)
+      inked(timeLabel, 87, custom, -1.8, tone)
     }
     if hasLetter {
       let f = giftRect.insetBy(dx: over ? 2 : 12, dy: over ? 5 : 6)

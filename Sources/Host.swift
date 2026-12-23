@@ -130,8 +130,8 @@ enum CardState { case loading, ready, failed }
     panel.isOpaque = false
     panel.isReleasedWhenClosed = false
     panel.hidesOnDeactivate = false
-    panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
-    panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+    panel.level = DesktopLevel.tile
+    panel.collectionBehavior = [.stationary, .ignoresCycle]
     panel.hasShadow = true
     panel.contentView = web
     web.navigationDelegate = self
@@ -189,12 +189,27 @@ extension Mountain {
     prefs.set(choice.rawValue, forKey: "wallpaperChoice")
     recenter()
   }
+  func centerSky() {
+    let frame = Ridge.target
+    var s = spot(.summit)
+    s.x = Guides.current.screen.width / 2 - frame.width / 2
+    s.y = Place.clamp(s.rectangle(.summit), Guides.current.safe).minY
+    s.pinned = true
+    saved.spots[Item.summit.rawValue] = s
+    prefs.set(true, forKey: "manualPosition")
+    prefs.set(true, forKey: "centerSky")
+    applyLayout()
+    record()
+    updateMenu()
+  }
   func recenter() {
+    prefs.removeObject(forKey: "centerSky")
     prefs.removeObject(forKey: "manualPosition")
     refreshComposition(reset: true)
     updateMenu()
   }
   func refreshComposition(reset: Bool) {
+    guard !ready || desktop.onTarget else { return }
     guard let scene = desktop.refresh(plan, obstacles: others) else { return }
     Ridge.active = scene.frame
     summit.plan = plan
@@ -293,16 +308,34 @@ extension Mountain {
       || (plan.action == .plan && compacted.contains(.hour))
     let visual =
       loading ? "loading" : fails > 0 || needsSpace || missingHTML || required ? "attention" : "ready"
-    let status =
-      stopped
-      ? "stopped"
-      : folderState == "review"
-        ? "review"
-        : (folderState == "partial" || folderState == "attention") ? "attention" : visual
+    let status: String
+    if stopped {
+      status = "stopped"
+    } else if opening {
+      status = "loading"
+    } else if !desktop.onTarget {
+      status = "away"
+    } else if styleStatus == "rejected" {
+      status = "attention"
+    } else if previewPanel != nil {
+      status = "preview"
+    } else if folderState == "review" {
+      status = "review"
+    } else if folderState == "partial" || folderState == "attention" {
+      status = "attention"
+    } else {
+      status = visual
+    }
     let record: [String: Any] = [
       "chapters": plan.stages.map { $0.rawValue }.sorted(), "primaryAction": (plan.action ?? .focus).rawValue,
       "folderState": folderState, "folderDetail": folderDetail,
-      "visualReady": visual == "ready" && !stopped,
+      "workspace": desktop.isolated ? "single-space" : "legacy",
+      "onSelectedDesktop": desktop.onTarget && !stopped,
+      "folderShortcuts": stopped ? 0 : desktop.shelfCount,
+      "theme": activeLook, "themeState": styleStatus, "styledWidgets": Looks.current.spec.widgets.keys.sorted(),
+      "focusCenterX": focus.showing ? Int(focus.scene.sun.frame.midX.rounded()) : -1,
+      "visualReady": visual == "ready" && !opening && !stopped && desktop.onTarget && previewPanel == nil
+        && styleStatus != "rejected",
       "annualVisible": tiles[.wishes]?.isVisible == true && !stopped,
       "cardSizes": custom.filter { $0.panel.isVisible }.map { $0.spec.size.rawValue },
       "omitted": compacted.map { $0.title }.sorted(),

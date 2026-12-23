@@ -27,6 +27,21 @@ let studyGoals = [
     at: desk.appendingPathComponent("link.pdf"), withDestinationURL: desk.appendingPathComponent("d.pdf"))
   let org = Organizer(desktop: desk, storage: storage, specs: sampleFolders)
   let preview = try org.preview()
+  let visible = try (0..<4).flatMap { try org.references(in: $0) }
+  assertDesk(
+    "visual shelf includes ordinary directories, excludes apps and links",
+    visible.count == 9 && visible.contains(where: { $0.directory && $0.name == "Library" && $0.bin == 1 })
+      && !visible.contains(where: { $0.url.pathExtension == "app" || $0.name == "link.pdf" }))
+  assertDesk(
+    "visual shelf opens originals and only reveals archives",
+    visible.first(where: { $0.name == "d.pdf" })?.opensDirectly == true
+      && visible.first(where: { $0.name == "e.zip" })?.opensDirectly == false)
+  assertDesk(
+    "visual shelf stays outside the move journal",
+    !Organizer.exists(org.ledger) && visible.allSatisfy({ Organizer.exists($0.url) }))
+  assertDesk(
+    "file reference cannot leave desktop", org.reference(dest.appendingPathComponent("SampleDesk")) == nil)
+
   let script = Mountain.placementScript(sampleFolders.map(\.name), anchors: Guides.current.anchors)
   var error: NSDictionary?
   assertDesk("Finder placement syntax compiles without running", script?.compileAndReturnError(&error) == true)
@@ -189,7 +204,7 @@ let studyGoals = [
   }
   let bridge = ProjectPort(
     Port(id: "writing-demo", action: "finish-step", label: "完成一轮"),
-    root: home.appendingPathComponent("Library/Application Support/FangDesk/Series3/Ports"))
+    root: home.appendingPathComponent("Library/Application Support/FangDesk/Series4/Ports"))
   try demo("prepare")
   guard let remoteID = try bridge.send(consent: { true })["id"] as? String else {
     throw SetupIssue("Demo port is not in the temporary user directory")
@@ -206,7 +221,8 @@ let studyGoals = [
 
 @MainActor func checkRails(_ dest: URL) throws {
   for (w, h) in [
-    (1280, 720), (1366, 768), (1440, 900), (1512, 982), (1600, 1000), (1920, 1080), (2560, 1440), (3440, 1440),
+    (1280, 720), (1366, 768), (1440, 900), (1470, 956), (1512, 982), (1600, 1000), (1920, 1080), (2560, 1440),
+    (3440, 1440),
     (1080, 1920),
   ] {
     let size = CGSize(width: w, height: h)
@@ -216,6 +232,12 @@ let studyGoals = [
     }
     let plan = DeskPlan(version: 2, mode: .gift, wallpaper: .keep)
     let sky = Composition.build(size: size, plan: plan, original: false, sample: nil).frame
+    let stage = FocusView.placement(in: Box(origin: .zero, size: size), panorama: false)
+    let desktop = Composition.build(size: size, plan: plan, original: false, sample: nil).frame
+    assertDesk(
+      "focus and unblocked desktop upper center \(w)",
+      abs(stage.midX - size.width / 2) < 0.001 && abs(desktop.midX - size.width / 2) <= 0.5)
+    if w == 1470 { assertDesk("issue 1 focus center at 735, not 924", stage.midX == 735) }
     let left = guide.rail(CardSize.medium.points, occupied: [sky])!
     let right = guide.rail(CardSize.medium.points, occupied: [sky, left])!
     assertDesk(

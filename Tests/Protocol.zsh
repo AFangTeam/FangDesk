@@ -8,7 +8,7 @@ cd "${0:A:h:h}"
 mkdir -p .build
 export HOME=$(mktemp -d "$PWD/.build/flow.XXXXXXXX")
 export CFFIXED_USER_HOME="$HOME"
-base="$HOME/Library/Application Support/FangDesk/Series3"
+base="$HOME/Library/Application Support/FangDesk/Series4"
 function setup { /bin/zsh -f scripts/setup.zsh "$@" }
 function seed_profile {
   local id=$(uuidgen)
@@ -90,3 +90,77 @@ for attempt in 1 2;do /usr/bin/osascript -l JavaScript Example/WritingProject.js
 [[ "$(plutil -extract value.count raw "$port/state.json")" == 1 && "$(plutil -extract lastRequest raw "$port/state.json")" == "$ticket" ]]
 [[ "$(plutil -extract ok raw "$port/Replies/$ticket.json")" == true ]]
 echo 'PASS example project consumes a ticket only once'
+new="$HOME/style"
+mkdir "$new"
+cp Example/Theme.json "$new/"
+setup validate-style "$new"
+mkdir "$new/Backgrounds"
+cp Resources/album2.jpg "$new/Backgrounds/Sea.jpg"
+reject setup validate-style "$new"
+echo '{"version":1,"widgets":{"hour":{"images":["Sea.jpg"],"pattern":"stars","opacity":0.5}}}' > "$new/Theme.json"
+setup validate-style "$new"
+exported="$HOME/empty"
+setup export-style "$exported"
+setup validate-style "$exported"
+reject setup export-style "$exported"
+pr="$base/Profiles/$cur"
+mkdir -p "$pr/Looks"
+id=$(uuidgen)
+cp -R "$new" "$pr/Looks/$id"
+echo "{\"current\":\"$id\"}" > "$pr/Look.json"
+setup export-style "$HOME/export"
+diff -qr "$new" "$HOME/export"
+setup prepare "$HOME/three.json" "$HOME/with-style"
+cmp "$new/Theme.json" "$HOME/with-style/Theme.json"
+cmp "$new/Backgrounds/Sea.jpg" "$HOME/with-style/Backgrounds/Sea.jpg"
+echo 'PASS native visual draft, exported revision and chapter inheritance'
+for bad in '"images":["../Sea.jpg"]' '"images":["https://a"]' '"pattern":"x"' '"size":"4x4"' '"opacity":-1' '"crop":[0,2]' '"paper":["red"]' '"symbol":"../"' '"ink":"#abc"' '"cmd":"echo"' '"images":null';do
+  echo "{\"version\":1,\"widgets\":{\"hour\":{$bad}}}" > "$exported/Theme.json"
+  reject setup validate-style "$exported"
+done
+ln -s "$new/Backgrounds" "$exported/Backgrounds"
+cp "$new/Theme.json" "$exported/Theme.json"
+reject setup validate-style "$exported"
+echo 'junk' > "$new/Backgrounds/Sea.jpg"
+reject setup validate-style "$new"
+echo 'PASS rejects unreferenced, remote, damaged, linked and out-of-bounds styles'
+echo '{"scope":"all","mode":"create","wallpaper":"keep","organize":"later","goals":[{"title":"写","count":0,"target":1},{"title":"读","count":0,"target":1},{"title":"跑","count":0,"target":1}],"action":"focus","tools":["hour","year"],"words":["写作","晨跑","学习","自由"]}' > "$HOME/skin-only"
+setup fresh "$HOME/skin-only" "$HOME/no-code"
+cp Example/Theme.json "$HOME/no-code"
+setup validate "$HOME/no-code"
+[[ $(plutil -extract rehearse raw "$HOME/no-code/setup.json") == true ]]
+for bad in '[]' '["再见","再见","阅读","日出"]';do
+  sed -E "s/\"words\":\\[[^]]*\\]/\"words\":$bad/" "$HOME/skin-only" > "$HOME/missing"
+  reject setup fresh "$HOME/missing" "$HOME/no-keywords"
+done
+echo 'PASS native-only mode keeps rehearsal and requires four distinct finale words'
+for tone in auto coast sunrise night;do
+  sed "s/^{/{\"tone\":\"$tone\",/" "$HOME/skin-only" > "$HOME/palette"
+  setup fresh "$HOME/palette" "$HOME/tone-$tone"
+  setup validate "$HOME/tone-$tone"
+  if [[ "$tone" == auto ]];then
+    [[ ! -f "$HOME/tone-$tone/Theme.json" ]]
+  else
+    setup validate-style "$HOME/tone-$tone"
+    [[ $(plutil -extract widgets.calendar.pattern raw "$HOME/tone-$tone/Theme.json") == orbit ]]
+  fi
+done
+echo 'PASS one choice produces an editable native palette or keeps wallpaper colors'
+for series in 0.2 0.3;do
+  old="${base:h}"
+  if [[ $series == 0.3 ]];then old="$old/Series3";fi
+  newid=$(uuidgen)
+  mkdir -p "$old/Profiles/$newid"
+  echo "$newid" > "$old/Current"
+  record="$old/Profiles/$newid/goals.json"
+  /usr/bin/osascript -l JavaScript -e 'JSON.stringify({goals:[{title:"写诗",count:3,target:7},{title:"散步",count:18,target:25},{title:"绘画",count:0,target:1}],words:["春","夏","秋","冬"],focus:2,weeks:Array(52).fill(0)})' > "$record"
+  cp "$record" "$HOME/old.goals"
+  tmp="$HOME/keep-$series"
+  setup fresh Example/Tailored.json "$tmp"
+  setup retain-goals "$series" "$tmp"
+  cmp "$record" "$HOME/old.goals"
+  [[ "$(plutil -extract goals.1.count raw "$tmp/KeptGoals.json")" == 18 &&
+     "$(plutil -extract words.0 raw "$tmp/KeptGoals.json")" == 晨跑 ]]
+  reject setup retain-goals "$series" "$tmp"
+done
+echo 'PASS optional older wishes carry counts, use new words and preserve both original versions'

@@ -1,78 +1,82 @@
 # FangDesk
 
-Click the sun to focus. Drop a draft on it to rehearse. Or let your agent turn a detail in your own wallpaper into a tool you’ll use tomorrow.
+[简体中文](README.zh-CN.md) · [Cross-Mac test build](https://github.com/AFangTeam/FangDesk/releases/latest) · [中文提示词](docs/PROMPTS.zh-CN.md) · [Setup for agents](docs/AGENT_START.md)
 
-[简体中文](README.zh-CN.md) · [Cross-Mac test build](https://github.com/AFangTeam/FangDesk/releases/latest) · [Four prompts in Chinese](docs/PROMPTS.zh-CN.md) · [Test on another Mac](docs/TESTING.md)
+Click the sun to focus. Drop a draft on it to rehearse. Finish a session and four words your agent picked for you appear over the mountains.
 
-![FangDesk with the sun on a mountain ridge, a row of four illustrated folders and a personal 2027 plan](docs/fangdesk.jpg)
+![AFang’s mountain desktop with a sun, a 2027 plan, daily tools and four illustrated shortcuts](docs/fangdesk.jpg)
 
 ## Give your agent one sentence
 
-Use an agent that can read GitHub and operate **your Mac**. FangDesk requires macOS 14 or later. The prebuilt host includes Apple silicon and Intel binaries. Viewer setup uses macOS tools and needs no Xcode, Command Line Tools, Git, Python or Node installation. Once configured, the desktop runs without the agent. The app interface is primarily in Chinese.
+Use an agent that can read GitHub and operate **your Mac**. You need macOS 14 or later. Setup uses a prebuilt Apple silicon and Intel app and the tools shipped with macOS. No Xcode, Command Line Tools, Git, Node, Python or model key required. Daily use works offline after you close your agent. Most controls are in Chinese.
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to set up my 2027 Mac desktop in one go, first asking whether I want AFang’s setup, co-design or a surprise, then whether to keep my wallpaper.
+Use AFangTeam’s FangDesk on GitHub to set up my 2027 Mac desktop in a separate Space, first asking whether I want AFang’s setup, widgets tailored to my wallpaper or your own original design.
 ```
 
-The first answer decides how much the agent invents. Every full route covers folders, useful widgets, a 2027 wish card and an interactive object. Next, choose your existing wallpaper or AFang’s mountains, then decide whether to review file sorting now or later.
-
-| Your choice | What your agent makes | Illustrative setup budget |
+| Choose once | What you get | Estimated setup tokens |
 |---|---|---|
-| AFang’s setup | Original layout and interactions with your folder names and goals | Low · ~3–8k tokens |
-| Co-design | One practical tool and an interaction based on a need you choose | Medium · ~8–30k+ |
-| Surprise me | Tools and a personal New Year reveal based on your routines and wallpaper | High · ~12–40k+ |
+| AFang’s setup | The original mountains, sun, prompter and side cards, with your own labels, goals and words | Low · ~3–8k |
+| Tailor my widgets | Your wallpaper or the mountains. Keep the built-in controls and change their colors, illustrations, backgrounds, sizes and positions | Medium · ~5–15k+ |
+| Agent originals | A tool or interaction based on your routines, a life goal and an object your agent designs for your scene | High · ~12–40k+ |
 
-These ranges are unmeasured planning estimates. Actual use varies by model, context, integrations and revisions. Give your agent a budget if you have one. The host itself uses no model tokens in daily operation. Connected projects may have their own costs.
+These are unmeasured planning estimates. Context, revisions and integrations change the cost. Daily use of the host consumes no model tokens. A connected project may have its own costs.
 
-**First open is your decision.** This test build is ad hoc signed and has no Apple notarization. macOS may block it. Review [Apple’s guidance](https://support.apple.com/en-us/102445) and keep security protections in place. The installer checks the ZIP checksum and app integrity. It leaves normal first-open checks intact. Calendar, Desktop and Finder permissions depend on the features you choose.
+**First open.** This test build is ad hoc signed and has no Apple notarization. macOS may block it. The installer verifies the release checksum and signature integrity. Review [Apple’s guidance](https://support.apple.com/en-us/102445) and decide for yourself. Leave security protections on.
 
-**For setup agents** · Start with [the short setup guide](docs/AGENT_START.md). It maps the four prompts to the same interview and prebuilt host. No repository scan or local build is needed.
+**Choose a regular desktop.** Start from the wallpaper you want to keep. At the guide, press Control–Up Arrow, click + on your primary display and enter the new [Space](https://support.apple.com/guide/mac-help/mh14112/mac), preferably with no widgets. Click **在此桌面打开**. You can also choose an existing empty desktop. Repeat when reopening the app. Only the guide travels across Spaces.
+
+FangDesk shows its own desktop layer below normal app windows. It covers existing icons and widgets there without removing them or changing global settings. Quitting removes the layer. Your Mac still has a shared Desktop folder. A readable wallpaper becomes a local still. Some dynamic or protected images use a fallback gradient.
+
+<details>
+<summary>For setup agents · install and verify</summary>
+
+Start with [the short guide](docs/AGENT_START.md). Use only the versioned helpers. Ask once, show the estimated token cost and retain the viewer’s previous choices. Read [native theme options](docs/THEMES.md) or [custom tools](docs/AUTHORING.md) as needed. Never build locally. The viewer chooses the Space, grants permissions, approves a preview and confirms any moves. Verify a live receipt and a real click before claiming success.
+
+</details>
 
 ## Or build it one chapter at a time
 
-Each prompt works independently. Send them in order to extend an existing profile.
+Each prompt works alone. Continue in the same conversation to add another chapter.
 
-### 1 · Find things again
-
-```text
-Use AFangTeam’s FangDesk on GitHub to group loose desktop files into four folders I can find again, match the icons to my wallpaper and wait for my confirmation before moving anything.
-```
-
-With permission, the agent can get a count of loose files by type. A private checklist on the Mac shows each eligible file and destination. Confirm the selection to create four real Finder folders in the lower center. Deselect all to create just the folders. Choose Later to leave the desktop untouched. The app uses the mountain artwork or derives a palette from a readable wallpaper. Finder sorting, Stacks and permissions may affect placement. FangDesk checks the resulting positions and leaves system sorting alone.
-
-**Moving files changes paths and may sync through iCloud.** Deselect linked project assets. Existing destinations are never overwritten. The recovery menu tries to return unchanged files from the original folder set. New content, changed files and the folders stay in place.
-
-### 2 · Make a useful click
+### 1 · Find a file without moving it
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to design Mac widgets for one daily chore I could simplify and one habit I want to keep next year, asking a short question if you need context.
+Use AFangTeam’s FangDesk on GitHub to give me four illustrated shortcuts below the center of my Mac desktop, grouped by how I find things and matched to my wallpaper, leaving the originals in place.
 ```
 
-![A kite brings up a 20-second break alongside a reading log, a next-hour planner and personal goals](docs/creative.jpg)
+Choose visual grouping. The first time you open a category, you decide whether FangDesk may list eligible top-level items locally. Search a group, open common originals or reveal an item in Finder. This leaves every path intact.
 
-The host arranges desktop panels on two sides and leaves room in the middle. A single companion to the wish card may be enough. An agent can reuse native controls or author a small offline HTML widget. FangDesk sizes 1×1, 2×1 and 4×4 correspond to 164×164, 344×164 and 344×344 points. These are application panels outside WidgetKit.
+Only choose physical organization if you want to review a local checklist. Moving selected loose files changes paths across Spaces and may sync through iCloud. Exclude linked assets. Recovery returns eligible unchanged files and leaves folders and modified items in place. Finder settings can affect actual folder positions.
 
-A viewer-approved adapter can show progress from an existing local project. A physical click and confirmation can request one named action. The example waits for a reply and checks the updated state before reporting success. No external project is required.
-
-### 3 · Hide a New Year surprise
+### 2 · Put a useful action on each side
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to turn a small wish you remember or ask me about into a useful detail in my wallpaper that encourages me into 2027 when I click it.
+Use AFangTeam’s FangDesk on GitHub to design widgets for one daily step I could save and one habit I want to keep, matching my wallpaper and asking one question if you need context.
 ```
 
-![An interactive paper plane above the mountains, with two balanced side cards](docs/gift.jpg)
+![A color-matched wish counter, calendar, next-hour planner, year tracker and album](docs/native.jpg)
 
-A small paper plane keeps a note for tomorrow. Open the envelope to reveal a message about a day off and a train ride you’ve been meaning to take.
+Try “Give my calendar a pale sea-green background with a moon and move it left. Keep my events.” Your agent can edit [a small theme file](docs/THEMES.md) while you try the controls. Ask for revisions in **one live preview**. Keep or undo the look. The menu also lets you switch back to the last appearance and layout without rolling back your progress.
 
-![The personal message appears at the end of the New Year animation](docs/letter.jpg)
+The three Mac-style footprints are 164 × 164, 344 × 164 and 344 × 344 points. The app uses desktop panels outside WidgetKit. Your agent can also write [an offline HTML widget](docs/AUTHORING.md), such as [a reading log and a break timer](docs/creative.jpg), or connect a [local project you approve](docs/PROJECTS.md).
 
-The host looks for open space near the upper center of a readable wallpaper, scoring contrast, faces and prominent subjects locally. With permission, the agent can get up to four landscape hints without receiving the image. For inaccessible or dynamic wallpapers, a fallback is available. The mountain layer disappears on quit. Both choices preserve system wallpaper settings.
+### 3 · Make the wallpaper do something
 
-## Keep control
+```text
+Use AFangTeam’s FangDesk on GitHub to design something useful that fits my wallpaper and reveals 2027 with four words you chose for me when a focus timer finishes.
+```
 
-- The sunrise menu lets you switch the temporary layer, preview the reveal, reload cards, review files, recolor the folders or quit. Right-click the wish card to edit or undo.
-- The 0.3 series uses a separate app path and profile directory. Quit an earlier version before setting up this one. Switching profiles restores a design. File recovery is a separate operation.
-- Gallery images are AppKit and WebKit renders with sample data and bundled photos. Folder icons are composited at their target positions. Screen size, other widgets and Finder settings affect the result.
-- AFang’s private workbench, live studio view and 3D desk are excluded. The source and test build are available for evaluation. No separate open-source license has been selected.
+![A focus session with separate controls to pause, see the desktop or end the timer](docs/focus.jpg)
 
-[Widget and interaction design](docs/AUTHORING.md) · [Local project adapters](docs/PROJECTS.md) · [Testing and recovery](docs/TESTING.md) · [Credits and terms](NOTICE.md)
+A lantern can start a focus session. A [paper plane](docs/gift.jpg) can hold a note. Focus is also available from the menu. Click the task to pick an event from today or type your own. Reading events needs Calendar full access. Editing the title keeps the timer running. Viewing the desktop leaves it running too. Right-click the object to center and lock it.
+
+![The timer finishes and 2027 appears with four personal keywords](docs/finale.jpg)
+
+Let the timer reach zero. **2027 and four personal words appear directly** for about ten seconds. Ending early skips the reveal. Your agent chooses the words during setup using only what you have shared or allowed it to remember.
+
+## Upgrading and testing
+
+Quit the older app first. Version 0.4 uses a separate app and profiles. With your permission, your agent can carry over wishes and counts from 0.2 or 0.3. The original setup stays available. [Try it on another Mac or recover a setup](docs/TESTING.md).
+
+Gallery images use the app’s rendering code, sample inputs and bundled photography. Your screen, wallpaper and typefaces affect the result. AFang’s private workbench, live studio and 3D desk are excluded. The source and test build are available for evaluation. No separate open-source license has been selected. [Credits and terms](NOTICE.md)

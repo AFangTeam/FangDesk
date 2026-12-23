@@ -10,7 +10,11 @@ import WebKit
   else {
     throw SetupIssue("Gallery requires a bundled demo wallpaper")
   }
-  let icons = folders.indices.map { FolderArt.make($0, folder: folders[$0], theme: DeskTheme.current) }
+  guard let items = controller.desktop.layer?.contentView?.subviews as? [ShelfItem],
+    items.count == folders.count
+  else {
+    throw SetupIssue("Missing the live shelf")
+  }
   var html = [(Box, NSImage)]()
   for card in controller.custom where card.panel.isVisible {
     html.append((Place.flip(card.panel.frame), try await card.web.takeSnapshot(configuration: nil)))
@@ -45,20 +49,11 @@ import WebKit
       img.draw(in: slot, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
       ctx.restoreGState()
     }
-    for (i, a) in guide.anchors.enumerated() {
-      let w = min(130, guide.anchors[1].x - guide.anchors[0].x - 12)
-      let rect = Box(x: a.x - w / 2, y: a.y - w / 2, width: w, height: w)
-      icons[i].draw(
-        in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
-        hints: [.interpolation: NSImageInterpolation.high.rawValue])
-      NSGraphicsContext.saveGraphicsState()
-      let shadow = NSShadow()
-      shadow.shadowColor = NSColor.black.withAlphaComponent(0.9)
-      shadow.shadowBlurRadius = 3
-      shadow.shadowOffset = NSSize(width: 0, height: -1.5)
-      shadow.set()
-      label(folders[i].name, a.x, a.y + w * 0.49, 17, .white, .semibold, 0.5, false, 148)
-      NSGraphicsContext.restoreGraphicsState()
+    for item in items {
+      ctx.saveGState()
+      ctx.translateBy(x: item.frame.minX, y: item.frame.minY)
+      item.draw(item.bounds)
+      ctx.restoreGState()
     }
   }
 }
@@ -93,6 +88,23 @@ import WebKit
           && rec["elementVisible"] as? Bool == true)
       assertDesk(
         name + " folder reservation", host.shelf.count == 4 && rec["folderState"] as? String == "later")
+      assertDesk(
+        name + " separate Space stack",
+        rec["workspace"] as? String == "single-space" && rec["folderShortcuts"] as? Int == 4
+          && host.desktop.layer?.ignoresMouseEvents == false
+          && DesktopLevel.backdrop.rawValue < DesktopLevel.tile.rawValue
+          && DesktopLevel.tile.rawValue < DesktopLevel.focus.rawValue
+          && DesktopLevel.focus.rawValue < NSWindow.Level.normal.rawValue)
+      let windows: [NSWindow] =
+        [host.desktop.layer!, host.focus] + Array(host.tiles.values) + host.custom.map { $0.panel }
+      assertDesk(
+        name + " all content stays in selected Space",
+        windows.allSatisfy({
+          $0.collectionBehavior.intersection([.canJoinAllSpaces, .moveToActiveSpace, .fullScreenAuxiliary])
+            .isEmpty
+        }))
+      assertDesk(
+        name + " no browsing at launch", !prefs.bool(forKey: "browseConsent") && host.shelfPopover == nil)
       assertDesk(name + " own colors", (DeskTheme.current == .original) == (wall == "mountain"))
       assertDesk(name + " annual starts at zero", host.wishes.goals?.goals.allSatisfy { $0.count == 0 } == true)
       var occupied = host.shelf

@@ -28,7 +28,7 @@ struct Horizon {
     let host = NSHostingController(rootView: view.frame(width: size.width, height: size.height))
     pop.contentViewController = host
     pop.contentSize = size
-    pop.behavior = .transient
+    pop.behavior = self is HourCard ? .semitransient : .transient
     pop.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     NSApp.activate(ignoringOtherApps: true)
     let target = anchor ?? self
@@ -110,34 +110,24 @@ struct OptionRow: Equatable {
   let text: String, hint: String
 }
 enum Agenda {
-  static func options(_ input: [Appointment], now: Date) -> [OptionRow] {
-    let end = now.addingTimeInterval(3600)
-    let valid = input.filter { $0.end > now && !$0.title.isEmpty }.sorted { $0.start < $1.start }
-    let timed = valid.filter { !$0.allDay }
-    var rows = [OptionRow]()
-    func add(_ text: String, _ hint: String) {
-      if !rows.contains(where: { $0.text == text }) {
-        rows.append(OptionRow(text: text, hint: hint))
-      }
+  /// Calendar choices are real occurrences. A recurring title may appear more than once.
+  static func options(_ input: [Appointment], now: Date, calendar: Calendar = .current) -> [OptionRow] {
+    guard let day = calendar.dateInterval(of: .day, for: now) else { return [] }
+    return input.filter {
+      $0.start < day.end && ($0.end > day.start || $0.start >= day.start) && $0.end >= $0.start
+    }.sorted {
+      if $0.allDay != $1.allDay { return $0.allDay }
+      if $0.start != $1.start { return $0.start < $1.start }
+      if $0.end != $1.end { return $0.end < $1.end }
+      return $0.title.localizedStandardCompare($1.title) == .orderedAscending
+    }.map { event in
+      let name = event.title.trimmingCharacters(in: .whitespacesAndNewlines)
+      let start = event.start < day.start ? "昨天" : clockText(event.start)
+      let end = event.end >= day.end ? "24:00" : clockText(event.end)
+      return OptionRow(
+        text: name.isEmpty ? "未命名日程" : name,
+        hint: event.allDay ? "全天" : start + " – " + end)
     }
-    for e in timed where e.start <= now { add(e.title, "进行中") }
-    for e in timed where e.start > now && e.start < end {
-      if rows.isEmpty && e.start.timeIntervalSince(now) >= 600 {
-        add("准备" + e.title, "还有 \(Int(e.start.timeIntervalSince(now)/60)) 分钟")
-      }
-      add(e.title, clockText(e.start))
-    }
-    if let later = timed.first(where: { $0.start >= end }) {
-      add("准备" + later.title, clockText(later.start))
-    }
-    for e in valid where e.allDay { add(e.title, "全天") }
-    if rows.isEmpty {
-      add("专心做一件事", "60 分钟")
-      add("出去走走", "留点空白")
-    } else if rows.count == 1 {
-      add("专心做一件事", "60 分钟")
-    }
-    return Array(rows.prefix(3))
   }
 }
 struct OneHour: Codable {
@@ -183,9 +173,14 @@ final class HourCard: MomentCard {
   }
   override func mouseDown(with event: NSEvent) { edit() }
   func edit(on anchor: NSView? = nil, area: Box? = nil, current: String? = nil) {
+    let reader = TodayReader()
+    reader.requesting = { [weak self] active in
+      guard let self, self.pop.isShown else { return }
+      self.pop.behavior = active ? .applicationDefined : .semitransient
+    }
     present(
-      Planner(text: current ?? active?.text ?? "") { [weak self] in self?.save($0) },
-      size: CGSize(width: 344, height: 238), anchor: anchor, area: area)
+      Planner(text: current ?? active?.text ?? "", reader: reader) { [weak self] in self?.save($0) },
+      size: CGSize(width: 364, height: 352), anchor: anchor, area: area)
   }
   override func draw(_ dirtyRect: NSRect) {
     let plan = active
@@ -212,22 +207,57 @@ final class HourCard: MomentCard {
   }
 }
 @MainActor final class TodayReader: ObservableObject {
-  private let store = EKEventStore()
+  private lazy var store = EKEventStore()
+  var requesting: ((Bool) -> Void)?
+  #if FD_TEST
+    var simulated = false
+  #endif
   @Published var rows = [OptionRow]()
   @Published var status = EKEventStore.authorizationStatus(for: .event)
   @Published var busy = false
+  @Published var failure: String?
+  var settings: Bool { status == .denied || status == .restricted || status == .writeOnly }
   func request() async {
-    if status == .denied || status == .restricted {
-      NSWorkspace.shared.open(
+    guard !busy else { return }
+    #if FD_TEST
+      if simulated { return }
+    #endif
+    failure = nil
+    status = EKEventStore.authorizationStatus(for: .event)
+    if settings {
+      if !NSWorkspace.shared.open(
         URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
+      {
+        failure = "请打开系统设置 › 隐私与安全性 › 日历，允许完全访问。"
+      }
       return
     }
     busy = true
-    _ = try? await store.requestFullAccessToEvents()
-    busy = false
-    load()
+    requesting?(true)
+    defer {
+      busy = false
+      requesting?(false)
+    }
+    await Task.yield()
+    do {
+      if status != .fullAccess {
+        let allowed = try await store.requestFullAccessToEvents()
+        if !allowed && EKEventStore.authorizationStatus(for: .event) == .notDetermined {
+          failure = "未取得日历权限。可以重试或直接输入安排。"
+          return
+        }
+      }
+      load()
+    } catch {
+      status = EKEventStore.authorizationStatus(for: .event)
+      failure = "无法读取日历。\(error.localizedDescription)"
+    }
   }
   func load() {
+    #if FD_TEST
+      if simulated { return }
+    #endif
+    let previous = status
     status = EKEventStore.authorizationStatus(for: .event)
     let now = Date()
     let today = Calendar.current.dateInterval(of: .day, for: now)!
@@ -235,6 +265,8 @@ final class HourCard: MomentCard {
       rows = []
       return
     }
+    if previous != .fullAccess { store.reset() }
+    failure = nil
     let predicate = store.predicateForEvents(withStart: today.start, end: today.end, calendars: nil)
     let events = store.events(matching: predicate).compactMap { e -> Appointment? in
       guard e.status != .canceled,
@@ -248,10 +280,10 @@ final class HourCard: MomentCard {
     rows = Agenda.options(events, now: now)
   }
 }
-private struct Planner: View {
+struct Planner: View {
   @State var text: String
+  @ObservedObject var reader: TodayReader
   let save: (String) -> Void
-  @StateObject var reader = TodayReader()
   @FocusState private var focus: Bool
   @State private var hovering: Int?
   @State private var now = Date()
@@ -261,10 +293,16 @@ private struct Planner: View {
       ? Color(red: 1, green: 0.77, blue: 0.50) : Color(red: 0.61, green: 0.23, blue: 0.13)
   }
   private var link: String {
-    reader.status == .denied || reader.status == .restricted ? "在设置中允许访问日历" : "从今天的日历选"
+    if reader.busy { return "正在读取…" }
+    if reader.settings { return "打开设置" }
+    if reader.failure != nil { return "重试" }
+    return reader.status == .fullAccess ? "刷新" : "从今天的日历选"
   }
-  private var rows: [OptionRow] {
-    reader.status == .fullAccess ? reader.rows : Agenda.options([], now: now)
+  private var help: String {
+    if let failure = reader.failure { return failure }
+    if reader.settings { return "日历需要「完全访问」。可在隐私与安全性中开启，也可以直接输入任务。" }
+    if reader.status == .fullAccess { return "今天没有日程。给自己留一段时间吧。" }
+    return "选择后会请求日历权限，只在这台 Mac 上读取今天的日程。也可以直接输入。"
   }
   private func choice(_ row: OptionRow, _ index: Int) -> some View {
     Button {
@@ -305,19 +343,29 @@ private struct Planner: View {
       }.padding(.horizontal, 12).frame(height: 44)
         .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 13))
       VStack(alignment: .leading, spacing: 2) {
-        if reader.status != .fullAccess {
-          Button {
-            Task { await reader.request() }
-          } label: {
-            HStack(spacing: 8) {
-              Image(systemName: "calendar").font(.system(size: 14))
-              Text(link).font(.system(size: 13, weight: .medium))
-              Spacer()
-              Image(systemName: "chevron.right").font(.system(size: 11))
-            }.padding(.horizontal, 8).frame(height: 32).contentShape(Rectangle())
-          }.foregroundStyle(tint).buttonStyle(.plain).disabled(reader.busy)
-        }
-        ForEach(Array(rows.enumerated()), id: \.offset) { i, row in choice(row, i) }
+        HStack(spacing: 7) {
+          Image(systemName: "calendar")
+          Text(reader.status == .fullAccess ? "今天的日程  ·  \(reader.rows.count)" : "Apple 日历")
+            .fontWeight(.medium)
+          Spacer()
+          if reader.busy { ProgressView().controlSize(.small) }
+          Button(link) { Task { await reader.request() } }.buttonStyle(.link).disabled(reader.busy)
+        }.font(.system(size: 13)).foregroundStyle(tint).frame(height: 29)
+        ScrollView {
+          LazyVStack(alignment: .leading, spacing: 1) {
+            if !reader.busy && (reader.status != .fullAccess || reader.rows.isEmpty || reader.failure != nil) {
+              Text(help).foregroundStyle(.secondary).font(.system(size: 13))
+                .fixedSize(horizontal: false, vertical: true).padding(.vertical, 5)
+            }
+            if reader.status == .fullAccess && reader.failure == nil {
+              ForEach(Array(reader.rows.enumerated()), id: \.offset) { i, row in choice(row, i) }
+            }
+            Divider().padding(.vertical, 4)
+            Text("快速安排").font(.caption).foregroundStyle(.secondary)
+            choice(OptionRow(text: "专心做一件事", hint: "60 分钟"), -1)
+            choice(OptionRow(text: "出去走走", hint: "留点空白"), -2)
+          }.padding(.trailing, 6)
+        }.frame(height: 174).scrollIndicators(.visible)
       }
       Spacer(minLength: 0)
     }.padding(18).frame(maxWidth: .infinity, maxHeight: .infinity)

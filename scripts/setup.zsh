@@ -6,13 +6,13 @@ setopt pipefail
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 readonly here=${0:A:h}
-readonly version=0.3.0
+readonly version=0.4.0
 readonly owner=AFangTeam
 readonly repository="https://github.com/$owner/FangDesk"
 readonly asset="FangDesk-$version-macOS.zip"
 readonly base="$repository/releases/download/v$version"
-readonly root="$HOME/Library/Application Support/FangDesk/Series3"
-readonly app="$HOME/Applications/FangDesk 0.3.app"
+readonly root="$HOME/Library/Application Support/FangDesk/Series4"
+readonly app="$HOME/Applications/FangDesk 0.4.app"
 fail(){ print -ru2 -- "$*";exit 1; }
 show(){ print -r -- "$*"; }
 system_check(){
@@ -21,6 +21,88 @@ system_check(){
   os=$(sw_vers -productVersion)
   (( ${os%%.*} >= 14 )) || fail 'macOS 14+ required.'
   [[ $(uname -m) == arm64 || $(uname -m) == x86_64 ]] || fail 'Unsupported architecture.'
+}
+# Validate the same bounded, local photo and drawing contract as the app.
+check_look(){
+  local dir="$1" f meta typ w h
+  [[ -n "$dir" && -d "$dir" && ! -L "$dir" && ! -L "$dir/Theme.json" && ! -L "$dir/Backgrounds" ]] || fail 'Invalid theme directory.'
+  if [[ ! -e "$dir/Theme.json" ]];then
+    [[ ! -e "$dir/Backgrounds" && "$2" == optional ]] || fail 'Provide Theme.json.'
+    return 0
+  fi
+  [[ -s "$dir/Theme.json" && -f "$dir/Theme.json" && $(stat -f %z "$dir/Theme.json") -le 65536 ]] || fail 'Check Theme.json size.'
+  [[ ! -e "$dir/Backgrounds" || -d "$dir/Backgrounds" ]] || fail 'Expected a local Backgrounds directory.'
+  local -a names=() files=("$dir"/Backgrounds/*(ND))
+  (( $#files <= 9 )) || fail 'Too many background photos.'
+  for f in "$files[@]";do
+    [[ -f "$f" && ! -L "$f" && -s "$f" && "${f:t}" =~ '^[a-zA-Z0-9_-]{1,64}\.(jpeg|jpg|png|heic|webp)$' ]] || fail 'Use regular local photos only.'
+    (( $(stat -f %z "$f") <= 12582912 )) || fail '12 MiB maximum per photo.'
+    names+=("${f:t}")
+  done
+  osascript -l JavaScript "$here/plan.js" theme "$dir/Theme.json" "${names[@]}" >/dev/null || fail 'Invalid style or photo list.'
+  for f in "$files[@]";do
+    meta=$(LC_ALL=C sips -g format -g pixelWidth -g pixelHeight "$f" 2>/dev/null) || fail 'Unable to read a background photo.'
+    typ=$(awk '/^  format:/{print $2}' <<<"$meta")
+    w=$(awk '/^  pixelWidth:/{print $2}' <<<"$meta")
+    h=$(awk '/^  pixelHeight:/{print $2}' <<<"$meta")
+    [[ "$typ" =~ '^(jpeg|png|heic|webp)$' && "$w" == <-> && "$h" == <-> ]] || fail 'Unsupported photo format.'
+    (( w >= 1 && h >= 1 && w <= 16000 && h <= 16000 && w*h <= 48000000 )) || fail 'Photo exceeds pixel limits.'
+  done
+}
+copy_look(){
+  local src="$1" dst="$2" f
+  check_look "$src" optional
+  if [[ -f "$src/Theme.json" ]];then
+    cp -X "$src/Theme.json" "$dst/Theme.json"
+    if [[ -d "$src/Backgrounds" ]];then
+      mkdir -m 700 "$dst/Backgrounds"
+      for f in "$src"/Backgrounds/*(N);do cp -X "$f" "$dst/Backgrounds/";done
+    fi
+    check_look "$dst" required
+  fi
+}
+effective_look(){
+  local base="$1" id=base
+  [[ ! -L "$base/Look.json" ]] || fail 'Invalid theme pointer.'
+  if [[ -e "$base/Look.json" ]];then
+    [[ -f "$base/Look.json" ]] || fail 'Invalid theme pointer.'
+    id=$(plutil -extract current raw "$base/Look.json") || fail 'Theme pointer unreadable.'
+  fi
+  if [[ "$id" == base ]];then
+    show "$base"
+  else
+    valid_id "$id"
+    [[ ! -L "$base/Looks" && ! -L "$base/Looks/$id" && -d "$base/Looks/$id" ]] || fail 'No such style.'
+    show "$base/Looks/$id"
+  fi
+}
+export_look(){
+  current_id
+  [[ -n "$1" && ! -e "$1" && ! -L "$1" ]] || fail 'Use a new theme destination.'
+  local src
+  src=$(effective_look "$root/Profiles/$current")
+  mkdir -m 700 "$1"
+  copy_look "$src" "$1"
+  [[ -f "$1/Theme.json" ]] || show '{"version":1,"widgets":{}}' > "$1/Theme.json"
+  show 'Local style draft ready. Keep all images on the Mac.'
+}
+refresh(){
+  osascript -l JavaScript -e 'ObjC.import("Foundation");$.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObjectUserInfoDeliverImmediately($("com.afangteam.FangDesk.series4.refresh"),null,null,true)'
+}
+preview_look(){
+  current_id
+  [[ -n "$1" && ! -L "$1" ]] || fail 'Expected a style draft.'
+  local src=${1:A} base="$root/Profiles/$current" id=$(uuidgen) temp
+  check_look "$src" required
+  [[ ! -L "$base/Looks" && ! -L "$base/PendingLook" && ! -d "$base/PendingLook" ]] || fail 'Invalid preview path.'
+  mkdir -p "$base/Looks"
+  mkdir -m 700 "$base/Looks/$id"
+  copy_look "$src" "$base/Looks/$id"
+  temp=$(mktemp "$base/PendingLook.XXXXXXXX")
+  show "$id" > "$temp"
+  mv -f "$temp" "$base/PendingLook"
+  refresh
+  show "Preview requested: $id. Return to the chosen desktop to keep or undo it."
 }
 check_plan(){
   [[ -n "$1" && -d "$1" && ! -L "$1" ]] || fail 'Expected a draft directory.'
@@ -37,6 +119,7 @@ check_plan(){
     names+=("${f:t}")
     iconv -f UTF-8 -t UTF-8 "$f" >/dev/null || fail 'Use UTF-8 HTML.'
   done
+  check_look "$draft" optional
   osascript -l JavaScript "$here/plan.js" "$draft/setup.json" "${names[@]}" || fail 'Invalid plan. Nothing installed.'
 }
 new_stage(){
@@ -49,7 +132,7 @@ verify_app(){
   local bundle="$1"
   [[ -d "$bundle" && ! -L "$bundle" && ! -L "$bundle/Contents" && ! -L "$bundle/Contents/MacOS/FangDesk" ]] || fail 'Invalid app.'
   codesign --verify --strict "$bundle" || fail 'Signature integrity check failed.'
-  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk.series3 &&
+  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk.series4 &&
      $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$version" ]] || fail 'Unexpected app identifier or version.'
 }
 download(){
@@ -210,7 +293,13 @@ prepare(){
   print -r -- "$data" > "$dst/setup.json"
   if [[ -n "$base" ]];then
     print -r -- "$current" > "$dst/BasedOn"
+    copy_look "$(effective_look "$base")" "$dst"
     for f in "$base"/Widgets/*.html(N); do cp -X "$f" "$dst/Widgets/";done
+  fi
+  if [[ ! -f "$dst/Theme.json" ]];then
+    local look
+    look=$(osascript -l JavaScript "$here/plan.js" palette "$intent")
+    if [[ -n "$look" ]];then show "$look" > "$dst/Theme.json";fi
   fi
   osascript -l JavaScript "$here/plan.js" summary "$dst/setup.json"
 }
@@ -225,11 +314,49 @@ carry(){
   print -r -- "$current" > "$dst/BasedOn"
 }
 
+# Optional, viewer-approved transfer. Never import code, personal images or
+# project permissions from an older series. New keywords come from this setup.
+retain_goals(){
+  safe_root
+  local old="${root:h}" source prior dest temp
+  case "$1" in
+    0.2) ;;
+    0.3) old="$old/Series3";;
+    *) fail 'Expected 0.2 or 0.3.';;
+  esac
+  check_plan "$2" >/dev/null
+  [[ ! -e "$draft/BasedOn" && ! -L "$draft/BasedOn" ]] || fail 'Use an independent draft.'
+  [[ -d "$old" && ! -L "$old" && -d "$old/Profiles" && ! -L "$old/Profiles" &&
+    -f "$old/Current" && ! -L "$old/Current" && $(stat -f %z "$old/Current") -le 80 ]] || fail 'Old profile unavailable.'
+  prior=$(<"$old/Current")
+  valid_id "$prior"
+  source="$old/Profiles/$prior"
+  dest="$draft/KeptGoals.json"
+  [[ -d "$source" && ! -L "$source" && -f "$source/goals.json" && ! -L "$source/goals.json" &&
+    ! -e "$dest" && ! -L "$dest" ]] || fail 'No safe previous goals or destination.'
+  temp=$(mktemp "$draft/Transfer.XXXXXXXX")
+  osascript -l JavaScript "$here/plan.js" retain-goals "$source/goals.json" "$draft/setup.json" > "$temp" || fail 'Cannot retain previous goals.'
+  mv -n "$temp" "$dest"
+  [[ ! -e "$temp" ]] || fail 'Transfer conflict.'
+  show 'Copied prior wishes and completion counts to the new draft, with the new keywords. No older files changed.'
+}
+same_look(){
+  local incoming="$1" live="$2"
+  if [[ ! -f "$live/Theme.json" && ! -f "$incoming/Theme.json" ]];then return 0;fi
+  [[ -f "$live/Theme.json" && -f "$incoming/Theme.json" ]] || return 1
+  cmp -s "$incoming/Theme.json" "$live/Theme.json" || return 1
+  if [[ ! -e "$live/Backgrounds" && ! -e "$incoming/Backgrounds" ]];then return 0;fi
+  diff -qr "$incoming/Backgrounds" "$live/Backgrounds" >/dev/null
+}
 install_config(){
   safe_root
   check_plan "$1"
   not_running
-  local prior=""
+  local prior="" keep=""
+  if [[ -e "$draft/KeptGoals.json" || -L "$draft/KeptGoals.json" ]];then
+    [[ ! -e "$draft/BasedOn" && ! -L "$draft/BasedOn" && -f "$draft/KeptGoals.json" && ! -L "$draft/KeptGoals.json" ]] || fail 'Conflicting goals sources.'
+    keep=$(osascript -l JavaScript "$here/plan.js" retain-goals "$draft/KeptGoals.json" "$draft/setup.json") || fail 'Invalid saved goals.'
+  fi
   if [[ -e "$draft/BasedOn" || -L "$draft/BasedOn" ]];then
     [[ -f "$draft/BasedOn" && ! -L "$draft/BasedOn" ]] || fail 'Invalid previous profile.'
     current_id
@@ -243,7 +370,7 @@ install_config(){
   if [[ -e "$app" || -L "$app" ]];then
     verify_installed
     show 'Existing matching build found. No application replacement.'
-    if [[ -n "$prior" && "$(latest_wall)" == "$(plutil -extract wallpaper raw "$draft/setup.json")" ]] && cmp -s "$draft/setup.json" "$prior/setup.json" && diff -qr "$draft/Widgets" "$prior/Widgets" >/dev/null;then
+    if [[ -n "$prior" && "$(latest_wall)" == "$(plutil -extract wallpaper raw "$draft/setup.json")" ]] && same_look "$draft" "$(effective_look "$prior")" && cmp -s "$draft/setup.json" "$prior/setup.json" && diff -qr "$draft/Widgets" "$prior/Widgets" >/dev/null;then
       show "Unchanged. Active profile: $current";return
     fi
   else
@@ -268,9 +395,12 @@ install_config(){
   mkdir -p "$root/Profiles"
   mkdir -m 700 "$dst" "$dst/Widgets"
   cp "$draft/setup.json" "$dst/"
+  copy_look "$draft" "$dst"
+  if [[ -f "$root/Current" ]];then current_id;show "$current" > "$dst/Previous";else show none > "$dst/Previous";fi
   local f
   for f in "$draft"/Widgets/*.html(N);do cp "$f" "$dst/Widgets/";done
   if [[ -n "$prior" ]];then carry "$prior" "$dst";fi
+  if [[ -n "$keep" ]];then show "$keep" > "$dst/goals.json";fi
   activate "$id"
 }
 read_status(){
@@ -297,11 +427,20 @@ case "${1:-}" in
  prepare) prepare "${2:-}" "${3:-}" no;;
  fresh) prepare "${2:-}" "${3:-}" yes;;
  validate) check_plan "${2:-}";;
+ retain-goals) retain_goals "${2:-}" "${3:-}";;
  verify) download;;
  install) install_config "${2:-}";;
  activate) not_running;activate "${2:-}";;
- start) current_id;verify_installed;not_running;open "$app";;
+ start) current_id;verify_installed;not_running
+        case "${2:-}" in
+          "") open "$app";;
+          here) open "$app" --args --here;;
+          *) fail 'Start normally, or use here only from an already selected regular desktop.';;
+        esac;;
  status) read_status;;
- reload) current_id;osascript -l JavaScript -e 'ObjC.import("Foundation");$.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObjectUserInfoDeliverImmediately($("com.afangteam.FangDesk.series3.refresh"),null,null,true)' ;;
- *) fail 'summary | ask zh|en [all|folders|widgets|surprise] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT | validate DRAFT | verify | install DRAFT | activate UUID | start | status | reload';;
+ reload) current_id;refresh;;
+ style) preview_look "${2:-}";;
+ export-style) export_look "${2:-}";;
+ validate-style) check_look "${2:-}" required;show 'Theme OK';;
+ *) fail 'summary | ask zh|en [all|folders|widgets|surprise] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT | validate DRAFT | retain-goals 0.2|0.3 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
 esac

@@ -1,0 +1,10 @@
+{
+  "version":1,
+  "widgets":{
+    "calendar":{"paper":["#F0F7F7","#B5D7D8"],"ink":"#153441","accent":"#26626D","pattern":"orbit","symbol":"moon.stars.fill","size":"2x1","side":"left"},
+    "hour":{"paper":["#162738","#25475D"],"ink":"#FFF7DF","accent":"#FFCC87","pattern":"waves","symbol":"sailboat.fill","side":"left"},
+    "wishes":{"paper":["#FDF4DF","#F6DBBD"],"ink":"#462936","accent":"#983C29","pattern":"ridges","side":"left"},
+    "year":{"paper":["#102138","#1E4255"],"ink":"#F3F8ED","accent":"#89DAC6","pattern":"waves","symbol":"moon.fill","side":"right"},
+    "photo":{"accent":"#BB612F","crop":[0.5,0.4],"size":"2x1","side":"right"}
+  }
+}

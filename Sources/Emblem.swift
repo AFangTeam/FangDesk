@@ -45,7 +45,7 @@ extension Summit {
     let ctx = NSGraphicsContext.current!.cgContext
     ctx.saveGState()
     defer { ctx.restoreGState() }
-    let hero = Pt(x: 172 + sin(t * .pi) * 18, y: 222 - 42 * t)
+    let hero = Pt(x: 172 + (demo ? sin(t * .pi) * 18 : 0), y: 222 - 42 * t)
     ctx.translateBy(x: hero.x, y: hero.y)
     let glow = NSGradient(colors: [
       light.withAlphaComponent(0.60), accent.withAlphaComponent(0.2), accent.withAlphaComponent(0),

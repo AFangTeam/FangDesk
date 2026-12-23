@@ -9,6 +9,17 @@ import AppKit
     withExtendedLifetime(delegate) { app.run() }
   }
   let desktop = DesktopScene()
+  var waiting: Profile?
+  var placement: PlacementGuide?
+  var pendingScreenRefresh = false
+  var pendingReload = false
+  var spaceObserver: NSObjectProtocol?
+  var previewPanel: PreviewPanel?
+  var previewState: AppearanceState?
+  var previewID: String?
+  var activeLook = "base"
+  var styleStatus = "loaded"
+  var shelfPopover: NSPopover?
   var plan = DeskPlan(version: 1, mode: .classic, wallpaper: .keep)
   var custom = [HTMLCard]()
   var cardFailures = 0
@@ -20,6 +31,7 @@ import AppKit
   var heartbeat: Timer?
   var observer: NSObjectProtocol?
   var ready = false
+  var opening = false
   let runtimeID = UUID().uuidString
   let picture = Picture(frame: Box(origin: .zero, size: Item.picture.base))
   let summit = Summit(frame: Box(origin: .zero, size: Item.summit.base))
@@ -56,14 +68,15 @@ import AppKit
       summit.focusLine = session.title
       summit.needsDisplay = true
     }
-    if summit.sceneVisible != session.presenting {
-      summit.sceneVisible = session.presenting
+    let presenting = session.presenting || summit.finale
+    if summit.sceneVisible != presenting {
+      summit.sceneVisible = presenting
       summit.needsDisplay = true
     }
-    if session.presenting && !spot(.summit).hidden,
+    if presenting && desktop.onTarget && !spot(.summit).hidden,
       let screen = tiles[.summit]?.screen ?? NSScreen.screens.first
     {
-      if !focus.showing {
+      if !focus.showing || summit.finale {
         hour.pop.close()
         progress.pop.close()
       }
@@ -88,7 +101,7 @@ import AppKit
       let guide = Guides.current
       let tools = plan.toolsToShow
       let full = tools.count == 4
-      return [
+      var arrangement: [Item: Spot] = [
         .wishes: Spot(x: guide.left, y: guide.top + (full ? 360 : 0), width: 344, hidden: !plan.showWishes),
         .months: Spot(
           x: guide.left, y: guide.top + (full ? 0 : 180), width: 344, hidden: !tools.contains("calendar")),
@@ -101,6 +114,12 @@ import AppKit
           banner: true),
         .summit: Spot(x: Ridge.target.minX, y: Ridge.target.minY, width: 344, hidden: !plan.showSky),
       ]
+      for item in Item.allCases {
+        guard let size = Looks.current.spec.widgets[item.styleKey]?.size else { continue }
+        arrangement[item]?.width = size.points.width
+        arrangement[item]?.banner = size == .medium
+      }
+      return arrangement
     }
     return [
       .picture: Spot(x: 16, y: top + 360, width: 344, banner: true),
@@ -112,12 +131,13 @@ import AppKit
     ]
   }
   func record() {
+    guard previewState == nil else { return }
     saved.page = picture.page
     if let encoded = try? JSONEncoder().encode(saved) { prefs.set(encoded, forKey: key) }
   }
   func spot(_ k: Item) -> Spot { saved.spots[k.rawValue] ?? start[k]! }
   func applyLayout() {
-    guard tiles.count == Item.allCases.count else { return }
+    guard tiles.count == Item.allCases.count, !ready || desktop.onTarget else { return }
     if plan.version == 2 {
       applyRails()
       return
@@ -239,7 +259,10 @@ import AppKit
     months.needsDisplay = true
   }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-    if !ready { return true }
+    if !ready {
+      placement?.orderFrontRegardless()
+      return true
+    }
     if plan.version == 1 && !tiles.values.contains(where: { $0.isVisible }) {
       showAll()
     } else {
@@ -249,8 +272,19 @@ import AppKit
   }
   func applicationWillTerminate(_ note: Notification) {
     if ready {
+      if let old = previewState, let look = try? readLook(old.look) {
+        restore(old, using: look)
+        previewState = nil
+      }
+      if let id = previewID { prefs.set(id, forKey: "seenLook") }
       record()
       report(stopped: true)
+    }
+    if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
+    if let profile = waiting {
+      undoActivation(profile)
+    } else if let profile = FD.active, previewPanel != nil {
+      undoActivation(profile)
     }
     heartbeat?.invalidate()
     custom.forEach { $0.stop() }
@@ -259,14 +293,22 @@ import AppKit
   }
   func applicationDidChangeScreenParameters(_ note: Notification) {
     guard !tiles.isEmpty else { return }
+    guard desktop.onTarget else {
+      pendingScreenRefresh = true
+      return
+    }
     for t in tiles.values { t.cancelDrag() }
-    others = Place.readOther()
+    others = obstacles
     refreshComposition(reset: true)
     syncScene()
     summit.reader?.fit()
   }
   func applicationDidFinishLaunching(_ note: Notification) {
     #if FD_TEST
+      if CommandLine.arguments.contains("--wall-clock") {
+        Task { @MainActor in await self.wallClockRun() }
+        return
+      }
       if CommandLine.arguments.contains("--check") {
         Task { @MainActor in await self.check() }
         return
@@ -274,27 +316,25 @@ import AppKit
     #endif
     do {
       let profile = try Profile.load()
-      let defaults = try profile.initialize()
-      try launch(profile, defaults)
-    } catch {
-      let alert = NSAlert()
-      alert.messageText = "FangDesk · 还没有完成配置"
-      alert.informativeText = error.localizedDescription
-      NSApp.activate(ignoringOtherApps: true)
-      alert.runModal()
-      NSApp.terminate(nil)
-    }
+      if profile.plan.version == 2 && !CommandLine.arguments.contains("--here") {
+        beginPlacement(profile)
+      } else {
+        openProfile(profile)
+      }
+    } catch { showProblem(error) }
   }
   func launch(_ profile: Profile, _ defaults: UserDefaults) throws {
     FD.active = profile
     prefs = defaults
     plan = profile.plan
+    try loadAppearance()
     if let selected = prefs.string(forKey: "wallpaperChoice").flatMap(WallpaperChoice.init(rawValue:)) {
       plan.wallpaper = selected
     }
     let root = profile.folder
     wishes.store = Store.shared
-    others = Place.readOther()
+    desktop.browse = { [weak self] index, view in self?.browseShelf(index, anchor: view) }
+    others = obstacles
     refreshComposition(reset: false)
     if NSScreen.screens.isEmpty { throw SetupIssue("请在 Mac 图形界面登录后启动。") }
     if let data = prefs.data(forKey: key),
@@ -351,6 +391,7 @@ import AppKit
     summit.returnToScene = { [weak self] in if self?.session.peeking == true { self?.togglePeek() } }
     focus.scene.edit = { [weak self] in self?.showPlanner() }
     focus.scene.pause = { [weak self] in self?.summit.tap() }
+    focus.scene.end = { [weak self] in self?.summit.clear() }
     focus.scene.reveal = { [weak self] in self?.togglePeek() }
     focus.scene.options = { [weak self] in self?.cardMenu(.summit) ?? NSMenu() }
     summit.effect = { [weak self] _ in self?.updateFocusStatus() }
@@ -364,14 +405,21 @@ import AppKit
       }
     }
     ready = true
-    configureFolderReview()
+    #if FD_TEST
+      configureFolderReview()
+    #else
+      folderState = plan.folders == nil ? "off" : "later"
+      spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+        forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+      ) { [weak self] _ in Task { @MainActor in self?.spaceChanged() } }
+    #endif
     reloadCards()
     updateMenu()
     record()
     observer = DistributedNotificationCenter.default().addObserver(
-      forName: NSNotification.Name("com.afangteam.FangDesk.series3.refresh"), object: nil, queue: .main
+      forName: NSNotification.Name("com.afangteam.FangDesk.series4.refresh"), object: nil, queue: .main
     ) { [weak self] _ in
-      Task { @MainActor in self?.reloadCards() }
+      Task { @MainActor in self?.reloadRequest() }
     }
     heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.tick() }
@@ -388,7 +436,7 @@ import AppKit
     }
     let label =
       summit.demo
-      ? "" : summit.timing ? " " + summit.time(summit.remaining) : summit.finished != nil ? " 休息一下" : ""
+      ? "" : summit.timing ? " " + summit.time(summit.remaining) : summit.finished != nil ? " 2027" : ""
     guard let button = status.button, button.title != label else { return }
     status.length = label.isEmpty ? NSStatusItem.squareLength : NSStatusItem.variableLength
     button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
@@ -400,12 +448,14 @@ import AppKit
     if elapsed % 10 == 0 {
       hour.refresh()
       progress.needsDisplay = true
-      if plan.wallpaper == .keep, desktop.file != desktop.source { refreshComposition(reset: true) }
+      if desktop.onTarget, plan.version == 1, plan.wallpaper == .keep, desktop.file != desktop.source {
+        refreshComposition(reset: true)
+      }
       report()
     }
     summit.pulse()
     updateFocusStatus()
-    if !spot(.wishes).hidden {
+    if !spot(.wishes).hidden || plan.showSky {
       wishes.refresh()
       if let words = wishes.goals?.words {
         summit.yearWords = words.map { String($0.prefix(4)) }.joined(separator: "   ")
@@ -415,10 +465,10 @@ import AppKit
       months.now = Date()
       months.needsDisplay = true
     }
-    if NSEvent.pressedMouseButtons == 0 {
+    if desktop.onTarget && NSEvent.pressedMouseButtons == 0 {
       for t in tiles.values where t.activePointer { t.cancelDrag() }
       if elapsed % 5 == 0, let t = tiles[.summit], t.isVisible { summit.syncHorizon(t.frameOnDesk) }
-      let current = Place.readOther()
+      let current = obstacles
       if current == others {
         tentative = nil
       } else if tentative == current {

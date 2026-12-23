@@ -3,10 +3,14 @@ import AppKit
 extension Mountain {
   /// Allocate the sky, the annual plan and authored cards before optional native panels.
   func applyRails() {
+    guard !ready || desktop.onTarget else { return }
     let guide = Guides.current
     let screens = Place.screens
     compacted.removeAll()
     capacityIssues = 0
+    if prefs.bool(forKey: "centerSky"), spot(.summit).pinned {
+      saved.spots[Item.summit.rawValue]?.x = guide.screen.width / 2 - Ridge.target.width / 2
+    }
     var occupied = others
     var done = Set<Item>()
     func place(_ item: Item, at frame: Box) {
@@ -52,14 +56,17 @@ extension Mountain {
       let nominal = (start[item] ?? spot(item)).rectangle(item).origin
       let b = Box(origin: nominal, size: size)
       let preferred: CardSide
-      if item == .wishes && !custom.isEmpty {
+      let side = Looks.current.spec.widgets[item.styleKey]?.side ?? .auto
+      if side != .auto {
+        preferred = side
+      } else if item == .wishes && !custom.isEmpty {
         preferred = custom.first?.spec.side == .left ? .right : .left
       } else if ideal {
         preferred = (item == .progress || item == .picture) ? .right : .left
       } else {
         preferred = .auto
       }
-      if ideal && guide.safe.contains(b) && Place.fits(b, occupied + shelf, 7.8) {
+      if ideal && side == .auto && guide.safe.contains(b) && Place.fits(b, occupied + shelf, 7.8) {
         place(item, at: b)
       } else if let available = guide.rail(size, side: preferred, occupied: occupied) {
         place(item, at: available)

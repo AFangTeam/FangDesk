@@ -107,18 +107,29 @@ final class Months: NSView {
     let num = cal.range(of: .day, in: .month, for: first)!.count
     let next = cal.date(from: DateComponents(year: cal.component(.year, from: now) + 1, month: 1, day: 1))!
     let left = cal.dateComponents([.day], from: today, to: next).day!
-    fill(bounds, color(0xFFF8ED), 0)
-    mountain(0, 0, 119, 164)
+    let skin = Looks.style(.months)
+    let ink = skin?.ink ?? color(0x352425)
+    let orange = skin?.accent ?? color(0xBB4D21)
+    let white = skin?.inverse ?? NSColor.white
+    let quiet = skin?.quiet ?? color(0x907572)
+    if let skin {
+      skin.draw(bounds, item: .months)
+      if bounds.width > 164 {
+        fill(Box(x: 0, y: 0, width: 119, height: 164), orange.withAlphaComponent(0.10), 0)
+      }
+    } else {
+      fill(bounds, color(0xFFF8ED), 0)
+      if bounds.width != 164 { mountain(0, 0, 119, 164) }
+    }
     let day = cal.component(.day, from: now)
     let names = ["日", "一", "二", "三", "四", "五", "六"]
     if bounds.width == 164 {
-      fill(bounds, color(0xFFF8ED), 0)
       label(
         "\(cal.component(.year,from:month)) 年 \(cal.component(.month,from:month)) 月", 13, 21, 13, ink, .bold, 0,
         false, 85)
       label("‹", 118, 20, 23, orange, .medium, 0.5)
       label("›", 144, 20, 23, orange, .medium, 0.5)
-      for i in 0..<7 { label(names[(i + 1) % 7], 18 + 21.3 * Double(i), 43, 10, color(0x907572), .medium, 0.5) }
+      for i in 0..<7 { label(names[(i + 1) % 7], 18 + 21.3 * Double(i), 43, 10, quiet, .medium, 0.5) }
       let step = Double(start + num > 35 ? 16 : 19)
       for i in 0..<num {
         let x = 18 + 21.3 * Double((i + start) % 7)
@@ -131,19 +142,22 @@ final class Months: NSView {
     }
     label("星期" + names[cal.component(.weekday, from: today) - 1], 59, 23, 14, ink, .semibold, 0.5)
     label(String(day), 59, 59, 50, ink, .bold, 0.5, true)
-    label("距元旦 \(left) 天", 59, 146, 12, white, .semibold, 0.5)
+    label("距元旦 \(left) 天", 59, 146, 12, skin?.ink ?? white, .semibold, 0.5)
     label("\(cal.component(.year,from:month)) 年 \(cal.component(.month,from:month)) 月", 134, 22, 14, ink, .bold)
     label("‹", 284, 20, 24, orange, .medium, 0.5)
     label("›", 317, 20, 24, orange, .medium, 0.5)
-    for i in 0..<7 { label(names[(i + 1) % 7], 148 + 29 * Double(i), 46, 11, color(0x907572), .medium, 0.5) }
+    for i in 0..<7 { label(names[(i + 1) % 7], 148 + 29 * Double(i), 46, 11, quiet, .medium, 0.5) }
     let step = Double(start + num > 35 ? 16 : 19)
     for i in 0..<num {
       let dx = 148 + 29 * Double((i + start) % 7)
       let dy = 65 + step * Double((i + start) / 7)
       let selected = (i + 1 == day && offset == 0)
-      if selected { fill(Box(x: dx - 9.5, y: dy - 9.5, width: 19, height: 19), color(0xc55833), 10) }
+      if selected {
+        fill(Box(x: dx - 9.5, y: dy - 9.5, width: 19, height: 19), skin?.accent ?? color(0xc55833), 10)
+      }
       label(
-        String(i + 1), dx, dy, 12, selected ? .white : ((i + start) % 7 > 4 ? color(0x997973) : ink), .semibold,
+        String(i + 1), dx, dy, 12,
+        selected ? white : ((i + start) % 7 > 4 ? skin?.quiet ?? color(0x997973) : ink), .semibold,
         0.5, true)
     }
   }
@@ -212,24 +226,34 @@ final class Wishes: NSView {
   }
   override func draw(_ r: Box) {
     let palette = DeskTheme.current
-    let ink = color(palette.foreground)
-    let orange = color(palette.accent)
-    wash(bounds, color(palette.paper[0]), color(palette.paper[1]), 66)
+    let skin = Looks.style(.wishes)
+    let ink = skin?.ink ?? color(palette.foreground)
+    let orange = skin?.accent ?? color(palette.accent)
+    let tag = skin?.ink ?? cream
+    let low = skin?.line ?? color(0x714132, 0.14)
+    let bars = hues.enumerated().map { i, value in
+      skin?.accent.blended(withFraction: Double(i) * 0.2, of: ink) ?? color(value)
+    }
+    if let skin {
+      skin.draw(bounds, item: .wishes)
+    } else {
+      wash(bounds, color(palette.paper[0]), color(palette.paper[1]), 66)
+    }
     guard let d = goals else {
       label("请检查愿望配置", 20, 76, 15, ink)
       return
     }
     if bounds.width == 164 {
       label("新年心愿", 14, 20, 15, ink, .bold)
-      capsule(error ? "未保存" : d.words[d.focus], 94, 10, 57, 21, 11, ink, cream)
+      capsule(error ? "未保存" : d.words[d.focus], 94, 10, 57, 21, 11, ink, skin?.paper.first ?? cream)
       for (i, g) in d.goals.enumerated() {
         let y = Double(54 + i * 38)
         let name = g.title == Goals().goals[i].title ? ["代表作", "实物创作", "户外公里"][i] : g.title
         label(name, 14, y - 6, 12, ink, .semibold, 0, false, 50)
         label("\(g.count)/\(g.target)", 110, y - 6, 11, orange, .bold, 1, true, 46)
-        fill(Box(x: 14, y: y + 6, width: 96, height: 4), color(0x714132, 0.14), 2)
-        fill(Box(x: 14, y: y + 6, width: 96 * Double(g.count) / Double(g.target), height: 4), color(hues[i]), 2)
-        capsule(g.count < g.target ? "+1" : "✓", 117, y - 13, 34, 24, 12, white, orange)
+        fill(Box(x: 14, y: y + 6, width: 96, height: 4), low, 2)
+        fill(Box(x: 14, y: y + 6, width: 96 * Double(g.count) / Double(g.target), height: 4), bars[i], 2)
+        capsule(g.count < g.target ? "+1" : "✓", 117, y - 13, 34, 24, 12, skin?.line ?? white, orange)
       }
       return
     }
@@ -239,42 +263,52 @@ final class Wishes: NSView {
     NSGraphicsContext.saveGraphicsState()
     let inset = Box(x: 0, y: 0, width: 114, height: 164)
     NSBezierPath(rect: inset).addClip()
-    wash(inset, color(0xffebbb), color(0xf59662))
-    color(0xfff9da).setFill()
-    NSBezierPath(ovalIn: Box(x: 28, y: 71 - 29 * rate, width: 58, height: 58)).fill()
-    let crests = [
-      [104, 97, 100, 90, 85, 92, 88, 82, 78, 83, 88, 86, 93, 91, 86, 82, 84],
-      [91, 92, 101, 97, 100, 108, 106, 112, 103, 97, 96, 101, 102, 97, 93, 87, 83],
-      [116, 110, 107, 109, 107, 106, 111, 115, 116, 110, 108, 105, 108, 109, 102, 104, 99],
-      [124, 121, 116, 118, 120, 121, 122, 124, 121, 119, 116, 119, 115, 111, 112, 109, 110],
-    ]
-    for (j, list) in crests.enumerated() {
-      let path = NSBezierPath()
-      path.move(to: Pt(x: 0, y: 165))
-      for (i, z) in list.enumerated() { path.line(to: Pt(x: Double(i) * 7.25, y: Double(z))) }
-      path.line(to: Pt(x: 116, y: 165))
-      path.close()
-      color([0xf6b36e, 0xe88758, 0xb4504b, 0x69344a][j]).setFill()
-      path.fill()
+    if skin == nil {
+      wash(inset, color(0xffebbb), color(0xf59662))
+      color(0xfff9da).setFill()
+      NSBezierPath(ovalIn: Box(x: 28, y: 71 - 29 * rate, width: 58, height: 58)).fill()
+      let crests = [
+        [104, 97, 100, 90, 85, 92, 88, 82, 78, 83, 88, 86, 93, 91, 86, 82, 84],
+        [91, 92, 101, 97, 100, 108, 106, 112, 103, 97, 96, 101, 102, 97, 93, 87, 83],
+        [116, 110, 107, 109, 107, 106, 111, 115, 116, 110, 108, 105, 108, 109, 102, 104, 99],
+        [124, 121, 116, 118, 120, 121, 122, 124, 121, 119, 116, 119, 115, 111, 112, 109, 110],
+      ]
+      for (j, list) in crests.enumerated() {
+        let path = NSBezierPath()
+        path.move(to: Pt(x: 0, y: 165))
+        for (i, z) in list.enumerated() { path.line(to: Pt(x: Double(i) * 7.25, y: Double(z))) }
+        path.line(to: Pt(x: 116, y: 165))
+        path.close()
+        color([0xf6b36e, 0xe88758, 0xb4504b, 0x69344a][j]).setFill()
+        path.fill()
+      }
+      DeskTheme.tone(inset)
+    } else {
+      fill(inset, orange.withAlphaComponent(0.1), 0)
+      let y = 100 - 20 * rate
+      let c = Box(x: 49, y: y - 8, width: 16, height: 16)
+      orange.withAlphaComponent(0.84).setFill()
+      NSBezierPath(ovalIn: c).fill()
+      orange.withAlphaComponent(0.45).setStroke()
+      NSBezierPath(ovalIn: c.insetBy(dx: -4, dy: -4)).stroke()
     }
-    DeskTheme.tone(inset)
     let text = "2027" as NSString
     let font = NSFont.systemFont(ofSize: 32, weight: .semibold)
     let attrs: [NSAttributedString.Key: Any] = [.font: font, .kern: -1, .foregroundColor: ink]
     text.draw(at: Pt(x: (114 - text.size(withAttributes: attrs).width) / 2, y: 7), withAttributes: attrs)
     label("新 年 心 愿", 57, 54, 12, ink, .medium, 0.5)
-    label(error ? "未保存" : d.words[d.focus], 51, 140, 14, cream, .semibold, 0.5, false, 66)
-    glyph("arrow.trianglehead.2.clockwise.rotate.90", 86, 140, 10, cream)
+    label(error ? "未保存" : d.words[d.focus], 51, 140, 14, tag, .semibold, 0.5, false, 66)
+    glyph("arrow.trianglehead.2.clockwise.rotate.90", 86, 140, 10, tag)
     NSGraphicsContext.restoreGraphicsState()
     for (i, g) in d.goals.enumerated() {
       let y = 31 + Double(i) * 47
       let t = g.title == Goals().goals[i].title ? ["代表作", "实物创作", "户外公里"][i] : g.title
       label(t, 130, y, 14, ink, .semibold, 0, false, 75)
-      label("\(g.count) / \(g.target)", 277, y, 13, color(0x64423c), .medium, 1, true, 69)
-      fill(Box(x: 130, y: y + 15, width: 147, height: 4), color(0x714132, 0.12), 2)
+      label("\(g.count) / \(g.target)", 277, y, 13, skin?.quiet ?? color(0x64423c), .medium, 1, true, 69)
+      fill(Box(x: 130, y: y + 15, width: 147, height: 4), skin?.line ?? color(0x714132, 0.12), 2)
       fill(
-        Box(x: 130, y: y + 15, width: 147 * Double(g.count) / Double(g.target), height: 4), color(hues[i]), 2)
-      fill(Box(x: 290, y: y - 11, width: 32, height: 32), color(0x88391c, 0.08), 16)
+        Box(x: 130, y: y + 15, width: 147 * Double(g.count) / Double(g.target), height: 4), bars[i], 2)
+      fill(Box(x: 290, y: y - 11, width: 32, height: 32), skin?.line ?? color(0x88391c, 0.08), 16)
       glyph(g.count < g.target ? "plus" : "checkmark", 306, y + 5, 13, orange)
     }
   }

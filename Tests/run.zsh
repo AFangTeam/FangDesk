@@ -47,6 +47,10 @@ reject_draft '{"version":1,"mode":"create","wallpaper":"mountain"}'
 echo 'PASS six plans and rejection cases'
 ./build.sh test > "$dest/build.log"
 app=$(tail -1 "$dest/build.log")
+codesign -d --entitlements :- "$app" > "$dest/rights.plist" 2>/dev/null
+plutil -convert xml1 -o - "$dest/rights.plist" | grep -F -A1 '<key>com.apple.security.personal-information.calendars</key>' | grep -q '<true/>'
+[[ -n "$(plutil -extract NSCalendarsFullAccessUsageDescription raw "$app/Contents/Info.plist")" ]]
+echo 'PASS bundled calendar entitlement and full-access description'
 # The test process itself has no developer tool search path. This does not emulate a clean Mac.
 /usr/bin/env -i HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" PATH=/nonexistent DEVELOPER_DIR=/absent SDKROOT=/absent \
   "$app/Contents/MacOS/FangDesk" --check "$dest" "$PWD/Example/Reading.html" 每天读十页书 2>&1 | tee "$dest/results.log"

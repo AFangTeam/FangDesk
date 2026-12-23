@@ -236,7 +236,10 @@ enum Lettering {
     DeskTheme.tone(bounds)
   }
   static func hour(_ bounds: Box, now: Date, plan: OneHour?, hover: Bool) {
-    paint(bounds, tall: false)
+    let skin = Looks.style(.hour)
+    let cocoa = skin?.ink ?? Self.cocoa
+    let cedar = skin?.accent ?? Self.cedar
+    if let skin { skin.draw(bounds, item: .hour) } else { paint(bounds, tall: false) }
     let start = plan?.start ?? now
     let end = start.addingTimeInterval(3600)
     let timeFace = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
@@ -258,7 +261,7 @@ enum Lettering {
         spacing: size * tracking, limit: 198)
     }
     let center = Pt(x: 308, y: 32)
-    (hover ? color(0xfffcf2, 0.97) : color(0xfffcf2, 0.62)).setFill()
+    (skin?.paper.first ?? color(0xfffcf2)).withAlphaComponent(hover ? 0.97 : 0.62).setFill()
     NSBezierPath(ovalIn: Box(x: center.x - 15, y: center.y - 15, width: 30, height: 30)).fill()
     glyph("pencil", center.x, center.y, 14, cedar)
   }
@@ -266,7 +269,10 @@ enum Lettering {
     _ bounds: Box, title: String, ratio: Double, current: Int, total: Int, life: Bool,
     yearStart: Date
   ) {
-    paint(bounds, tall: true)
+    let skin = Looks.style(.progress)
+    let cocoa = skin?.ink ?? Self.cocoa
+    let cedar = skin?.accent ?? Self.cedar
+    if let skin { skin.draw(bounds, item: .progress) } else { paint(bounds, tall: true) }
     Lettering.write(
       title, 21, 34, life ? Lettering.song(26) : Lettering.serif(38), cocoa, spacing: 0.6)
     let percent = String(format: "%.1f", ratio * 100)
@@ -295,13 +301,15 @@ enum Lettering {
           ).fill()
         }
         let t = CGFloat(row) / CGFloat(max(rows - 1, 1))
-        let c = color(0xd77a2f).blended(withFraction: t, of: color(0x913348))!
+        let c =
+          skin?.accent.blended(withFraction: t * 0.48, of: cocoa) ?? color(0xd77a2f).blended(
+            withFraction: t, of: color(0x913348))!
         if index == current {
-          spot(r * 1.57, color(0xffb146))
-          spot(r * 1.16, color(0xfff7db))
+          spot(r * 1.57, skin?.accent ?? color(0xffb146))
+          spot(r * 1.16, skin?.paper.first ?? color(0xfff7db))
           spot(r * 0.89, cocoa)
         } else {
-          spot(r, index < current ? c : color(0x74412d, 0.17))
+          spot(r, index < current ? c : skin?.line ?? color(0x74412d, 0.17))
         }
         index += 1
       }

@@ -95,7 +95,10 @@ import AppKit
   func confirm() -> [MoveItem]? {
     let alert = NSAlert()
     alert.messageText = "先看清单，再整理桌面"
-    alert.informativeText = "将在桌面创建并摆放这四个文件夹，只移动下方勾选的文件。路径会变化，iCloud 也可能同步。已关联工程的素材请取消勾选。"
+    alert.informativeText =
+      snapshot.files.isEmpty
+      ? "没有可移动的桌面散文件。确认后只创建四个文件夹，已有文件夹不会移动。"
+      : "只移动下方勾选的散文件，已有文件夹不动。路径会变化，iCloud 也可能同步。已关联工程的素材请取消勾选。"
     alert.accessoryView = accessory()
     alert.addButton(withTitle: "暂不整理")
     alert.addButton(withTitle: "确认并整理")
@@ -209,7 +212,9 @@ extension Mountain {
     folderState = good && verified && skipped == 0 ? "positioned" : "partial"
     folderDetail = "moved \(moved), skipped \(skipped), icons \(good), positions \(verified)"
     report()
-    if folderState != "positioned" {
+    if folderState == "positioned" {
+      notifyFolders("已整理 \(moved) 个散文件", detail: "四个文件夹已就位。已有文件夹未移动，可从菜单栏撤回未改动的文件。")
+    } else {
       var note = "已移动 \(moved) 项，跳过 \(skipped) 项。"
       if !good { note += " 访达未接受部分图标。" }
       if !verified { note += " 未能核对位置。请检查访达是否按名称自动排列、使用叠放或没有权限。可手动放在中下方，也可稍后从菜单重新排列。" }

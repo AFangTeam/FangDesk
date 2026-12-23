@@ -170,7 +170,7 @@ struct Composition {
         }
         let subjectCost = sample?.subject.map { overlap(shape, $0) * 0.7 + overlap(text, $0) * 0.4 } ?? 0
         let blocked = obstacles.contains { $0.intersects(rect) }
-        let distance = (abs(dx) + abs(dy) * 1.3) * (plan.placement == nil ? 0.56 : 3.8)
+        let distance = abs(dx) * (plan.placement == nil ? 2.75 : 4.2) + abs(dy) * 0.95
         let cost =
           (a?.texture ?? 0) * 0.8 + (b?.texture ?? 0) + distance + faceCost + subjectCost + (blocked ? 20 : 0)
         if cost < best {
@@ -219,15 +219,29 @@ struct Composition {
 }
 
 @MainActor final class DesktopScene {
-  private var layer: NSPanel?
+  private(set) var layer: NSPanel?
+  private var isMountain = false
+  private var retained: URL?
+  private var captured = false
+  var browse: ((Int, NSView) -> Void)?
+  var onTarget: Bool { layer?.isOnActiveSpace ?? true }
+  var isolated: Bool { layer?.level == DesktopLevel.backdrop && layer?.isVisible == true }
+  var shelfCount: Int { (layer?.contentView as? MountainPhoto)?.subviews.count ?? 0 }
+  var wallpaperReadable: Bool { file.flatMap { NSImage(contentsOf: $0) }?.isValid == true }
+  func captureSource() {
+    guard !captured else { return }
+    retained = file
+    captured = true
+  }
   var source: URL?
   var current: Composition?
 
-  var covered: Bool { layer?.isVisible == true }
+  var covered: Bool { isMountain && layer?.isVisible == true }
   #if FD_TEST
     var sampleWallpaper: URL?
   #endif
   var file: URL? {
+    if captured { return retained }
     #if FD_TEST
       if let sampleWallpaper { return sampleWallpaper }
     #endif
@@ -238,26 +252,39 @@ struct Composition {
   }
   func refresh(_ plan: DeskPlan, obstacles: [Box]) -> Composition? {
     guard let screen = NSScreen.screens.first else { return nil }
+    let separate = plan.version == 2
+    if separate && plan.wallpaper == .keep { captureSource() }
     let mountain = plan.wallpaper == .mountain
+    isMountain = mountain
     let url = mountain ? resource("simon-berger-twukN12EN7c-unsplash", "jpg") : file
     let size = screen.frame.size
     source = url
     // A desktop layer avoids replacing dynamic wallpapers or losing per-Space settings.
-    if mountain {
+    let original = mountain || url?.lastPathComponent == FocusArt.landscape
+    let sampled: SkySample? =
+      original && (plan.motif == nil || plan.motif == .auto || plan.motif == .sun)
+      ? nil : url.flatMap { SkySample($0, canvas: size) }
+    DeskTheme.current = DeskTheme.derive(sampled, isMountain: original || plan.version == 1)
+    if mountain || separate {
       let win =
         layer
         ?? NSPanel(
           contentRect: screen.frame, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered,
           defer: false)
       win.setFrame(screen.frame, display: false)
-      win.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
-      win.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+      win.level =
+        separate
+        ? DesktopLevel.backdrop : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
+      win.collectionBehavior = [.stationary, .ignoresCycle]
       win.hidesOnDeactivate = false
       win.hasShadow = false
-      win.ignoresMouseEvents = true
+      win.ignoresMouseEvents = !separate
+      win.isOpaque = true
       win.isReleasedWhenClosed = false
       win.animationBehavior = .none
       let view = MountainPhoto(frame: Box(origin: .zero, size: size))
+      view.image = url.flatMap { NSImage(contentsOf: $0) }
+      view.configure(plan.folders ?? []) { [weak self] index, view in self?.browse?(index, view) }
       win.contentView = view
       win.orderFrontRegardless()
       layer = win
@@ -265,11 +292,6 @@ struct Composition {
       layer?.orderOut(nil)
       layer = nil
     }
-    let original = mountain || url?.lastPathComponent == FocusArt.landscape
-    let sampled: SkySample? =
-      original && (plan.motif == nil || plan.motif == .auto || plan.motif == .sun)
-      ? nil : url.flatMap { SkySample($0, canvas: size) }
-    DeskTheme.current = DeskTheme.derive(sampled, isMountain: original || plan.version == 1)
     current = Composition.build(
       size: size, plan: plan, original: original, sample: sampled, obstacles: obstacles)
     return current
@@ -281,15 +303,33 @@ struct Composition {
 }
 
 final class MountainPhoto: NSView {
-  let image = NSImage(contentsOf: resource("simon-berger-twukN12EN7c-unsplash", "jpg"))!
+  var image: NSImage?
+  override var isFlipped: Bool { true }
+  override var isOpaque: Bool { true }
+  func configure(_ specs: [FolderSpec], browse: @escaping (Int, NSView) -> Void) {
+    let anchors = Guides.current.anchors
+    for (i, folder) in specs.prefix(4).enumerated() {
+      let button = ShelfItem(frame: ShelfItem.box(anchors, i))
+      button.icon = FolderArt.make(i, folder: folder, theme: DeskTheme.current)
+      button.name = folder.name
+      button.setAccessibilityElement(true)
+      button.setAccessibilityRole(.button)
+      button.setAccessibilityLabel(folder.name + "，查看桌面分类")
+      button.toolTip = folder.name + " · 查看原文件和文件夹，不移动"
+      button.open = { [weak button] in if let button { browse(i, button) } }
+      addSubview(button)
+    }
+  }
   override func draw(_ dirtyRect: NSRect) {
+    NSGradient(starting: color(0x344858), ending: color(0x1d2234))?.draw(in: bounds, angle: 90)
+    guard let image, image.isValid, image.size.width > 0, image.size.height > 0 else { return }
     let s = image.size
     let k = max(bounds.width / s.width, bounds.height / s.height)
     let dest = Box(
       x: bounds.midX - s.width * k / 2, y: bounds.midY - s.height * k / 2, width: s.width * k,
       height: s.height * k)
     image.draw(
-      in: dest, from: .zero, operation: .copy, fraction: 1, respectFlipped: true,
+      in: dest, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
       hints: [.interpolation: NSImageInterpolation.high.rawValue])
   }
 }

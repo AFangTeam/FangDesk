@@ -20,13 +20,13 @@ import AppKit
     isReleasedWhenClosed = false
     hidesOnDeactivate = false
     acceptsMouseMovedEvents = true
-    collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
+    collectionBehavior = [.stationary, .ignoresCycle]
     appearance = NSAppearance(named: .darkAqua)
     contentView = surface
     animationBehavior = .none
     #if PREVIEW
       // The test window should never steal the keyboard from a recording.
-      level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 4)
+      level = DesktopLevel.cue
     #endif
   }
   static func region(_ visible: Box, size: Int, keeping old: Box?) -> Box {

@@ -39,7 +39,10 @@ function inspect(plan,files) {
     if(current) {
         const c=plan.chapters
         check(unique(c) && c.length && c.every(k=>stages.includes(k)),"Choose chapters")
-        gift=c.includes("surprise") && (plan.mode!=="classic" || plan.action==="unfold")
+        gift=c.includes("surprise") && plan.action==="unfold"
+        if(c.includes("surprise"))check(Array.isArray(plan.words) && plan.words.length===4 &&
+            plan.words.every(s=>text(s,4)) && unique(plan.words.map(s=>s.trim().normalize("NFC").toLowerCase())),
+            "Ask your agent to distill four distinct 2027 keywords")
         if(!c.includes("surprise")) check(!sky.some(k=>k in plan),"Enable the surprise chapter first")
         if(c.includes("folders")) {
             check(["review","later"].includes(plan.organize),"Ask before reading the desktop")
@@ -85,7 +88,31 @@ function read(path) {
     check(data && data.length<=65536,"Invalid file")
     return JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data,$.NSUTF8StringEncoding)))
 }
+// A one-word direction covers all native controls. Explicit per-card overrides can
+// be placed in the draft afterwards without recompiling the application.
+function paletteFor(input) {
+    if(!("tone" in input) || input.tone==="auto")return ""
+    const themes={
+      coast:[["#F1F8F6","#B0D9DC"],"#152E42","#17656B","waves","sailboat.fill"],
+      sunrise:[["#FFF8E9","#F7CE98"],"#462434","#A34028","ridges","sun.max.fill"],
+      night:[["#132038","#364767"],"#FFF8E4","#F9CE8F","stars","moon.stars.fill"]
+    }
+    check(["coast","sunrise","night"].includes(input.tone),"Unknown tone")
+    const [paper,ink,accent,pattern,symbol]=themes[input.tone], widgets={}
+    for(const k of ["hour","calendar","year","wishes"]) {
+      widgets[k]={paper,ink,accent,pattern:k==="calendar"?"orbit":k==="wishes"?"ridges":pattern}
+      if(k==="hour")widgets[k].symbol=symbol
+    }
+    widgets.photo={accent}
+    return JSON.stringify({version:1,widgets},null,2)
+}
 function compose(input,base) {
+    if("tone" in input) {
+        check(input.mode!=="classic" && ["all","widgets",undefined].includes(input.scope),"Use tone on a custom widget plan")
+        paletteFor(input)
+        input=Object.assign({},input)
+        delete input.tone
+    }
     const scope=input.scope||"all"
     check(stages.includes(scope)||scope==="all","Unknown scope")
     check(keys(input,regular.concat(design,["scope"])) && !("chapters" in input),"Invalid answer field")
@@ -119,8 +146,8 @@ function compose(input,base) {
         if(!("tools" in plan))plan.tools=[]
     }
     if(requested.includes("surprise") && route!=="classic"){
-        check(plan.message && plan.words && plan.action,"Choose the note, words and primary action")
-        if(!("rehearse" in plan))plan.rehearse=false
+        check(plan.words && plan.action,"Choose four personal keywords and a primary action")
+        if(!("rehearse" in plan))plan.rehearse=route==="create"
     }
     if(base && additions){
         const merged=(base.cards||[]).slice()
@@ -133,7 +160,7 @@ function compose(input,base) {
     }
     // Promote a chapter sequence without changing inherited classic defaults.
     if(base && scope!=="all" && modes.indexOf(route)>modes.indexOf(mode) &&
-        (!plan.chapters.includes("surprise") || (plan.message && plan.words)) &&
+        (!plan.chapters.includes("surprise") || plan.words) &&
         (!plan.chapters.includes("widgets") || (plan.goals && ((plan.cards||[]).length || (plan.tools||[]).length)))) {
         if(base.chapters.includes("surprise") && !requested.includes("surprise") && !("rehearse" in plan))plan.rehearse=mode==="classic"
         plan.mode=route
@@ -163,7 +190,36 @@ function landscape(url) {
         return tags
     } catch(e){return []}
 }
+function inspectTheme(theme,files) {
+    const allowed={hour:["2x1"],calendar:["1x1","2x1"],wishes:["1x1","2x1"],photo:["1x1","2x1","4x4"],year:["4x4"]}
+    const hex=x=>typeof x==="string" && x.length===7 && /^#[a-fA-F0-9]{6}$/.test(x)
+    const unit=x=>Number.isFinite(x)&&x>=0&&x<=1
+    check(keys(theme,["version","widgets"]) && theme.version===1 && keys(theme.widgets,Object.keys(allowed)),"Theme.json version 1 and native widget names required")
+    const used=new Set()
+    for (const k of Object.keys(theme.widgets)) {
+        const a=theme.widgets[k]
+        check(keys(a,["paper","ink","accent","pattern","symbol","images","crop","opacity","size","side"]),"Unknown theme property")
+        if("paper" in a)check(Array.isArray(a.paper) && a.paper.length===2 && a.paper.every(hex),"Two paper colors required")
+        for(const name of ["ink","accent"])if(name in a)check(hex(a[name]),"Use #RRGGBB")
+        if("pattern" in a)check(["plain","orbit","stars","ridges","waves"].includes(a.pattern),"Invalid pattern")
+        if("symbol" in a)check(text(a.symbol,64)&&/^[a-z0-9.]+$/.test(a.symbol),"Invalid symbol")
+        if("side" in a)check(["left","right","auto"].includes(a.side),"Invalid rail")
+        if("size" in a)check(allowed[k].includes(a.size),"Unsupported size for this widget")
+        if("opacity" in a)check(unit(a.opacity),"Invalid opacity")
+        if("crop" in a)check(Array.isArray(a.crop)&&a.crop.length===2&&a.crop.every(unit),"Crop needs normalized x and y")
+        if("images" in a) {
+            check(unique(a.images)&&a.images.length<=(k==="photo"?5:1),"Use one image per widget or up to five for photo")
+            for(const file of a.images) {
+                check(text(file,70)&&/^[A-Za-z0-9_-]{1,64}\.(jpg|jpeg|heic|png|webp)$/.test(file)&&files.includes(file),"Check Backgrounds")
+                used.add(file)
+            }
+        }
+    }
+    check(used.size===files.length,"Do not include unused photos")
+    return "Theme OK"
+}
 function run(args) {
+    if(args[0]==="theme")return inspectTheme(read(args[1]),args.slice(2))
     if(args[0]==="scene"){
         let hints=[]
         try {
@@ -173,6 +229,7 @@ function run(args) {
         } catch(e){}
         return JSON.stringify({landscape:hints})
     }
+    if(args[0]==="palette")return paletteFor(read(args[1]))
     if(args[0]==="make"){
         const base=args[2]?read(args[2]):null
         if(base && ["keep","mountain"].includes(args[3]))base.wallpaper=args[3]
@@ -184,6 +241,17 @@ function run(args) {
         const p=read(args[1])
         return JSON.stringify({mode:p.mode,wallpaper:args[2]||p.wallpaper,chapters:p.chapters,tools:p.tools,
             cards:(p.cards||[]).map(c=>[c.file,c.size]),hasFolderPlan:!!p.folders,hasNote:!!p.message,hasGoals:!!p.goals,action:p.action})
+    }
+    if(args[0]==="retain-goals"){
+        const previous=read(args[1]), next=read(args[2])
+        check(next.version===2 && next.chapters.some(c=>c==="widgets"||c==="surprise") &&
+            next.words && next.words.length===4,"First prepare a new plan with four new keywords")
+        check(Array.isArray(previous.goals) && previous.goals.length===3 && previous.goals.every(g=>
+          keys(g,["title","target","count"]) && text(g.title,48) && Number.isInteger(g.target) && Number.isInteger(g.count) &&
+          g.count>=0 && g.count<=g.target && g.target>=1 && g.target<=99999),"Previous goals are invalid")
+        check(Array.isArray(previous.weeks) && previous.weeks.length===52 &&
+             previous.weeks.every(n=>Number.isInteger(n)&&n>=0&&n<=3),"Previous weeks are invalid")
+        return JSON.stringify({goals:previous.goals,words:next.words,focus:0,weeks:previous.weeks})
     }
     if(args[0]==="inherit"){
         const old=read(args[1]),p=read(args[2]),saved=read(args[3])

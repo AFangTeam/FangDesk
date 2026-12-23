@@ -61,6 +61,7 @@ struct FocusSession {
   var finale: String? { didSet { if oldValue != finale { needsDisplay = true } } }
   var task: String? { didSet { if oldValue != task { needsDisplay = true } } }
   var hover = false { didSet { if oldValue != hover { needsDisplay = true } } }
+  var ornament = true { didSet { if oldValue != ornament { needsDisplay = true } } }
   var hit = Box.zero
   var canvas = Box.zero
   override var isFlipped: Bool { true }
@@ -90,7 +91,7 @@ struct FocusSession {
         anchor: 0.5, limit: canvas.width * 0.84)
       return
     }
-    hit = FocusArt.heading(canvas, text: task, dusk: true, serif: true, hover: hover)
+    hit = FocusArt.heading(canvas, text: task, dusk: true, serif: true, hover: hover, ornament: ornament)
   }
 }
 
@@ -112,12 +113,11 @@ struct FocusSession {
     if hover {
       let time = summit.time(summit.remaining)
       let x = 172.0
-      let y = 220.0
+      let y = summit.scene?.markY ?? 220.0
       fill(Box(x: x - 46, y: y - 15, width: 92, height: 30), color(0x351c28, 0.67), 15)
-      glyph("pause.fill", x - 27, y, 11, color(0xfff8e1))
-      Lettering.write(
-        time, x + 9, y, .monospacedDigitSystemFont(ofSize: 14, weight: .medium), color(0xfff8e1),
-        anchor: 0.5)
+      Lettering.clock(
+        time, at: Pt(x: x, y: y), font: .monospacedDigitSystemFont(ofSize: 14, weight: .medium),
+        color: color(0xfff8e1))
     }
   }
 }
@@ -230,11 +230,15 @@ struct FocusSession {
     pause?()
     return true
   }
-  static func placement(in bounds: Box, panorama: Bool) -> Box {
+  static func placement(in bounds: Box, panorama: Bool, scene: Composition? = nil) -> Box {
+    if let scene, scene.contour != nil, abs(scene.frame.midX - bounds.midX) < 0.5 {
+      return scene.frame
+    }
     let (scale, offset) = FocusArt.fit(bounds)
     let k = panorama ? scale : min(bounds.width / 1450, bounds.height / 1080)
     let centerY = panorama ? offset.y + 426 * k : bounds.height * 0.414
-    return Box(x: bounds.midX - 172 * k, y: centerY - 236 * k, width: 344 * k, height: 344 * k)
+    let anchor: CGFloat = panorama ? 236 : scene?.markY ?? 236
+    return Box(x: bounds.midX - 172 * k, y: centerY - anchor * k, width: 344 * k, height: 344 * k)
   }
   func arrange(_ screen: NSScreen, _ summit: Summit) {
     sky.load(summit.backdrop ?? NSWorkspace.shared.desktopImageURL(for: screen))
@@ -245,7 +249,7 @@ struct FocusSession {
     darkening.frame = dusk.bounds
     CATransaction.commit()
     let panorama = summit.scene?.ridge ?? (sky.source?.lastPathComponent == FocusArt.landscape)
-    sun.frame = Self.placement(in: bounds, panorama: panorama)
+    sun.frame = Self.placement(in: bounds, panorama: panorama, scene: summit.scene)
     let size = controls.fittingSize
     controls.frame = Box(
       x: screen.visibleFrame.maxX - screen.frame.minX - size.width - 22,
@@ -255,6 +259,7 @@ struct FocusSession {
     sun.aligned = panorama
     words.frame = Box(x: 0, y: 0, width: bounds.width, height: bounds.height * 0.37)
     words.canvas = bounds
+    words.ornament = summit.scene?.motif != .glint
     sky.needsDisplay = true
     sun.needsDisplay = true
     words.needsDisplay = true
@@ -315,7 +320,7 @@ struct FocusSession {
   }
   func onSun(_ point: Pt) -> Bool {
     let p = sun.convert(point, from: self)
-    return abs(p.x - 172) <= 106 && (137...338).contains(p.y)
+    return abs(p.x - 172) <= 106 && abs(p.y - (sun.summit?.scene?.markY ?? 222)) <= 89
   }
   override func mouseMoved(with e: NSEvent) {
     let p = convert(e.locationInWindow, from: nil)

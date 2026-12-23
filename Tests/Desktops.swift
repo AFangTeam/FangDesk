@@ -75,7 +75,7 @@ import WebKit
       let profile = try stage(dest, examples: examples, plan: plan)
       let prefs = try profile.initialize()
       let host = Mountain()
-      host.desktop.sampleWallpaper = resource(design == "Surprise" ? "album3" : "album0", "jpg")
+      host.desktop.sampleWallpaper = resource(design == "Surprise" ? "album1" : "album0", "jpg")
       try host.launch(profile, prefs)
       for card in host.custom { try await waitForCard(card) }
       if design == "Creative", let old = host.custom.first {

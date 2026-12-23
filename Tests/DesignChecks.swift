@@ -204,7 +204,7 @@ let studyGoals = [
   }
   let bridge = ProjectPort(
     Port(id: "writing-demo", action: "finish-step", label: "完成一轮"),
-    root: home.appendingPathComponent("Library/Application Support/FangDesk/Series4/Ports"))
+    root: home.appendingPathComponent("Library/Application Support/FangDesk/Series5/Ports"))
   try demo("prepare")
   guard let remoteID = try bridge.send(consent: { true })["id"] as? String else {
     throw SetupIssue("Demo port is not in the temporary user directory")
@@ -220,6 +220,23 @@ let studyGoals = [
 }
 
 @MainActor func checkRails(_ dest: URL) throws {
+  for (label, font, tracking) in [
+    ("classic", Lettering.serif(86), -1.8),
+    ("digits", NSFont.monospacedDigitSystemFont(ofSize: 86, weight: .light), -1.8),
+    ("demo", Lettering.serif(97), -3.0),
+    ("timer", NSFont.monospacedDigitSystemFont(ofSize: 50, weight: .regular), -0.6),
+    ("hover", NSFont.monospacedDigitSystemFont(ofSize: 14, weight: .medium), 0.0),
+  ] {
+    let reference = Lettering.timeCells("20:27", font, tracking: tracking)!
+    let stable = (0...90).allSatisfy { hour in
+      (0...59).allSatisfy { minute in
+        Lettering.timeCells(String(format: "%02d:%02d", hour, minute), font, tracking: tracking) == reference
+      }
+    }
+    assertDesk(
+      "fixed digit centers and colon \(label)",
+      stable && reference[2] == 0 && reference[0] == -reference[4] && reference[1] == -reference[3])
+  }
   for (w, h) in [
     (1280, 720), (1366, 768), (1440, 900), (1470, 956), (1512, 982), (1600, 1000), (1920, 1080), (2560, 1440),
     (3440, 1440),
@@ -230,7 +247,20 @@ let studyGoals = [
     if w == 1920 {
       assertDesk("measured Finder anchors", guide.anchors == [690, 870, 1050, 1230].map { Pt(x: $0, y: 848) })
     }
-    let plan = DeskPlan(version: 2, mode: .gift, wallpaper: .keep)
+    var plan = DeskPlan(version: 2, mode: .gift, wallpaper: .keep)
+    plan.placement = [0.67, 0.48]
+    for dock in [0, 76] {
+      let safe = Box(x: dock, y: 42, width: w - 76, height: h - 92)
+      for isOriginal in [true, false] {
+        let testScene = Composition.build(size: size, plan: plan, original: isOriginal, sample: nil, safe: safe)
+        let focus = FocusView.placement(
+          in: Box(origin: .zero, size: size), panorama: testScene.ridge, scene: testScene)
+        assertDesk(
+          "dock cannot shift the clock \(w) \(dock) \(isOriginal)",
+          abs(testScene.frame.midX - size.width / 2) < 0.001 && abs(focus.midX - size.width / 2) < 0.001
+            && safe.contains(testScene.frame))
+      }
+    }
     let sky = Composition.build(size: size, plan: plan, original: false, sample: nil).frame
     let stage = FocusView.placement(in: Box(origin: .zero, size: size), panorama: false)
     let desktop = Composition.build(size: size, plan: plan, original: false, sample: nil).frame

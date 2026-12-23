@@ -93,7 +93,7 @@ extension Mountain {
     m.row("保留我的壁纸", "photo.on.rectangle", on: plan.wallpaper == .keep) { [weak self] in
       self?.chooseWallpaper(.keep)
     }
-    m.row("重新分析并放置" + sun.skyTitle, "viewfinder", enabled: !spot(.summit).pinned) { [weak self] in
+    m.row("重新匹配壁纸", "viewfinder") { [weak self] in
       self?.recenter()
     }
     if previewPanel != nil {
@@ -178,15 +178,22 @@ extension Mountain {
         if plan.enablesReading { m.heading("也可以直接拖入文字或文稿") }
       }
       m.addItem(.separator())
-      m.row("水平居中并锁定", "align.horizontal.center") { [weak self] in self?.centerSky() }
-      m.row("恢复推荐位置", "mountain.2", enabled: !s.pinned) { [weak self] in
-        self?.recenter()
+      m.heading("时钟始终居中")
+      if let scene = sun.scene, scene.selectable.count > 1 {
+        let marks = NSMenu()
+        for pick in [Motif.auto] + scene.selectable {
+          let selected = (Looks.current.spec.motif ?? plan.motif ?? .auto)
+          let active = selected == .auto || !scene.choices.contains(selected) ? Motif.auto : selected
+          marks.row(pick.name, on: pick == active) { [weak self] in
+            self?.revise(.summit, style: nil, motif: pick)
+          }
+        }
+        m.group("壁纸元素 · " + scene.motif.name, "sparkles", menu: marks)
       }
       let styles = NSMenu()
-      for (i, t) in ["简约数字", "经典衬线", "隐藏时钟"].enumerated() {
-        styles.row(t, on: (sun.quiet ? 2 : sun.style) == i) {
-          sun.quiet = i == 2
-          if i < 2 { sun.style = i }
+      for (i, t) in ["简约数字", "经典衬线"].enumerated() {
+        styles.row(t, on: sun.style == i) {
+          sun.style = i
           sun.save()
           sun.needsDisplay = true
         }
@@ -268,13 +275,14 @@ extension Mountain {
       }
     }
     if k.sizes.count > 1 { m.group("调整大小", "arrow.up.left.and.arrow.down.right", menu: sizes) }
-    m.row(s.pinned ? "解锁位置" : "锁定位置", s.pinned ? "lock.open" : "lock") { [weak self] in
-      if k == .summit { self?.prefs.removeObject(forKey: "centerSky") }
-      self?.saved.spots[k.rawValue]?.pinned.toggle()
-      self?.tiles[k]?.locked = !s.pinned
-      self?.beforeReset = nil
-      self?.record()
-      self?.updateMenu()
+    if k != .summit {
+      m.row(s.pinned ? "解锁位置" : "锁定位置", s.pinned ? "lock.open" : "lock") { [weak self] in
+        self?.saved.spots[k.rawValue]?.pinned.toggle()
+        self?.tiles[k]?.locked = !s.pinned
+        self?.beforeReset = nil
+        self?.record()
+        self?.updateMenu()
+      }
     }
     m.row("移除「" + k.title + "」", "minus.circle") { [weak self] in self?.visible(k, false) }
     return m

@@ -40,13 +40,15 @@ extension Item {
 struct LookSpec: Codable, Equatable {
   var version = 1
   var widgets = [String: StyleSpec]()
+  var motif: Motif?
   static func parse(_ data: Data) throws -> Self {
     let result = try JSONDecoder().decode(Self.self, from: data)
     let keys: Set<String> = [
       "paper", "ink", "accent", "pattern", "symbol", "images", "crop", "opacity", "side", "size",
     ]
     guard let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-      Set(raw.keys) == ["version", "widgets"], result.version == 1,
+      Set(raw.keys).isSubset(of: ["version", "widgets", "motif"]), result.version == 1,
+      !(raw["motif"] is NSNull), result.motif.map({ Motif.publicSet.contains($0) }) ?? true,
       let dict = raw["widgets"] as? [String: [String: Any]],
       dict.values.allSatisfy({ Set($0.keys).isSubset(of: keys) && !$0.values.contains(where: { $0 is NSNull }) }
       )

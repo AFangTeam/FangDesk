@@ -18,7 +18,7 @@ Use AFangTeam’s FangDesk on GitHub to set up my 2027 Mac desktop in a separate
 |---|---|---|
 | AFang’s setup | The original mountains, sun, prompter and side cards, with your own labels, goals and words | Low · ~3–8k |
 | Tailor my widgets | Your wallpaper or the mountains. Keep the built-in controls and change their colors, illustrations, backgrounds, sizes and positions | Medium · ~5–15k+ |
-| Agent originals | A tool or interaction based on your routines, a life goal and an object your agent designs for your scene | High · ~12–40k+ |
+| Agent originals | A tool or interaction based on your routines, a life goal and a personal action for a detail in the wallpaper | High · ~12–40k+ |
 
 These are unmeasured planning estimates. Context, revisions and integrations change the cost. Daily use of the host consumes no model tokens. A connected project may have its own costs.
 
@@ -64,12 +64,18 @@ The three Mac-style footprints are 164 × 164, 344 × 164 and 344 × 344 points.
 ### 3 · Make the wallpaper do something
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to design something useful that fits my wallpaper and reveals 2027 with four words you chose for me when a focus timer finishes.
+Use AFangTeam’s FangDesk on GitHub to keep my clock centered near the top, tuck a useful daily action into the light and space of my wallpaper and reveal 2027 with four words you chose for me when focus ends.
 ```
 
-![A focus session with separate controls to pause, see the desktop or end the timer](docs/focus.jpg)
+**The clock stays centered near the top of the main display.** Tools sit at the sides. Your agent chooses one detail that fits the wallpaper and gives it a daily use.
 
-A lantern can start a focus session. A [paper plane](docs/gift.jpg) can hold a note. Focus is also available from the menu. Click the task to pick an event from today or type your own. Reading events needs Calendar full access. Editing the title keeps the timer running. Viewing the desktop leaves it running too. Right-click the object to center and lock it.
+![Clock details in order, sunset, crescent, ripples, arc, stars and glint](docs/elements.jpg)
+
+A sun can slip behind a mountain ridge. A click on [a ripple](docs/gift.jpg) can save a note for tomorrow. On a busy skyline, a single glint is enough. Try “Keep the action but make the mark quieter.” You can also right-click the clock and choose **壁纸元素** when multiple marks fit. [How FangDesk picks the options](docs/SKY.md)
+
+![Focus with a sun setting behind the peak and controls to pause, see the desktop or end the timer](docs/focus.jpg)
+
+Focus is also available from the menu. Click the task to pick an event from today or type your own. Reading events needs Calendar full access. Editing the title and viewing the desktop both keep the timer running. Ending a session early requires confirmation in the focus view.
 
 ![The timer finishes and 2027 appears with four personal keywords](docs/finale.jpg)
 
@@ -77,6 +83,6 @@ Let the timer reach zero. **2027 and four personal words appear directly** for a
 
 ## Upgrading and testing
 
-Quit the older app first. Version 0.4 uses a separate app and profiles. With your permission, your agent can carry over wishes and counts from 0.2 or 0.3. The original setup stays available. [Try it on another Mac or recover a setup](docs/TESTING.md).
+Quit the older app first. Version 0.5 uses a separate app and profiles. With your permission, your agent can carry over wishes and counts from 0.2, 0.3 or 0.4. The original setup stays available. [Try it on another Mac or recover a setup](docs/TESTING.md).
 
-Gallery images use the app’s rendering code, sample inputs and bundled photography. Your screen, wallpaper and typefaces affect the result. AFang’s private workbench, live studio and 3D desk are excluded. The source and test build are available for evaluation. No separate open-source license has been selected. [Credits and terms](NOTICE.md)
+Gallery images use the app’s rendering code and sample inputs. The two night skies in the six-detail grid are illustrated test images evaluated by the same local selector. The other four use bundled photographs. Screen size, scene recognition and typefaces affect the result. AFang’s private workbench, live studio and 3D desk are excluded. The source and test build are available for evaluation. No separate open-source license has been selected. [Credits and terms](NOTICE.md)

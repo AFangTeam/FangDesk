@@ -107,7 +107,9 @@ import AppKit
     paint.setFill()
     path.fill()
   }
-  static func heading(_ bounds: Box, text: String?, dusk: Bool, serif: Bool, hover: Bool = false)
+  static func heading(
+    _ bounds: Box, text: String?, dusk: Bool, serif: Bool, hover: Bool = false, ornament: Bool = true
+  )
     -> Box
   {
     let k = min(bounds.height / 1080, bounds.width / 1450)
@@ -124,9 +126,10 @@ import AppKit
     let cy = bounds.height * 0.225 - (lines.count > 1 ? 21 * k : 0)
     let height = size * 1.32 * Double(lines.count)
     let headBox = Box(x: bounds.midX - width / 2, y: cy - height / 2, width: width, height: height)
-    emblem(
-      Pt(x: bounds.midX, y: headBox.minY - 34 * k), scale: k,
-      paint: dusk ? color(0xffdc99) : color(0x924733))
+    if ornament {
+      emblem(
+        Pt(x: bounds.midX, y: headBox.minY - 34 * k), scale: k, paint: dusk ? color(0xffdc99) : color(0x924733))
+    }
     NSGraphicsContext.saveGraphicsState()
     defer { NSGraphicsContext.restoreGraphicsState() }
     let shadow = NSShadow()

@@ -44,8 +44,8 @@ Use inline HTML, CSS, SVG and JavaScript. Native type, one legible number or ver
 ### 3 · Something worth opening tomorrow
 
 ```json
-{"scope":"surprise","mode":"gift","wallpaper":"keep","motif":"kite",
- "caption":"去看海","action":"reflection","rehearse":false,
+{"scope":"surprise","mode":"gift","wallpaper":"keep","motif":"auto",
+ "action":"reflection","rehearse":false,
  "words":["海风","留白","出发","再见"]}
 ```
 
@@ -62,4 +62,4 @@ Keep existing goals. When starting here, add three real goals as above. Use perm
 
 For `card`, use `window.addEventListener('fangdeskactivate', e => { e.preventDefault(); toggleBreak() })`. It cannot authorize a project action. Use `rehearse:true` for people who actually rehearse text. Even when the primary click does something else, the menu can start a focus session. Use `fd reload` after revising an installed HTML file in place with approval. Match the requested ID to `cardReload` in `fd status` and check the visible count and failures after loading. A new card needs a prepared profile.
 
-Prefer `motif:"auto"` for wallpaper-aware placement. Other values are `sun`, `moon`, `kite`, `lantern`, `constellation` and `drawing`. Match the scene. A tiny paper plane can keep tomorrow’s note, a kite can start a break, a constellation can mark a completed walk. For `drawing` add 1–16 polylines of 2–60 [x,y] points on a 0–100 square. See [the example](../Example/Surprise.json). Optional `caption` ≤16 characters, `colors` two hex colors in `#RRGGBB`, `placement` normalized from top left with x 0.33–0.67 and y 0.30–0.48. The original mountain sun aligns itself when placement is omitted.
+Follow the [shared composition rules](SKY.md). Leave the clock centered and use `"motif":"auto"`. Select a different mark only from the local `skyChoices`. For a viewer who swims, `ripple` can count a swim. For someone who journals the same ripple could open a note. Preserve the behavior when the wallpaper changes. No second clock, coordinates, sticker, drawing, caption or bright clock palette. [Example](../Example/Surprise.json)

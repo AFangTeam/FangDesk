@@ -1,11 +1,16 @@
 import AppKit
 
-/// Drawing coordinates follow Summit's flipped 344 point canvas. Every motif
-/// shares its keyboard, timer, drop target, preview and teleprompter.
+/// The clock, the click target and all six marks share a 344-point optical axis.
+/// Ink, scale and motion stay in the host. A remote agent only names a preference.
 extension Summit {
-  var skyTitle: String { plan?.caption ?? scene?.motif.name ?? "太阳" }
-  var lightInk: Bool { scene?.dark == true || (scene?.analyzed == false && scene?.ridge == false) }
-  var headline: NSColor { lightInk ? color(0xfff6dc) : color(0x422432) }
+  var skyTitle: String {
+    return scene?.motif.name ?? "日落"
+  }
+  var lightInk: Bool { scene?.dark == true }
+  var headline: NSColor {
+    if let scene, !scene.ridge, let tone = scene.palette.first { return color(tone) }
+    return color(0x422432)
+  }
   func stroke(_ points: [Pt], _ tone: NSColor, _ width: CGFloat, close: Bool = false) {
     guard let p = points.first else { return }
     let path = NSBezierPath()
@@ -23,125 +28,199 @@ extension Summit {
       path.stroke()
     }
   }
-  func sparkle(_ point: Pt, _ radius: CGFloat, _ tone: NSColor) {
-    var points = [Pt]()
-    for i in 0..<8 {
-      let t = Double(i) * Double.pi / 4.0
-      let r = (i % 2 == 0 ? radius : radius * 0.24)
-      points.append(Pt(x: point.x + cos(t) * r, y: point.y + sin(t) * r * 1.32))
-    }
-    stroke(points, tone, 0, close: true)
+  private func point(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ ink: NSColor) {
+    ink.setFill()
+    NSBezierPath(ovalIn: Box(x: x - r, y: y - r, width: r * 2, height: r * 2)).fill()
   }
-  func design(_ scene: Composition, _ fraction: Double) {
-    let t = min(1.0, max(0.0, fraction))
-    let presets: [Motif: [Int]] = [
-      .kite: [0xffecae, 0xc54d2c], .moon: [0xfcf7d9, 0xafcbff],
-      .lantern: [0xffed96, 0xe34e27], .constellation: [0xffedbc, 0xc3dcff],
-      .drawing: [0xfff5cc, 0xffab6a],
-    ]
-    let palette = scene.palette.count == 2 ? scene.palette : presets[scene.motif] ?? [0xffefbb, 0xf69a68]
-    let light = color(palette[0])
-    let accent = color(palette[1])
+  private func glow(_ center: Pt, _ radius: CGFloat, _ ink: NSColor) {
+    let c = ink.usingColorSpace(.sRGB) ?? ink
+    let wash = NSGradient(
+      colors: [c, c.withAlphaComponent(c.alphaComponent * 0.30), c.withAlphaComponent(0)],
+      atLocations: [0, 0.47, 1], colorSpace: .sRGB)!
+    wash.draw(fromCenter: center, radius: 0, toCenter: center, radius: radius, options: [])
+  }
+  private func littleStar(_ p: Pt, _ r: CGFloat, _ tone: NSColor) {
+    let path = NSBezierPath()
+    path.move(to: Pt(x: p.x, y: p.y - r))
+    for (x, y, u, v) in [(1.0, 0.0, 0.0, -1.0), (0, 1, 1, 0), (-1, 0, 0, 1), (0, -1, -1, 0)] {
+      path.curve(
+        to: Pt(x: p.x + x * r * 0.78, y: p.y + y * r),
+        controlPoint1: Pt(x: p.x + u * r * 0.78 * 0.31, y: p.y + v * r * 0.31),
+        controlPoint2: Pt(x: p.x + x * r * 0.78 * 0.31, y: p.y + y * r * 0.31))
+    }
+    tone.setFill()
+    path.fill()
+  }
+  private func glint(_ phase: CGFloat, _ ink: NSColor) {
+    let gap: CGFloat = 13
+    let n: CGFloat = 55
+    for sign: CGFloat in [-1, 1] {
+      for i in 0..<32 {
+        let u = CGFloat(i) / 32.0
+        let x = sign * (gap + n * u)
+        stroke([Pt(x: x, y: 0), Pt(x: x + sign * n / 32, y: 0)], ink.withAlphaComponent(0.57 * (1 - u)), 1.15)
+      }
+    }
+    littleStar(.zero, 10.6 - 3.5 * phase, ink)
+  }
+  private func orbit(_ t: CGFloat, _ ink: NSColor) {
+    let a = NSBezierPath()
+    let r: CGFloat = 66
+    func at(_ angle: CGFloat, _ radius: CGFloat) -> Pt {
+      Pt(x: sin(angle) * radius, y: radius * (1 - cos(angle)) + 10 - radius)
+    }
+    for i in 0...80 {
+      let p = at((CGFloat(i) / 40 - 1) * 1.37, r)
+      let q = Pt(x: p.x, y: p.y + 38)
+      if i == 0 { a.move(to: q) } else { a.line(to: q) }
+    }
+    a.lineWidth = 1.15
+    ink.withAlphaComponent(0.54).setStroke()
+    a.stroke()
+    for i in -6...6 {
+      let angle = CGFloat(i) / 6 * 1.18
+      let alpha: CGFloat = i % 3 == 0 ? 0.68 : 0.36
+      let x = sin(angle) * r
+      let y = 48 - cos(angle) * r
+      let d: CGFloat = i % 3 == 0 ? 6 : 3
+      stroke(
+        [
+          Pt(x: x + sin(angle) * 5, y: y - cos(angle) * 5),
+          Pt(x: x + sin(angle) * (5 + d), y: y - cos(angle) * (5 + d)),
+        ], ink.withAlphaComponent(alpha), 1)
+    }
+    let phase = 1.26 * t
+    let x = sin(phase) * r
+    let y = 48 - cos(phase) * r
+    point(x, y, 5.5, ink)
+    stroke([Pt(x: -83, y: 35), Pt(x: 83, y: 35)], ink.withAlphaComponent(0.33), 1.0)
+    littleStar(Pt(x: 0, y: 13), 10, ink.withAlphaComponent(0.93))
+  }
+  private func ripple(_ t: CGFloat, _ ink: NSColor) {
+    let v = sin(t * .pi)
+    // A single bead approaches still water. Concentric ellipses keep a shared vanishing point.
+    let dropY = -18 + t * 32
+    point(0, dropY, max(1.5, 7 * (1 - t * 0.75)), ink)
+    for i in 0...2 {
+      let u = CGFloat(i)
+      let r = 22 + u * 22 + v * 6
+      let h = r * 0.19
+      let path = NSBezierPath(ovalIn: Box(x: -r, y: 14 - h, width: r * 2, height: h * 2))
+      path.lineWidth = 1.65 - u * 0.30
+      ink.withAlphaComponent(0.91 - u * 0.25).setStroke()
+      path.stroke()
+    }
+    for (a, b, w) in [(3.0, 14.0, 1.7), (8, 18.5, 1.2), (5, 24.0, 1.0)] {
+      stroke([Pt(x: -a, y: b), Pt(x: a, y: b)], ink.withAlphaComponent(0.84), w)
+    }
+  }
+  private func night(_ phase: CGFloat) {
+    // A slim illuminated limb with a faint, transparent earthshine. It never uses a black cut-out.
+    let r: CGFloat = 36
+    let warm = color(0xfff5da)
+    glow(.zero, 87, color(0xc8deff, 0.14))
+    point(0, 0, r, color(0xb4cded, 0.09))
+    let ctx = NSGraphicsContext.current!.cgContext
+    ctx.saveGState()
+    ctx.rotate(by: -0.52)
+    let limb = NSBezierPath()
+    for i in 0...90 {
+      let angle = CGFloat(i) / 90 * .pi
+      let x = -sin(angle) * r
+      let y = -cos(angle) * r
+      if i == 0 { limb.move(to: Pt(x: x, y: y)) } else { limb.line(to: Pt(x: x, y: y)) }
+    }
+    for i in (0...90).reversed() {
+      let angle = CGFloat(i) / 90 * .pi
+      limb.line(to: Pt(x: -sin(angle) * r * (0.40 + 0.56 * phase), y: -cos(angle) * r))
+    }
+    limb.close()
+    NSGradient(starting: warm, ending: color(0xe3edff, 0.78))!.draw(in: limb, angle: 54)
+    ctx.restoreGState()
+    littleStar(Pt(x: 27, y: -25), 5.8, warm.withAlphaComponent(0.86))
+    point(44, -11, 1.45, warm.withAlphaComponent(0.8))
+  }
+  private func constellation(_ t: CGFloat) {
+    let stars = [Pt(x: -73, y: -12), Pt(x: -40, y: 10), Pt(x: -8, y: -13), Pt(x: 27, y: 13), Pt(x: 70, y: -20)]
+    stroke(stars, color(0xd7e7ff, 0.43), 1.05)
+    for (index, p) in stars.enumerated() {
+      let focus = 1 - min(1, abs(CGFloat(index) - 4 * t))
+      let star = index % 2 == 0 ? color(0xfff2cc) : color(0xe4f4ff)
+      glow(p, 12 + 7 * focus, star.withAlphaComponent(0.20 + 0.13 * focus))
+      littleStar(p, (index % 2 == 0 ? 6 : 4) + 2 * focus, star)
+      point(p.x, p.y, 1.9, star)
+    }
+  }
+  private func daylight(_ t: CGFloat, _ scene: Composition, focus: Bool) {
     let ctx = NSGraphicsContext.current!.cgContext
     ctx.saveGState()
     defer { ctx.restoreGState() }
-    let hero = Pt(x: 172 + (demo ? sin(t * .pi) * 18 : 0), y: 222 - 42 * t)
-    ctx.translateBy(x: hero.x, y: hero.y)
-    let glow = NSGradient(colors: [
-      light.withAlphaComponent(0.60), accent.withAlphaComponent(0.2), accent.withAlphaComponent(0),
-    ])!
-    glow.draw(fromCenter: .zero, radius: 2, toCenter: .zero, radius: 128, options: [])
-    let shade = NSShadow()
-    shade.shadowColor = color(0x34203b, 0.33)
-    shade.shadowBlurRadius = 10
-    shade.shadowOffset = CGSize(width: 0, height: -2)
-    shade.set()
-    ctx.saveGState()
-    let fade = demo ? max(0.0, 1.0 - max(0.0, t - 0.66) / 0.22) : 1.0
-    ctx.setAlpha(fade)
-    let scale = 1.0 - 0.12 * t
-    ctx.scaleBy(x: scale, y: scale)
-    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-    switch scene.motif {
-    case .moon:
-      let disc = NSBezierPath(ovalIn: Box(x: -62, y: -62, width: 124, height: 124))
-      NSGradient(starting: light, ending: accent)!.draw(in: disc, angle: 75)
-      NSGraphicsContext.saveGraphicsState()
-      disc.addClip()
-      accent.withAlphaComponent(0.19).setFill()
-      for (x, y, r) in [(-30.0, -16.0, 18.0), (-11, -38, 8), (26, 28, 20), (-18, 34, 9), (34, 1, 9)] {
-        NSBezierPath(ovalIn: Box(x: x - r, y: y - r, width: 2 * r, height: 2 * r)).fill()
-      }
-      let night = Box(x: -31 - 80 * t, y: -74, width: 145, height: 148)
-      color(0x18304b, 0.64).setFill()
-      NSBezierPath(ovalIn: night).fill()
-      NSGraphicsContext.restoreGraphicsState()
-    case .lantern:
-      let shell = NSBezierPath()
-      shell.move(to: Pt(x: -27, y: 51))
-      shell.curve(to: Pt(x: -47, y: -43), controlPoint1: Pt(x: -30, y: 27), controlPoint2: Pt(x: -58, y: -7))
-      shell.curve(to: Pt(x: 47, y: -43), controlPoint1: Pt(x: -41, y: -65), controlPoint2: Pt(x: 41, y: -65))
-      shell.curve(to: Pt(x: 27, y: 51), controlPoint1: Pt(x: 58, y: -7), controlPoint2: Pt(x: 30, y: 27))
-      shell.close()
-      NSGradient(starting: accent, ending: light)!.draw(in: shell, angle: 90)
-      for sign in [-1.0, 1.0] {
-        stroke(
-          [Pt(x: sign * 26, y: -56), Pt(x: sign * 27, y: 0), Pt(x: sign * 15, y: 49)], color(0xfff4bb, 0.58),
-          1.3)
-      }
-      color(0x92371c).setFill()
-      NSBezierPath(ovalIn: Box(x: -27, y: 45, width: 54, height: 12)).fill()
-      color(0xffda74).setFill()
-      NSBezierPath(ovalIn: Box(x: -21, y: 46, width: 42, height: 8)).fill()
-      sparkle(Pt(x: 0, y: 37), 13, .white)
-    case .kite:
-      ctx.rotate(by: -0.23 + 0.12 * sin(t * 3.14))
-      let tips = [Pt(x: 0, y: -70), Pt(x: 56, y: -12), Pt(x: 0, y: 51), Pt(x: -56, y: -12)]
-      for i in 0..<4 {
-        let inks = [
-          light, accent, accent.blended(withFraction: 0.38, of: light)!,
-          light.blended(withFraction: 0.35, of: accent)!,
-        ]
-        stroke([tips[i], tips[(i + 1) % 4], Pt(x: 0, y: -12)], inks[i], 1, close: true)
-      }
-      let tail = NSBezierPath()
-      tail.move(to: Pt(x: 0, y: 50))
-      tail.curve(to: Pt(x: -64, y: 93), controlPoint1: Pt(x: -5, y: 91), controlPoint2: Pt(x: -50, y: 56))
-      tail.lineWidth = 2
-      light.setStroke()
-      tail.stroke()
-      for p in [Pt(x: -12, y: 69), Pt(x: -44, y: 76)] {
-        stroke(
-          [
-            Pt(x: p.x - 7, y: p.y - 6), Pt(x: p.x + 7, y: p.y + 6), Pt(x: p.x - 4, y: p.y + 8),
-            Pt(x: p.x + 5, y: p.y - 7),
-          ], accent, 1, close: true)
-      }
-    case .constellation, .drawing:
-      let fallback: [[[Double]]] = [
-        [[4, 43], [20, 58], [34, 46], [48, 58], [65, 51], [76, 29], [94, 17]],
-        [[34, 46], [39, 22], [52, 16], [76, 29]],
-      ]
-      for line in plan?.drawing ?? fallback {
-        let points = line.map { Pt(x: ($0[0] - 50) * 1.57, y: ($0[1] - 50) * 1.57) }
-        stroke(points, color(0x29243e, scene.dark ? 0.4 : 0.74), 5.2)
-        stroke(points, light, scene.motif == .drawing ? 2.9 : 2.1)
-        for (index, p) in points.enumerated()
-        where scene.motif == .constellation || index == 0 || index == points.count - 1 {
-          sparkle(p, CGFloat(index % 3 == 0 ? 8 : 4), index % 2 == 0 ? light : accent)
-        }
-      }
-    default: break
+    if let edge = scene.contour {
+      let clip = NSBezierPath()
+      clip.move(to: .zero)
+      for (i, y) in edge.enumerated() { clip.line(to: Pt(x: CGFloat(i) * 0.5, y: y - 0.4)) }
+      clip.line(to: Pt(x: 344, y: 0))
+      clip.close()
+      clip.addClip()
     }
-    ctx.endTransparencyLayer()
-    ctx.restoreGState()
-    if demo && t > 0.85 { return }
-    for i in 0..<13 {
-      let phase = Double(i) * 2.39996 + 0.34 * t
-      let distance = 79.0 + Double(i % 5) * 7.0
-      let p = Pt(x: cos(phase) * distance, y: sin(phase) * distance * 0.79)
-      let lit = Double(i) / 13.0 <= t
-      sparkle(p, lit ? 4.5 : 2.0, light.withAlphaComponent(lit ? 0.96 : 0.45))
+    let traced = scene.contour != nil
+    let p = Pt(x: 172, y: scene.markY + (traced ? 97 : 34) * pow(t, 1.25))
+    let r: CGFloat = traced ? 50.5 : 37 * (1 - 0.65 * t)
+    if !traced { ctx.setAlpha(1 - t * t) }
+    glow(p, 151, color(0xffba80, focus ? 0.45 : 0.42))
+    glow(p, 101, color(0xffdaa6, 0.70))
+    glow(p, r + 18, color(0xfff1bf, 0.85))
+    let disc = NSBezierPath(ovalIn: Box(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
+    let a = color(0xfffff0).blended(withFraction: 0.64 * t, of: color(0xffcf83))!
+    let b = color(0xffe6ad).blended(withFraction: 0.97 * t, of: color(0xff8056))!
+    NSGradient(starting: a, ending: b)!.draw(in: disc, angle: 90)
+  }
+
+  // Only the most difficult crops get a quiet translucent backing. Keep
+  // ordinary skies untouched. Match the aperture and ink of the same clock.
+  func clockBacking() {
+    guard scene?.needsBacking == true, !sceneVisible, !quiet else { return }
+    let letter = demo && plan?.message != nil
+    let height: CGFloat = letter ? 274 : demo || finished != nil ? 207 : scene?.quietMark == true ? 146 : 193
+    let bounds = Box(x: 12, y: 1, width: 320, height: height)
+    let path = NSBezierPath(roundedRect: bounds, xRadius: 32, yRadius: 32)
+    let start = lightInk ? color(0x17202c, 0.95) : color(0xfffcf6, 0.96)
+    let end = lightInk ? color(0x1c2230, 0.90) : color(0xeceff1, 0.91)
+    NSGradient(starting: start, ending: end)!.draw(in: path, angle: 90)
+    color(0xffffff, lightInk ? 0.16 : 0.46).setStroke()
+    path.lineWidth = 0.72
+    path.stroke()
+  }
+
+  func design(_ scene: Composition, _ fraction: Double, focus: Bool) {
+    let t = min(1.0, max(0.0, fraction))
+    let ctx = NSGraphicsContext.current!.cgContext
+    ctx.saveGState()
+    defer { ctx.restoreGState() }
+    if demo && t > 0.58 { ctx.setAlpha(max(0, 1 - (t - 0.58) * 5)) }
+    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+    defer { ctx.endTransparencyLayer() }
+    if scene.motif == .sun {
+      daylight(t, scene, focus: focus)
+      return
+    }
+    if scene.quietMark && !focus && !over && !lit { return }
+    ctx.translateBy(x: 172, y: scene.markY)
+    let ink = focus ? color(0xfff4d9) : headline
+    if focus || (scene.busy && !scene.needsBacking) {
+      let shade = NSShadow()
+      shade.shadowOffset = CGSize(width: 0, height: -1)
+      shade.shadowBlurRadius = 4
+      shade.shadowColor = (focus || lightInk ? NSColor.black : NSColor.white).withAlphaComponent(0.68)
+      shade.set()
+    }
+    if focus { ctx.scaleBy(x: 1.12, y: 1.12) }
+    switch scene.motif {
+    case .arc: orbit(t, ink)
+    case .ripple: ripple(t, ink)
+    case .moon: night(t)
+    case .constellation: constellation(t)
+    default: glint(t, ink)
     }
   }
 }

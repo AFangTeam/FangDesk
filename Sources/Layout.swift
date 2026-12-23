@@ -58,7 +58,7 @@ struct Spot: Codable, Equatable {
     return .medium
   }
   @MainActor func rectangle(_ type: Item) -> Box {
-    if type == .summit { return Box(origin: Pt(x: x, y: y), size: Ridge.target.size) }
+    if type == .summit { return Ridge.target }
     let size = family(type)
     return Box(x: x, y: y, width: size.width, height: size.height)
   }
@@ -270,7 +270,7 @@ final class Tile: NSPanel {
       let dx = point.x - root.x
       let dy = point.y - root.y
       if hypot(dx, dy) > 5 && !dragging {
-        if locked {
+        if locked || item == .summit {
           pending = nil
           return
         }

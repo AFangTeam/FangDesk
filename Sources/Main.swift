@@ -145,6 +145,7 @@ import AppKit
     var waiting = [Item]()
     var layout = [Item: Box]()
     let screens = Place.screens
+    constrainClock()
     for kind in [Item.summit] + Item.allCases.filter({ $0 != .summit }) {
       let s = spot(kind)
       let tile = tiles[kind]!
@@ -154,7 +155,7 @@ import AppKit
         continue
       }
       let box = s.rectangle(kind)
-      if screens.contains(where: { $0.contains(box) }) && Place.fits(box, fixed, 0.5) {
+      if kind == .summit || (screens.contains(where: { $0.contains(box) }) && Place.fits(box, fixed, 0.5)) {
         fixed.append(box)
         layout[kind] = box
       } else {
@@ -191,17 +192,20 @@ import AppKit
     if ready { reposition() }
   }
   func moved(_ kind: Item, _ rect: Box, _ snap: Bool) {
+    if kind == .summit {
+      applyLayout()
+      return
+    }
     let blocked = others + tiles.compactMap { (k, t) in k != kind && t.isVisible ? t.frameOnDesk : nil }
     let resizing = tiles[kind]?.frameOnDesk.size != rect.size
     let b = Place.locate(rect, resizing ? blocked + shelf : blocked, snap: saved.align && snap)
-    if plan.version == 2 && kind != .summit { prefs.set(true, forKey: "moved.\(kind.rawValue)") }
+    if plan.version == 2 { prefs.set(true, forKey: "moved.\(kind.rawValue)") }
     var s = spot(kind)
     s.x = b.minX
     s.y = b.minY
-    s.width = kind == .summit ? 344 : b.width
+    s.width = b.width
     saved.spots[kind.rawValue] = s
     tiles[kind]?.setBox(b)
-    if kind == .summit { prefs.set(true, forKey: "manualPosition") }
     if beforeReset != nil {
       beforeReset = nil
       updateMenu()
@@ -351,10 +355,7 @@ import AppKit
       if let s = saved.spots[k.rawValue], s.width == s.family(k).width, s.x.isFinite, s.y.isFinite { continue }
       saved.spots[k.rawValue] = start[k]
     }
-    if !spot(.summit).pinned && !prefs.bool(forKey: "manualPosition") {
-      saved.spots[Item.summit.rawValue]?.x = Ridge.target.minX
-      saved.spots[Item.summit.rawValue]?.y = Ridge.target.minY
-    }
+    constrainClock()
     picture.page = (0..<5).contains(saved.page) ? saved.page : 4
     picture.load(root.appendingPathComponent("Album.plist"))
     picture.changed = { [weak self] in self?.record() }

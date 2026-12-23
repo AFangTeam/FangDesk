@@ -6,13 +6,13 @@ setopt pipefail
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 readonly here=${0:A:h}
-readonly version=0.4.0
+readonly version=0.5.0
 readonly owner=AFangTeam
 readonly repository="https://github.com/$owner/FangDesk"
 readonly asset="FangDesk-$version-macOS.zip"
 readonly base="$repository/releases/download/v$version"
-readonly root="$HOME/Library/Application Support/FangDesk/Series4"
-readonly app="$HOME/Applications/FangDesk 0.4.app"
+readonly root="$HOME/Library/Application Support/FangDesk/Series5"
+readonly app="$HOME/Applications/FangDesk 0.5.app"
 fail(){ print -ru2 -- "$*";exit 1; }
 show(){ print -r -- "$*"; }
 system_check(){
@@ -22,7 +22,7 @@ system_check(){
   (( ${os%%.*} >= 14 )) || fail 'macOS 14+ required.'
   [[ $(uname -m) == arm64 || $(uname -m) == x86_64 ]] || fail 'Unsupported architecture.'
 }
-# Validate the same bounded, local photo and drawing contract as the app.
+# Validate the same bounded, local photo and motif contract as the app.
 check_look(){
   local dir="$1" f meta typ w h
   [[ -n "$dir" && -d "$dir" && ! -L "$dir" && ! -L "$dir/Theme.json" && ! -L "$dir/Backgrounds" ]] || fail 'Invalid theme directory.'
@@ -98,12 +98,19 @@ request_reload(){
 preview_look(){
   current_id
   [[ -n "$1" && ! -L "$1" ]] || fail 'Expected a style draft.'
-  local src=${1:A} base="$root/Profiles/$current" id=$(uuidgen) temp
-  check_look "$src" required
+  local src=${1:A} base="$root/Profiles/$current" id=$(uuidgen) temp pick="${2:-}"
+  [[ -z "$pick" || "$current" == "${3:-}" ]] || fail 'Active profile changed. Read status again.'
+  if [[ -n "$pick" ]];then check_look "$src" optional;else check_look "$src" required;fi
   [[ ! -L "$base/Looks" && ! -L "$base/PendingLook" && ! -d "$base/PendingLook" ]] || fail 'Invalid preview path.'
   mkdir -p "$base/Looks"
   mkdir -m 700 "$base/Looks/$id"
-  copy_look "$src" "$base/Looks/$id"
+  local dst="$base/Looks/$id" origin=""
+  copy_look "$src" "$dst"
+  if [[ -n "$pick" ]];then
+    if [[ -f "$src/Theme.json" ]];then origin="$src/Theme.json";fi
+    osascript -l JavaScript "$here/plan.js" sky-theme "$origin" "$pick" > "$dst/Theme.json" || fail 'Could not create the preview.'
+    check_look "$dst" required
+  fi
   temp=$(mktemp "$base/PendingLook.XXXXXXXX")
   show "$id" > "$temp"
   mv -f "$temp" "$base/PendingLook"
@@ -137,7 +144,7 @@ verify_app(){
   local bundle="$1"
   [[ -d "$bundle" && ! -L "$bundle" && ! -L "$bundle/Contents" && ! -L "$bundle/Contents/MacOS/FangDesk" ]] || fail 'Invalid app.'
   codesign --verify --strict "$bundle" || fail 'Signature integrity check failed.'
-  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk.series4 &&
+  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk.series5 &&
      $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$version" ]] || fail 'Unexpected app identifier or version.'
 }
 download(){
@@ -327,7 +334,8 @@ retain_goals(){
   case "$1" in
     0.2) ;;
     0.3) old="$old/Series3";;
-    *) fail 'Expected 0.2 or 0.3.';;
+    0.4) old="$old/Series4";;
+    *) fail 'Expected 0.2, 0.3 or 0.4.';;
   esac
   check_plan "$2" >/dev/null
   [[ ! -e "$draft/BasedOn" && ! -L "$draft/BasedOn" ]] || fail 'Use an independent draft.'
@@ -420,7 +428,23 @@ read_status(){
   [[ "$stamp" == <-> ]] || fail 'Invalid receipt time.'
   local age=$(($(date +%s) - stamp))
   (( age >= 0 && age <= 35 )) || fail 'Stale receipt.'
-  [[ "$(plutil -extract status raw "$record")" == ready ]] || fail 'Not ready yet. Inspect status.'
+  local state=$(plutil -extract status raw "$record")
+  [[ "$state" == ready || ("${1:-}" == sky && "$state" == preview) ]] || fail 'Not ready yet. Inspect status.'
+}
+# Use the live preview as the base. An agent changing the sky never needs to
+# read a photo, rebuild a card or overwrite an accepted revision.
+choose_sky(){
+  current_id
+  local live style base="$root/Profiles/$current" src
+  live=$(read_status sky) || fail 'A current, visible FangDesk preview or desktop is required.'
+  style=$(osascript -l JavaScript "$here/plan.js" sky-choice "$live" "$1") || fail 'Check the current skyChoices.'
+  src="$base"
+  if [[ "$style" != base ]];then
+    valid_id "$style"
+    [[ -d "$base/Looks" && ! -L "$base/Looks" ]] || fail 'Missing theme revision.'
+    src="$base/Looks/$style"
+  fi
+  preview_look "$src" "$1" "$current"
 }
 system_check
 case "${1:-}" in
@@ -443,9 +467,10 @@ case "${1:-}" in
           *) fail 'Start normally, or use here only from an already selected regular desktop.';;
         esac;;
  status) read_status;;
+ sky) [[ $# == 2 ]] || fail 'Pass auto or one name from skyChoices.';choose_sky "$2";;
  reload) request_reload;;
  style) preview_look "${2:-}";;
  export-style) export_look "${2:-}";;
  validate-style) check_look "${2:-}" required;show 'Theme OK';;
- *) fail 'summary | ask zh|en [all|folders|widgets|surprise] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT | validate DRAFT | retain-goals 0.2|0.3 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
+ *) fail 'summary | ask zh|en [all|folders|widgets|surprise] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT | validate DRAFT | retain-goals 0.2|0.3|0.4 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | sky MOTIF | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
 esac

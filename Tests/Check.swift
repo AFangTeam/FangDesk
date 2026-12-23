@@ -67,6 +67,10 @@ import WebKit
         let args = CommandLine.arguments
         guard args.count == 5 else { exit(64) }
         let dest = URL(fileURLWithPath: args[2], isDirectory: true)
+        if args[4] == "--skies" {
+          try await skyChecks(dest)
+          exit(0)
+        }
         if args[4] == "--experience" {
           try await v4Checks(dest, examples: URL(fileURLWithPath: args[3], isDirectory: true))
           exit(0)
@@ -141,6 +145,7 @@ import WebKit
         try await checkPort(dest, examples: examples)
         try await exercise(dest, examples: examples)
         try await runDesktops(dest, examples: examples)
+        try await skyChecks(dest)
         try await v4Checks(dest, examples: examples)
         try await checkSolo(dest, examples: examples)
         exit(0)

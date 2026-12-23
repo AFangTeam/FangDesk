@@ -9,6 +9,7 @@ const id = a => text(a,40) && /^[a-z][a-z0-9_-]*$/.test(a)
 const unique = a => Array.isArray(a) && new Set(a).size===a.length
 const stages = ["folders","widgets","surprise"]
 const modes = ["classic","create","gift"]
+const skyNames = ["auto","sun","moon","constellation","ripple","arc","glint"]
 const sky = ["motif","caption","message","minutes","colors","placement","drawing","action","target","rehearse"]
 const design = ["chapters","organize","folders","cards","tools","action","target","rehearse"]
 const regular = ["version","mode","wallpaper","motif","caption","message","words","minutes","colors","goals","placement","drawing"]
@@ -19,7 +20,7 @@ function inspect(plan,files) {
     check(modes.includes(plan.mode),"Choose a mode")
     check(["keep","mountain"].includes(plan.wallpaper),"Choose keep or mountain")
     check(files.length<=8 && (current || plan.mode!=="create" || files.length>0),"Missing / too many cards")
-    if("motif" in plan) check(["auto","sun","moon","lantern","kite","constellation","drawing"].includes(plan.motif),"Unknown motif")
+    if("motif" in plan) check(skyNames.concat(["lantern","kite","drawing"]).includes(plan.motif),"Unknown motif")
     if("caption" in plan) check(text(plan.caption,16),"caption must be 1–16 characters")
     if("minutes" in plan) check([5,15,25,45,60,90].includes(plan.minutes),"Unsupported duration")
     if("colors" in plan) check(Array.isArray(plan.colors) && plan.colors.length===2 &&
@@ -135,6 +136,10 @@ function compose(input,base) {
     delete plan.scope
     plan.mode=mode
     plan.version=2
+    // Read older plans without perpetuating decorative stickers or lateral clock offsets.
+    if(["lantern","kite"].includes(plan.motif)){plan.motif="auto";delete plan.caption}
+    if (Array.isArray(plan.placement)&&plan.placement.length===2&&Number.isFinite(plan.placement[0])&&
+        plan.placement[0]>=0.33&&plan.placement[0]<=0.67) plan.placement[0]=0.5
     plan.chapters=stages.filter(s=>requested.includes(s)||(base && base.chapters.includes(s)))
     if(requested.includes("folders")){
         check(["review","later"].includes(input.organize),"Choose review or later")
@@ -194,7 +199,8 @@ function inspectTheme(theme,files) {
     const allowed={hour:["2x1"],calendar:["1x1","2x1"],wishes:["1x1","2x1"],photo:["1x1","2x1","4x4"],year:["4x4"]}
     const hex=x=>typeof x==="string" && x.length===7 && /^#[a-fA-F0-9]{6}$/.test(x)
     const unit=x=>Number.isFinite(x)&&x>=0&&x<=1
-    check(keys(theme,["version","widgets"]) && theme.version===1 && keys(theme.widgets,Object.keys(allowed)),"Theme.json version 1 and native widget names required")
+    check(keys(theme,["version","widgets","motif"]) && theme.version===1 && keys(theme.widgets,Object.keys(allowed)),"Theme.json version 1 and native widget names required")
+    if("motif" in theme)check(skyNames.includes(theme.motif),"Choose a motif from skyChoices or auto")
     const used=new Set()
     for (const k of Object.keys(theme.widgets)) {
         const a=theme.widgets[k]
@@ -219,6 +225,21 @@ function inspectTheme(theme,files) {
     return "Theme OK"
 }
 function run(args) {
+    if(args[0]==="sky-choice"){
+        const live=JSON.parse(args[1]), choice=args[2]
+        check(live.elementVisible===true && live.clockCentered===true && live.onSelectedDesktop===true &&
+            ["preview","ready"].includes(live.status) && typeof live.theme==="string",
+            "Return to the selected desktop with the clock visible")
+        check(skyNames.includes(choice) && Array.isArray(live.skyChoices) &&
+            (choice==="auto" || live.skyChoices.includes(choice)),"Choose auto or one of the live skyChoices")
+        return live.theme
+    }
+    if(args[0]==="sky-theme"){
+        const look=args[1] ? read(args[1]) : {version:1,widgets:{}}
+        check(skyNames.includes(args[2]),"Unknown wallpaper mark")
+        look.motif=args[2]
+        return JSON.stringify(look)
+    }
     if(args[0]==="theme")return inspectTheme(read(args[1]),args.slice(2))
     if(args[0]==="scene"){
         let hints=[]

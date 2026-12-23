@@ -8,7 +8,7 @@ cd "${0:A:h:h}"
 mkdir -p .build
 export HOME=$(mktemp -d "$PWD/.build/flow.XXXXXXXX")
 export CFFIXED_USER_HOME="$HOME"
-base="$HOME/Library/Application Support/FangDesk/Series4"
+base="$HOME/Library/Application Support/FangDesk/Series5"
 function setup { /bin/zsh -f scripts/setup.zsh "$@" }
 function seed_profile {
   local id=$(uuidgen)
@@ -104,6 +104,33 @@ setup export-style "$exported"
 setup validate-style "$exported"
 reject setup export-style "$exported"
 pr="$base/Profiles/$cur"
+mkdir "$HOME/marks"
+for mark in auto sun moon constellation arc ripple glint lantern kite drawing fireworks;do
+  echo "{\"version\":1,\"widgets\":{},\"motif\":\"$mark\"}" > "$HOME/marks/Theme.json"
+  case "$mark" in
+    lantern|kite|drawing|fireworks) reject setup validate-style "$HOME/marks";;
+    *) setup validate-style "$HOME/marks";;
+  esac
+done
+for mark in lantern kite; do
+  sed -e "s/\"motif\":\"moon\"/\"motif\":\"$mark\",\"wallpaper\":\"keep\",\"placement\":[0.63,0.39]/" "$HOME/three.json" > "$HOME/old"
+  setup fresh "$HOME/old" "$HOME/mark-$mark"
+  (( $(plutil -extract placement.0 raw "$HOME/mark-$mark/setup.json") == 0.5 ))
+  [[ "$(plutil -extract motif raw "$HOME/mark-$mark/setup.json")" == auto ]]
+done
+live='{"theme":"base","clockCentered":true,"elementVisible":true,"onSelectedDesktop":true,"status":"preview","skyChoices":["arc","glint"]}'
+function choose_sky { /usr/bin/osascript -l JavaScript scripts/plan.js sky-choice "$1" "$2" }
+[[ $(choose_sky "$live" arc) == base && $(choose_sky "$live" auto) == base ]]
+reject choose_sky "$live" moon
+reject choose_sky "$live" lantern
+reject choose_sky "${live/true/false}" glint
+reject setup sky arc
+/usr/bin/osascript -l JavaScript scripts/plan.js sky-theme "" auto > "$HOME/marks/Theme.json"
+setup validate-style "$HOME/marks"
+/usr/bin/osascript -l JavaScript scripts/plan.js sky-theme "$new/Theme.json" glint > "$HOME/pick.json"
+[[ "$(plutil -extract widgets.hour.images.0 raw "$HOME/pick.json")" == Sea.jpg ]]
+[[ "$(plutil -extract motif raw "$HOME/pick.json")" == glint ]]
+echo 'PASS six approved marks, auto and old setup normalization'
 token=$(setup reload)
 [[ "$token" == *"$(<"$pr/ReloadCards")"* ]]
 last=$(<"$pr/ReloadCards")
@@ -152,9 +179,10 @@ for tone in auto coast sunrise night;do
   fi
 done
 echo 'PASS one choice produces an editable native palette or keeps wallpaper colors'
-for series in 0.2 0.3;do
+for series in 0.2 0.3 0.4;do
   old="${base:h}"
   if [[ $series == 0.3 ]];then old="$old/Series3";fi
+  if [[ $series == 0.4 ]];then old="$old/Series4";fi
   newid=$(uuidgen)
   mkdir -p "$old/Profiles/$newid"
   echo "$newid" > "$old/Current"
@@ -169,4 +197,4 @@ for series in 0.2 0.3;do
      "$(plutil -extract words.0 raw "$tmp/KeptGoals.json")" == 晨跑 ]]
   reject setup retain-goals "$series" "$tmp"
 done
-echo 'PASS optional older wishes carry counts, use new words and preserve both original versions'
+echo 'PASS optional older wishes carry counts, use new words and preserve all three original versions'

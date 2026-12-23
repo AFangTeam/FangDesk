@@ -4,16 +4,20 @@ import Foundation
 enum Route: String, Codable { case classic, create, gift }
 enum WallpaperChoice: String, Codable { case mountain, keep }
 enum Motif: String, Codable, CaseIterable {
-  case auto, sun, moon, kite, lantern, constellation, drawing
+  case auto, sun, moon, constellation, ripple, arc, glint
+  // Decode historical profiles so their actions and wishes survive. These objects never render.
+  case drawing, kite, lantern
+  static let publicSet: [Motif] = [.auto, .sun, .moon, .constellation, .ripple, .arc, .glint]
   var name: String {
     switch self {
-    case .auto: return "自动"
-    case .sun: return "太阳"
-    case .moon: return "月亮"
-    case .kite: return "风筝"
-    case .lantern: return "天灯"
-    case .constellation: return "星座"
-    case .drawing: return "我的图案"
+    case .auto, .kite, .lantern: return "跟随壁纸"
+    case .sun: return "落日"
+    case .moon: return "弦月"
+    case .constellation: return "疏星"
+    case .ripple: return "涟漪"
+    case .arc: return "弧光"
+    case .glint: return "微光"
+    case .drawing: return "个人线稿"
     }
   }
 }
@@ -98,7 +102,7 @@ struct DeskPlan: Codable {
 
 enum FD {
   static let home = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/FangDesk/Series4", isDirectory: true)
+    .appendingPathComponent("Library/Application Support/FangDesk/Series5", isDirectory: true)
   static var active: Profile?
   static var directory: URL { active?.folder ?? home }
   static var widgets: URL { directory.appendingPathComponent("Widgets", isDirectory: true) }
@@ -131,7 +135,7 @@ struct Profile {
   let id: String
   let folder: URL
   let plan: DeskPlan
-  var suite: String { "com.afangteam.FangDesk.series4.profile." + id }
+  var suite: String { "com.afangteam.FangDesk.series5.profile." + id }
   static func load(home: URL = FD.home) throws -> Profile {
     let profiles = home.appendingPathComponent("Profiles")
     guard FD.isFolder(home), FD.isFolder(profiles),

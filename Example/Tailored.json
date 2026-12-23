@@ -4,5 +4,5 @@
   "tools":["calendar","hour","year","photo"],
   "goals":[{"title":"读完六本书","count":0,"target":6},{"title":"周末徒步","count":0,"target":12},{"title":"记录日落","count":0,"target":24}],
   "words":["晨跑","徒步","重逢","阅读"],
-  "action":"focus","minutes":25,"motif":"lantern","rehearse":true
+  "action":"focus","minutes":25,"motif":"auto","rehearse":true
 }

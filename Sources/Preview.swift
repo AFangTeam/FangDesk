@@ -6,7 +6,7 @@ struct AppearanceState: Codable {
   var layout: Arrangement
   var flags: [String: Bool]
   var wall: WallpaperChoice
-  static let keys = ["manualPosition", "centerSky", "hideHTML"] + Item.allCases.map { "moved.\($0.rawValue)" }
+  static let keys = ["hideHTML"] + Item.allCases.map { "moved.\($0.rawValue)" }
 }
 
 @MainActor final class PreviewPanel: NSPanel {
@@ -185,6 +185,7 @@ extension Mountain {
       }
     }
     styleStatus = "preview"
+    if previous.motif != candidate.spec.motif { refreshComposition(reset: true) }
     for tile in tiles.values { tile.inside.needsDisplay = true }
     previewDesign()
     applyLayout()
@@ -223,7 +224,7 @@ extension Mountain {
       reloadCards()
     }
   }
-  func revise(_ item: Item, style: StyleSpec?, newImage: URL? = nil) {
+  func revise(_ item: Item, style: StyleSpec?, newImage: URL? = nil, motif: Motif? = nil) {
     do {
       let fm = FileManager.default
       if !Organizer.exists(lookRoot) {
@@ -236,7 +237,12 @@ extension Mountain {
       try fm.createDirectory(at: dir, withIntermediateDirectories: false)
       try fm.createDirectory(at: photos, withIntermediateDirectories: false)
       var spec = Looks.current.spec
-      spec.widgets[item.styleKey] = style
+      if item == .summit {
+        guard let motif, Motif.publicSet.contains(motif) else { return }
+        spec.motif = motif
+      } else {
+        spec.widgets[item.styleKey] = style
+      }
       if let newImage {
         _ = try Looks.readImage(newImage)
         let file = "Photo-" + id + "." + newImage.pathExtension.lowercased()

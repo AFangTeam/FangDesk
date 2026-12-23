@@ -39,6 +39,29 @@ enum Lettering {
     NSGraphicsContext.restoreGraphicsState()
   }
 
+  // A centered text box can still move its colon in a proportional face.
+  // Give each numeral its own fixed cell, with the colon on the physical axis.
+  static func timeCells(_ text: String, _ font: NSFont, tracking: CGFloat) -> [CGFloat]? {
+    let chars = Array(text)
+    guard chars.count == 5, chars[2] == ":",
+      chars.enumerated().allSatisfy({ $0.offset == 2 || $0.element.isNumber })
+    else { return nil }
+    let step = note("0", font, .black).size().width + tracking
+    let inner = (step + note(":", font, .black).size().width + tracking) / 2
+    return [-inner - step, -inner, 0, inner, inner + step]
+  }
+  @discardableResult static func clock(
+    _ text: String, at point: Pt, font: NSFont, color: NSColor, tracking: CGFloat = 0
+  ) -> Bool {
+    guard let positions = timeCells(text, font, tracking: tracking) else { return false }
+    for (letter, offset) in zip(text, positions) {
+      let run = note(String(letter), font, color)
+      let size = run.size()
+      run.draw(at: Pt(x: point.x + offset - size.width / 2, y: point.y - size.height / 2))
+    }
+    return true
+  }
+
   /// Greedy truncation leaves orphans in Chinese. Pick a balanced pair of lines,
   /// respecting composed characters, punctuation and boundaries of Latin words.
   static func fit(

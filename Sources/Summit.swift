@@ -117,7 +117,7 @@ final class Summit: NSView {
       minutes = defaults.integer(forKey: "sunDuration")
     }
     style = defaults.integer(forKey: "sunTypography")
-    quiet = defaults.bool(forKey: "quietSun")
+    quiet = false
     if let date = defaults.object(forKey: "sunUntil") as? Date, date > Date() {
       deadline = date
       remaining = date.timeIntervalSinceNow
@@ -463,19 +463,24 @@ final class Summit: NSView {
     let t = max(0, Int(ceil(seconds)))
     return String(format: "%02d:%02d", t / 60, t % 60)
   }
-  func inked(_ s: String, _ y: Double, _ font: NSFont, _ tracking: Double, _ paint: NSColor) {
+  func inked(
+    _ s: String, _ y: Double, _ font: NSFont, _ tracking: Double, _ paint: NSColor, clock: Bool = false
+  ) {
     NSGraphicsContext.saveGraphicsState()
     defer { NSGraphicsContext.restoreGraphicsState() }
-    let tint = lightInk ? headline.withAlphaComponent(paint.alphaComponent) : paint
-    let a: NSAttributedString = .init(
+    let tint = scene?.ridge == false ? headline.withAlphaComponent(paint.alphaComponent) : paint
+    let a = NSMutableAttributedString(
       string: s, attributes: [.font: font, .foregroundColor: tint, .kern: tracking])
-    if scene?.ridge == false {
+    if a.length > 0 { a.removeAttribute(.kern, range: NSRange(location: a.length - 1, length: 1)) }
+    if scene?.ridge == false && scene?.needsBacking != true {
       let shade = NSShadow()
-      shade.shadowColor = (lightInk ? NSColor.black : NSColor.white).withAlphaComponent(0.6)
-      shade.shadowBlurRadius = 6
+      shade.shadowColor = (lightInk ? NSColor.black : NSColor.white).withAlphaComponent(
+        scene?.busy == true ? 0.89 : 0.32)
+      shade.shadowBlurRadius = scene?.busy == true ? 4 : 6
       shade.shadowOffset = .zero
       shade.set()
     }
+    if clock && Lettering.clock(s, at: Pt(x: 172, y: y), font: font, color: tint, tracking: tracking) { return }
     let size = a.size()
     let scale = min(1, 315 / max(1, size.width))
     NSGraphicsContext.saveGraphicsState()
@@ -507,8 +512,8 @@ final class Summit: NSView {
   func scenery(_ fraction: Double, aligned: Bool? = nil) {
     let horizon = aligned ?? self.horizon
     let t = max(0, min(1, fraction))
-    if let scene, scene.motif != .sun {
-      design(scene, t)
+    if let scene, !scene.ridge {
+      design(scene, t, focus: aligned != nil)
       return
     }
     if demo && plan?.mode == .gift && t > 0.92 { return }
@@ -549,8 +554,7 @@ final class Summit: NSView {
     bird(94 + a, 187 + bend - a * 0.25, 0.56, -0.15, 0.65)
     bird(120 + a, 174 + bend - a * 0.26, 0.36, 0.37, 0.45)
   }
-  func clockFace() {
-    let now = Date()
+  func clockFace(at now: Date = Date()) {
     let cal = Calendar.current
     let timeLabel = String(
       format: "%02d:%02d", cal.component(.hour, from: now), cal.component(.minute, from: now))
@@ -559,19 +563,21 @@ final class Summit: NSView {
       + ["日", "一", "二", "三", "四", "五", "六"][cal.component(.weekday, from: now) - 1]
     let complete = finished != nil
     let ratio = demo ? 1 - remaining / 12 : complete ? 1 : (timing ? 1 - remaining / Double(minutes * 60) : 0)
+    clockBacking()
     scenery(ratio)
     let run = deadline != nil
     if demo || complete {
       let progress = complete ? 1 : 1 - remaining / 12
       let out = max(0, min(1, 1 - (progress - 0.05) * 3.6))
       let appear = max(0, min(1, (progress - 0.76) * 4.6))
-      let f = NSFont.systemFont(ofSize: 97, weight: .light)
+      let f = NSFont.monospacedDigitSystemFont(ofSize: 97, weight: .light)
       let heading = NSFont.systemFont(ofSize: 16, weight: .medium)
       if out > 0 && !quiet {
         let paint = headline.withAlphaComponent(0.86 * out)
         inked(date, 25 - 7 * (1 - out), heading, 2.2, paint)
         inked(
-          timeLabel, 91 - 9 * (1 - out), style == 1 ? NSFont(name: "Baskerville", size: 97) ?? f : f, -3, paint)
+          timeLabel, 91 - 9 * (1 - out), style == 1 ? NSFont(name: "Baskerville", size: 97) ?? f : f, -3, paint,
+          clock: true)
       }
       if appear > 0 {
         let paint = (lightInk ? color(0xfff5e7) : color(0x522c35)).withAlphaComponent(0.94 * appear)
@@ -599,30 +605,28 @@ final class Summit: NSView {
     }
     if timing {
       if sceneVisible { return }
-      let detail = run ? "专注中" : "已暂停"
       inked(
-        detail + "    " + time(remaining), 35, .monospacedDigitSystemFont(ofSize: 15, weight: .medium), 1.2,
-        umber)
+        time(remaining), 43, .monospacedDigitSystemFont(ofSize: 50, weight: .regular), -0.6, umber, clock: true)
       let line = focusLine ?? (run ? "专注" : "继续专注")
       let (parts, size) = Lettering.fit(
-        line, width: 302, maxSize: 30, minSize: 16, spacing: Lettering.cardSpacing, face: Lettering.intention)
+        line, width: 302, maxSize: 24, minSize: 16, spacing: Lettering.cardSpacing, face: Lettering.intention)
       for (idx, part) in parts.enumerated() {
         inked(
-          part, 91 + (Double(idx) - Double(parts.count - 1) / 2) * size * 1.2, Lettering.intention(size),
+          part, 110 + (Double(idx) - Double(parts.count - 1) / 2) * size * 1.2, Lettering.intention(size),
           size * Lettering.cardSpacing, umber)
       }
-      if over { glyph(run ? "pause.fill" : "play.fill", 172, 222, 16, sand) }
+      if over { glyph(run ? "pause.fill" : "play.fill", 172, Double(scene?.markY ?? 222), 16, headline) }
       return
     }
     if !quiet || over || lit {
       let size = 86.0
-      let base = NSFont.systemFont(ofSize: size, weight: .light)
+      let base = NSFont.monospacedDigitSystemFont(ofSize: size, weight: scene?.busy == true ? .regular : .light)
       let custom = style == 1 ? (NSFont(name: "Baskerville", size: size) ?? base) : base
-      let tone = lightInk ? headline : (style == 1 ? color(0x70382c, 0.90) : color(0x502936, 0.86))
+      let tone = scene?.ridge == false ? headline : (style == 1 ? color(0x70382c, 0.90) : color(0x502936, 0.86))
       inked(date, 26, .systemFont(ofSize: 14, weight: .medium), 1.9, tone)
-      inked(timeLabel, 87, custom, -1.8, tone)
+      inked(timeLabel, 87, custom, -1.8, tone, clock: true)
     }
-    if hasLetter {
+    if hasLetter && over {
       let f = giftRect.insetBy(dx: over ? 2 : 12, dy: over ? 5 : 6)
       fill(f, lightInk ? color(0x292436, 0.72) : color(0xfff5dc, 0.85), 13)
       if over {
@@ -635,6 +639,9 @@ final class Summit: NSView {
       let hint = !note.isEmpty ? note : lit ? "松手试读" : primaryTitle
       if !note.isEmpty || complete || timing {
         capsule(hint, 56, 165, 232, 31, 14, color(0x51293b, 0.89), white)
+      } else if let scene, !scene.ridge {
+        let y = min(310, scene.markY + (scene.motif == .sun ? 65 : 48))
+        capsule(hint, 99, y - 14, 146, 28, 13, color(0x111820, 0.72), white)
       } else {
         let h = horizon ? 235.0 : 220.0
         glyph(lit ? "text.quote" : "play.fill", 172, h - 14, 18, sand)

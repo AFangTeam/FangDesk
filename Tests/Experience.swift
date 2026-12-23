@@ -33,9 +33,16 @@ import SwiftUI
 
 @MainActor private func renderStage(_ url: URL, view: FocusView) throws {
   let frame = Box(x: 0, y: 0, width: 1470, height: 956)
-  let center = FocusView.placement(in: frame, panorama: false)
+  let old = view.sun.summit?.scene
+  defer { view.sun.summit?.scene = old }
+  guard let plan = view.sun.summit?.plan else { throw SetupIssue("Missing the live clock") }
+  let sample = SkySample(resource("album3", "jpg"), canvas: frame.size)
+  let cropped = Composition.build(size: frame.size, plan: plan, original: false, sample: sample)
+  view.sun.summit?.scene = cropped
+  let center = FocusView.placement(in: frame, panorama: false, scene: cropped)
   let words = FocusWords(frame: Box(x: 0, y: 0, width: frame.width, height: frame.height * 0.37))
   words.canvas = frame
+  words.ornament = cropped.motif != .glint
   words.task = view.words.task
   words.finale = view.words.finale
   try snapshot(url, size: frame.size) {
@@ -104,6 +111,11 @@ import SwiftUI
     #"{"version":1,"widgets":{"wishes":{"crop":[0,7]}}}"#,
     #"{"version":1,"widgets":{"clock":{"pattern":"plain"}}}"#,
     #"{"version":1,"widgets":{"calendar":{"cmd":"test"}}}"#,
+    #"{"version":1,"widgets":{},"motif":"lantern"}"#,
+    #"{"version":1,"widgets":{},"motif":"drawing"}"#,
+    #"{"version":1,"widgets":{},"motif":"kite"}"#,
+    #"{"version":1,"widgets":{},"motif":null}"#,
+    #"{"version":1,"widgets":{},"placement":[0.65,0.38]}"#,
   ]
   for (index, text) in raw.enumerated() {
     assertDesk("strict native theme contract \(index)", (try? LookSpec.parse(Data(text.utf8))) == nil)
@@ -180,9 +192,28 @@ import SwiftUI
   let accepted = try status()
   assertDesk(
     "keep preview enters active desktop", host.previewPanel == nil && accepted["status"] as? String == "ready")
-  host.centerSky()
+  let options = accepted["skyChoices"] as? [String] ?? []
+  let actual = accepted["motif"] as? String ?? ""
+  let summitFrame = host.tiles[.summit]!.frameOnDesk
   assertDesk(
-    "quick desktop centering locks",
+    "receipt exposes verified clock axis and compatible motifs",
+    accepted["clockCentered"] as? Bool == true && accepted["skyAdjusted"] as? Bool == true
+      && options.contains(actual) && options.contains("glint") && !options.contains("lantern")
+      && actual == accepted["skyRecommendation"] as? String
+      && abs((accepted["clockCenterX"] as? Double ?? -1) - (accepted["screenCenterX"] as? Double ?? 0)) <= 0.5)
+  let before = host.saved
+  host.saved.spots[Item.summit.rawValue] = Spot(x: 137, y: 30, width: 344, pinned: true)
+  host.saved.spots[Item.months.rawValue] = Spot(
+    x: summitFrame.minX, y: summitFrame.minY, width: 344, pinned: true)
+  host.applyLayout()
+  assertDesk(
+    "restored pins yield to the clock",
+    host.tiles[.summit]?.frameOnDesk == summitFrame
+      && !(host.tiles[.months]?.frameOnDesk.intersects(summitFrame) ?? true))
+  host.saved = before
+  host.moved(.summit, Box(x: 812, y: 412, width: 344, height: 344), true)
+  assertDesk(
+    "dragging cannot move the clock off axis",
     host.spot(.summit).pinned
       && abs(host.tiles[.summit]!.frameOnDesk.midX - Guides.current.screen.width / 2) < 1)
   host.summit.begin(25)
@@ -202,8 +233,8 @@ import SwiftUI
   let stage = host.focus.scene
   stage.layoutSubtreeIfNeeded()
   assertDesk(
-    "lantern independent of wallpaper offset",
-    abs(stage.sun.frame.midX - stage.bounds.midX) < 0.1 && host.summit.scene?.motif == .lantern)
+    "focus and desktop use the same approved mark and axis",
+    abs(stage.sun.frame.midX - stage.bounds.midX) < 0.1 && host.summit.scene?.motif.rawValue == actual)
   let buttons = stage.controls.arrangedSubviews.compactMap { $0 as? NSButton }
   assertDesk(
     "all focus controls reachable",
@@ -254,10 +285,10 @@ import SwiftUI
   let photos = candidate.appendingPathComponent("Backgrounds")
   try fm.createDirectory(at: photos, withIntermediateDirectories: true)
   try fm.copyItem(at: resource("album1", "jpg"), to: photos.appendingPathComponent("A.jpg"))
-  try fm.copyItem(at: resource("album2", "jpg"), to: photos.appendingPathComponent("B.jpg"))
+  try fm.copyItem(at: resource("album4", "jpg"), to: photos.appendingPathComponent("B.jpg"))
   look.widgets["hour"]?.images = ["A.jpg"]
   look.widgets["hour"]?.opacity = 0.76
-  look.widgets["photo"]?.images = ["A.jpg", "B.jpg"]
+  look.widgets["photo"]?.images = ["B.jpg", "A.jpg"]
   try JSONEncoder().encode(look).write(to: candidate.appendingPathComponent("Theme.json"))
   let initial = host.appearance
   try Data(rev.utf8).write(to: profile.folder.appendingPathComponent("PendingLook"))
@@ -280,6 +311,19 @@ import SwiftUI
   host.switchMonth(0)
   try await renderDesktop(dest.appendingPathComponent("Native-theme.jpg"), controller: host)
   let originalPanel = host.previewPanel
+  host.revise(.summit, style: nil, motif: .ripple)
+  let guarded = try status()
+  assertDesk(
+    "out of context requests fall back without moving time",
+    guarded["skyAdjusted"] as? Bool == true && guarded["motif"] as? String == actual
+      && host.tiles[.summit]?.frameOnDesk == summitFrame)
+  host.revise(.summit, style: nil, motif: .glint)
+  let mini = try status()
+  assertDesk(
+    "a compatible preference changes only the mark",
+    mini["motif"] as? String == "glint" && host.tiles[.summit]?.frameOnDesk == summitFrame
+      && host.previewPanel === originalPanel && Looks.current.spec.widgets == look.widgets
+      && host.summit.plan?.words == plan.words)
   host.revise(.months, style: StyleSpec(pattern: .ridges))
   host.tick()
   let outstanding = try host.pendingLook()
@@ -292,6 +336,7 @@ import SwiftUI
   assertDesk(
     "cancel restores layout and retains new task and wish",
     host.activeLook == "base" && host.saved.spots == initial.layout.spots
+      && host.summit.scene?.motif.rawValue == actual
       && host.wishes.goals?.goals[0].count == 1 && host.progress.years == 75
       && host.hour.active?.text == "带上相机去散步")
   let rejected = try host.pendingLook()

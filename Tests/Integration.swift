@@ -57,8 +57,11 @@ import WebKit
 
 @MainActor func exercise(_ dest: URL, examples: URL) async throws {
   let initial = NSScreen.screens.first.flatMap { NSWorkspace.shared.desktopImageURL(for: $0) }
-  let gift = try JSONDecoder().decode(
+  var gift = try JSONDecoder().decode(
     DeskPlan.self, from: Data(contentsOf: examples.appendingPathComponent("gift.json")))
+  // A legacy profile can still load and open its letter, without painting arbitrary strokes.
+  gift.motif = .drawing
+  gift.drawing = [[[5, 50], [95, 50]]]
   for mode in [Route.classic, .create, .gift] {
     for wallpaper in [WallpaperChoice.keep, .mountain] {
       var plan = mode == .gift ? gift : DeskPlan(version: 1, mode: mode, wallpaper: wallpaper)
@@ -98,7 +101,8 @@ import WebKit
       }
       if mode == .gift {
         assertDesk(
-          name + " custom artwork", scene.motif == .drawing && test.summit.plan?.message == gift.message)
+          name + " keeps letter, replaces legacy sticker",
+          scene.selectable.contains(scene.motif) && test.summit.plan?.message == gift.message && scene.adjusted)
         assertDesk(name + " words", test.wishes.goals?.words == gift.words)
       }
       let tile = test.tiles[.summit]!
@@ -189,6 +193,7 @@ import WebKit
     let image = NSImage(contentsOf: url)!
     var plan = motif == .drawing ? example : DeskPlan(version: 1, mode: .classic, wallpaper: .keep)
     plan.motif = motif
+    if motif == .drawing { plan.drawing = [[[5, 50], [95, 50]]] }
     let sample = SkySample(url, canvas: size)
     let scene = Composition.build(size: size, plan: plan, original: index == 0, sample: sample)
     sun.scene = scene
@@ -250,15 +255,17 @@ import WebKit
   assertDesk("different wallpapers trigger different motifs", seen.count >= 2)
   let noFile = Composition.build(size: size, plan: keep, original: false, sample: nil)
   assertDesk(
-    "unreadable wallpaper uses an explicit fallback", !noFile.analyzed && noFile.motif == .constellation)
+    "unreadable wallpaper uses an explicit fallback", !noFile.analyzed && noFile.motif == .glint)
   let blocked = Composition.build(
     size: size, plan: keep, original: false, sample: nil,
     obstacles: [Box(x: noFile.frame.midX - 30, y: noFile.frame.midY - 30, width: 60, height: 60)])
-  assertDesk("prefer a clear area around another widget", abs(blocked.frame.midX - noFile.frame.midX) > 200)
+  assertDesk("other widgets cannot push clock sideways", abs(blocked.frame.midX - noFile.frame.midX) < 0.001)
   var letter = example
   letter.placement = [0.57, 0.36]
   let manual = Composition.build(size: size, plan: letter, original: false, sample: nil)
-  assertDesk("personal motif survives fallback", manual.motif == .drawing && abs(manual.frame.midX - 912) < 2)
+  assertDesk(
+    "legacy profile preserves the axis",
+    manual.motif == .glint && manual.adjusted && abs(manual.frame.midX - size.width / 2) < 0.001)
   for screen in [
     CGSize(width: 1280, height: 720), CGSize(width: 1440, height: 900), CGSize(width: 1512, height: 982),
     CGSize(width: 1920, height: 1080), CGSize(width: 3440, height: 1440), CGSize(width: 1080, height: 1920),

@@ -151,7 +151,7 @@ extension Profile {
     guard let uuid = UUID(uuidString: parent), uuid.uuidString == parent.uppercased(), parent != id,
       FD.isFolder(folder.deletingLastPathComponent().appendingPathComponent(parent))
     else { throw SetupIssue("原配置不可用，新配置未接管。") }
-    let domain = "com.afangteam.FangDesk.series4.profile." + parent
+    let domain = "com.afangteam.FangDesk.series5.profile." + parent
     let keep: Set<String> = [
       "lifeBirth", "lifeYears", "lifeMode", "currentHourV9", "cueSpeed", "cueSize", "sunTypography",
       "sunDuration", "reflections",

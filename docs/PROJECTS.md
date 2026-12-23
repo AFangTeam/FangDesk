@@ -10,7 +10,7 @@ Suppose a writer has a draft tracker. A card can show â€œ3 of 8 drafts reviewedâ
 
 ## Files and checks
 
-The owner-only location is `~/Library/Application Support/FangDesk/Series4/Ports/<id>/`. Use a unique project id and a fixed action matching `^[a-z][a-z0-9_-]{0,39}$`. No symlinks. Write regular UTF-8 JSON atomically. Each file is limited to 16 KiB. Files are local IPC visible to other processes running as that user. They do not authenticate the sender. Keep sensitive or consequential actions inside the project. Never run strings from an inbox as commands.
+The owner-only location is `~/Library/Application Support/FangDesk/Series5/Ports/<id>/`. Use a unique project id and a fixed action matching `^[a-z][a-z0-9_-]{0,39}$`. No symlinks. Write regular UTF-8 JSON atomically. Each file is limited to 16 KiB. Files are local IPC visible to other processes running as that user. They do not authenticate the sender. Keep sensitive or consequential actions inside the project. Never run strings from an inbox as commands.
 
 The project prepares `state.json`, `Requests/` and `Replies/`. Timestamps are Unix seconds. Expose only the fields designed for the card.
 

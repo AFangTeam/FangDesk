@@ -1,0 +1,164 @@
+import AppKit
+
+/// All routes, including restored and hand-edited profiles, use this decision.
+/// The agent may choose the interaction independently of the visual vocabulary.
+struct Composition {
+  let frame: Box
+  let motif: Motif
+  let dark: Bool
+  let analyzed: Bool
+  let ridge: Bool
+  let palette: [Int]
+  let choices: [Motif]
+  let recommended: Motif
+  let adjusted: Bool
+  let contour: [CGFloat]?
+  let busy: Bool
+  let needsBacking: Bool
+  let markY: CGFloat
+  let quietMark: Bool
+
+  var selectable: [Motif] { choices.filter { Motif.publicSet.contains($0) } }
+
+  static func scale(_ size: CGSize) -> CGFloat {
+    let k = min(size.width / 1536, size.height / 990, 1.60)
+    // Keep the two sides equidistant even when the Dock is on one side.
+    return max(1, round(k * 172)) / 172
+  }
+
+  static func build(
+    size: CGSize, plan: DeskPlan, original: Bool, sample: SkySample?,
+    obstacles: [Box] = [], safe: Box? = nil
+  ) -> Composition {
+    let w = size.width
+    let h = size.height
+    let bounds = safe ?? Box(x: 0, y: 38, width: w, height: h - 38)
+    let wanted = plan.motif ?? .auto
+    let oldOffset = plan.placement?.first.map { abs($0 - 0.50) > 0.0001 } ?? false
+    let template = Ridge.frame(size)
+    let mountainFits =
+      original && bounds.contains(template) && template.maxY < h * 0.69 && Place.fits(template, obstacles, 0.5)
+    if mountainFits {
+      // The original mountain is calibrated to one specific ridge and sun.
+      return Composition(
+        frame: template, motif: .sun, dark: false, analyzed: false, ridge: true,
+        palette: [], choices: [.sun], recommended: .sun,
+        adjusted: oldOffset || (wanted != .auto && wanted != .sun),
+        contour: nil, busy: false, needsBacking: false, markY: 236, quietMark: false)
+    }
+    let k = scale(size)
+    let diameter = k * 344
+    let top = max(bounds.minY + 6, min(56, h * 0.064))
+    let bottom = max(top, min(bounds.maxY - diameter, h * 0.70 - diameter))
+    let x = w / 2 - diameter / 2
+    func box(_ mark: CGFloat) -> Box {
+      Box(x: x, y: min(bottom, max(top, round(mark - 222 * k))), width: diameter, height: diameter)
+    }
+    func region(_ frame: Box, _ x1: CGFloat, _ y1: CGFloat, _ width: CGFloat, _ height: CGFloat) -> Box {
+      Box(
+        x: (frame.minX + x1 * k) / w, y: (frame.minY + y1 * k) / h, width: width * k / w, height: height * k / h
+      )
+    }
+    let faces = (sample?.faces ?? []).map { $0.insetBy(dx: -0.018, dy: -0.020) }
+    // Ignore image-wide saliency boxes. They cannot distinguish the subject from the sky.
+    let subject = sample?.subject.flatMap { $0.width * $0.height < 0.29 ? $0 : nil }
+    let hints = sample?.sceneHints ?? []
+    let water = !hints.isDisjoint(with: ["waterfall", "lake", "ocean", "beach", "river"])
+    let night =
+      !hints.isDisjoint(with: ["night_sky", "stars"])
+      || (hints.contains("night") && !hints.isDisjoint(with: ["sky", "blue_sky"]))
+    let city = !hints.isDisjoint(with: ["cityscape", "skyscraper"])
+    let dramatic = !hints.isDisjoint(with: ["fire", "lava"])
+    let clearSky = !hints.isDisjoint(with: ["sky", "blue_sky", "sunset_sunrise"])
+    let hot = sample?.hasBrightSource == true
+    let candidate = sample?.skyline
+    let canTrace = !hot && !night && !dramatic && !city && !water && clearSky && hints.contains("mountain")
+    let edge = canTrace ? candidate : nil
+    let ideal = edge.map { $0.level - 14 * k } ?? h * (city ? 0.30 : water ? 0.35 : 0.362)
+    var best = CGFloat.infinity
+    var result = box(ideal)
+    // Stay on the main display's axis. Only change elevation to protect the photo.
+    let elevations: [CGFloat] = [
+      ideal, h * 0.30, h * 0.328, h * 0.355, h * 0.39, h * 0.424, h * 0.45, h * 0.47, top + 222 * k,
+    ]
+    for elevation in elevations {
+      let rect = box(elevation)
+      let title = region(rect, 33, 6, 278, 133)
+      let shape = region(rect, 112, 154, 120, 120)
+      let a = sample?.measure(title)
+      let b = sample?.measure(shape)
+      let blocked = obstacles.contains { rect.intersects($0) }
+      let face = faces.contains { $0.intersects(title) }
+      let cover = faces.contains { $0.intersects(shape) }
+      var cost = abs(rect.minY - box(ideal).minY) / h * 0.85
+      cost += CGFloat(a?.texture ?? 0) * 1.6
+      cost += CGFloat(b?.texture ?? 0) * (edge != nil ? 0.02 : 0.18)
+      if face { cost += 45 }
+      if cover { cost += 4 }
+      if blocked { cost += 16 }
+      if let subject, subject.intersects(title) { cost += 0.09 }
+      if rect.minY + 222 * k < h * 0.296 { cost += 0.04 }
+      if cost < best {
+        result = rect
+        best = cost
+      }
+    }
+    let title = region(result, 33, 6, 278, 133)
+    let shape = region(result, 114, 159, 116, 116)
+    let small = region(result, 122, 151, 100, 57)
+    let ink = sample?.measure(title)
+    let field = sample?.measure(shape)
+    let detail = sample?.measure(small)
+    let dark = (ink?.brightness ?? (original ? 0.82 : 0.23)) < 0.506
+    let busy = (ink?.texture ?? 0) > 0.088
+    // Strong detail or opposing tones across the same line can erase half the digits.
+    let needsBacking = (ink?.texture ?? 0) > 0.325
+    let protected =
+      !faces.isEmpty
+      || subject.map {
+        $0.width * $0.height < 0.21 && $0.intersects(shape)
+      } == true
+    let clean = (field?.texture ?? 1) < 0.095
+    let light = field?.brightness ?? 0.4
+    let tooBusy = (detail?.texture ?? 1) > 0.14
+    let traced = edge != nil && abs(result.minY + 222 * k - ideal) < 2 * k && !busy && !protected
+    var pool: [Motif] = [.glint]
+    if let sample, !protected && !dramatic && !needsBacking {
+      if traced {
+        pool = [.sun, .arc, .glint]
+      } else if !city && !water && night && light < 0.46 && clean && !hot {
+        pool = hints.contains("stars") ? [.constellation, .moon, .glint] : [.moon, .constellation, .glint]
+      } else if water && !tooBusy && !busy {
+        pool = [.ripple, .glint]
+      } else if !city && clearSky && !hot && clean && !busy && light > 0.54
+        && !hints.isDisjoint(with: ["blue_sky", "sunset_sunrise", "mountain"]) && (field?.texture ?? 1) < 0.045
+        && subject?.intersects(shape) != true
+      {
+        // An isolated disk is permitted only over unquestionably empty sky.
+        pool = hints.contains("sunset_sunrise") ? [.sun, .arc, .glint] : [.arc, .glint, .sun]
+      } else if !tooBusy && !busy && !hot && (detail?.texture ?? 1) < 0.075 {
+        pool = city || sample.sceneHints.isEmpty ? [.glint, .arc] : [.arc, .glint]
+      }
+    }
+    let recommended = pool[0]
+    let picked = pool.contains(wanted) ? wanted : recommended
+    let localEdge = picked == .sun && traced ? edge?.heights.map { ($0 - result.minY) / k } : nil
+    let markY: CGFloat
+    switch picked {
+    case .glint: markY = 168
+    case .arc, .ripple: markY = 195
+    default: markY = 222
+    }
+    let subtle = faces.contains { $0.intersects(small) }
+    let cool = (ink?.b ?? 0) > (ink?.r ?? 0) + 0.02
+    let palette =
+      dark
+      ? (cool ? [0xf3f5f5, 0xc5dbe5] : [0xfff8eb, 0xefd1ac])
+      : (cool ? [0x182d39, 0x365564] : [0x33282a, 0x6d4d40])
+    return Composition(
+      frame: result, motif: picked, dark: dark, analyzed: sample != nil, ridge: false,
+      palette: palette, choices: pool, recommended: recommended,
+      adjusted: oldOffset || wanted != .auto && picked != wanted, contour: localEdge,
+      busy: busy, needsBacking: needsBacking, markY: markY, quietMark: subtle)
+  }
+}

@@ -19,14 +19,17 @@ grep -Fqx "src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v$(cat VERSI
 digests=$(grep -E '^[0-9a-f]{64}  scripts/' "$guide")
 [[ "$digests" == "$(shasum -a 256 scripts/{setup.zsh,plan.js,choose.js})" ]]
 for doc in README.md README.zh-CN.md; do
-  for name in fangdesk native focus finale; do
+  for name in fangdesk native focus finale elements; do
     [[ -s "docs/$name.jpg" ]] && grep -Fq "(docs/$name.jpg)" "$doc" || exit 1
   done
+  grep -Fq "(docs/SKY.md)" "$doc"
   grep -Fq "(docs/THEMES.md)" "$doc"
   grep -Fq "<details>" "$doc"
   grep -Fq "(docs/AGENT_START.md)" "$doc"
 done
-grep -Fq 'retain-goals 0.2 draft' "$guide"
+grep -Fq 'fd sky glint' "$guide"
+grep -Fq 'clockCentered=true' "$guide"
+grep -Fq 'retain-goals 0.4 draft' "$guide"
 grep -Fq 'fd style draft' "$guide"
 grep -Fq 'workspace=single-space' "$guide"
 echo 'PASS four standalone address-free prompts and pinned helper digests'

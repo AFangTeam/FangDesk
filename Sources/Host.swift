@@ -189,28 +189,25 @@ extension Mountain {
     prefs.set(choice.rawValue, forKey: "wallpaperChoice")
     recenter()
   }
-  func centerSky() {
+  func constrainClock() {
     let frame = Ridge.target
     var s = spot(.summit)
-    s.x = Guides.current.screen.width / 2 - frame.width / 2
-    s.y = Place.clamp(s.rectangle(.summit), Guides.current.safe).minY
+    s.x = frame.minX
+    s.y = frame.minY
+    s.width = 344
     s.pinned = true
     saved.spots[Item.summit.rawValue] = s
-    prefs.set(true, forKey: "manualPosition")
-    prefs.set(true, forKey: "centerSky")
-    applyLayout()
-    record()
-    updateMenu()
+    tiles[.summit]?.locked = true
   }
   func recenter() {
-    prefs.removeObject(forKey: "centerSky")
-    prefs.removeObject(forKey: "manualPosition")
     refreshComposition(reset: true)
     updateMenu()
   }
   func refreshComposition(reset: Bool) {
     guard !ready || desktop.onTarget else { return }
-    guard let scene = desktop.refresh(plan, obstacles: others) else { return }
+    var request = plan
+    if let preferred = Looks.current.spec.motif { request.motif = preferred }
+    guard let scene = desktop.refresh(request, obstacles: others) else { return }
     Ridge.active = scene.frame
     summit.plan = plan
     summit.scene = scene
@@ -225,10 +222,7 @@ extension Mountain {
         in: .page, completionHandler: nil)
     }
     if reset, !tiles.isEmpty {
-      if !spot(.summit).pinned && !prefs.bool(forKey: "manualPosition") {
-        saved.spots[Item.summit.rawValue]?.x = scene.frame.minX
-        saved.spots[Item.summit.rawValue]?.y = scene.frame.minY
-      }
+      constrainClock()
       applyLayout()
       if let tile = tiles[.summit] { summit.syncHorizon(tile.frameOnDesk) }
       if focus.showing, let screen = tiles[.summit]?.screen { focus.scene.arrange(screen, summit) }
@@ -306,8 +300,14 @@ extension Mountain {
     let required =
       compacted.contains(.wishes) || compacted.contains(.summit)
       || (plan.action == .plan && compacted.contains(.hour))
+    let center = Guides.current.screen.width / 2
+    let clockShown = tiles[.summit]?.isVisible == true && !stopped
+    let onAxis =
+      abs(frame.midX - center) <= 0.5 && (!focus.showing || abs(focus.scene.sun.frame.midX - center) <= 0.5)
     let visual =
-      loading ? "loading" : fails > 0 || needsSpace || missingHTML || required ? "attention" : "ready"
+      loading
+      ? "loading"
+      : fails > 0 || needsSpace || missingHTML || required || (clockShown && !onAxis) ? "attention" : "ready"
     let status: String
     if stopped {
       status = "stopped"
@@ -346,10 +346,15 @@ extension Mountain {
       "mode": plan.mode.rawValue, "wallpaper": plan.wallpaper.rawValue,
       "mountainLayer": desktop.covered && !stopped,
       "analysis": scene.ridge ? "mountain" : scene.analyzed ? "local" : "fallback",
-      "motif": scene.motif.rawValue, "elementVisible": tiles[.summit]?.isVisible == true && !stopped,
+      "motif": scene.motif.rawValue, "elementVisible": clockShown,
+      "clockCenterX": clockShown ? frame.midX : -1, "screenCenterX": center,
+      "clockCentered": clockShown && onAxis,
+      "skyChoices": clockShown ? scene.selectable.map(\.rawValue) : [],
+      "skyRecommendation": clockShown ? scene.recommended.rawValue : "",
+      "skyAdjusted": clockShown && scene.adjusted,
       "anchor": [
         Int(frame.midX.rounded()),
-        Int((frame.minY + frame.height * (summit.horizon ? 236.0 : 222.0) / 344.0).rounded()),
+        Int((frame.minY + frame.height * scene.markY / 344.0).rounded()),
       ],
       "hiddenByViewer": prefs.bool(forKey: "hideHTML"),
       "visibleCards": custom.filter { $0.panel.isVisible && $0.state == .ready }.count,

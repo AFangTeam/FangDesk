@@ -6,10 +6,10 @@
 <key>CFBundleName</key><string>FangDesk</string>
 <key>CFBundleDisplayName</key><string>FangDesk</string>
 <key>CFBundleExecutable</key><string>FangDesk</string>
-<key>CFBundleIdentifier</key><string>com.afangteam.FangDesk.series4</string>
+<key>CFBundleIdentifier</key><string>com.afangteam.FangDesk.series5</string>
 <key>CFBundleIconFile</key><string>Mountain.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>4</string>
+<key>CFBundleVersion</key><string>5</string>
 <key>CFBundleShortVersionString</key><string>VERSION</string>
 <key>FDRevision</key><string>REVISION</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>

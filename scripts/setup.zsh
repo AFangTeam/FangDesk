@@ -8,7 +8,9 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 readonly here=${0:A:h}
 readonly version=0.8.0
 readonly owner=AFangTeam
-readonly repository="https://github.com/$owner/FangDesk"
+# The public project name changed. The published app, asset names and recovery paths stay stable.
+readonly project=FangDesk2027
+readonly repository="https://github.com/$owner/$project"
 readonly asset="FangDesk-$version-macOS.zip"
 readonly base="$repository/releases/download/v$version"
 readonly root="$HOME/Library/Application Support/FangDesk/Series7"
@@ -190,7 +192,7 @@ download(){
   digest=$(awk 'NR==1{print $1}' "$stage/digest")
   [[ "$digest" =~ '^[0-9a-f]{64}$' ]] || fail 'Malformed SHA-256.'
   [[ $(shasum -a 256 "$stage/$asset" | awk '{print $1}') == "$digest" ]] || fail 'SHA-256 mismatch.'
-  if fetch "https://api.github.com/repos/$owner/FangDesk/releases/tags/v$version" "$stage/release.json";then
+  if fetch "https://api.github.com/repos/$owner/$project/releases/tags/v$version" "$stage/release.json";then
     local upstream
     upstream=$(osascript -l JavaScript - "$stage/release.json" "$asset" <<'JS'
 ObjC.import("Foundation");

@@ -125,12 +125,12 @@ function run(argv) {
     const app=Application.currentApplication()
     app.includeStandardAdditions=true
     if(argv[0]==="pick"){
-        try{return app.chooseFile({withPrompt:/^en/.test(argv[1])?"Choose a wallpaper image":"选一张用在 FangDesk 的壁纸",ofType:["public.jpeg","public.png","public.heic","org.webmproject.webp"]}).toString()}
+        try{return app.chooseFile({withPrompt:/^en/.test(argv[1])?"Choose a wallpaper image":"选一张用在 FangDesk2027 的壁纸",ofType:["public.jpeg","public.png","public.heic","org.webmproject.webp"]}).toString()}
         catch(e){if(e.errorNumber===-128)return "";throw e}
     }
     function ask(title,copy,items) {
         try {
-            const answer=app.chooseFromList(items,{withTitle:"FangDesk",withPrompt:title+"\n\n"+copy,defaultItems:[items[0]],
+            const answer=app.chooseFromList(items,{withTitle:"FangDesk2027",withPrompt:title+"\n\n"+copy,defaultItems:[items[0]],
                 okButtonName:en?"Continue":"继续",cancelButtonName:en?"Cancel":"取消",
                 multipleSelectionsAllowed:false,emptySelectionAllowed:false})
             return answer?items.indexOf(answer[0]):-1

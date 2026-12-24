@@ -157,7 +157,7 @@ struct Profile {
       let id = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
       UUID(uuidString: id)?.uuidString == id.uppercased()
     else {
-      throw SetupIssue("请让你的 Agent 参考 GitHub 上 AFangTeam 的 FangDesk 配置桌面。")
+      throw SetupIssue("请让你的 Agent 参考 GitHub 上的 AFangTeam/FangDesk2027 配置桌面。")
     }
     let folder = profiles.appendingPathComponent(id)
     guard FD.isFolder(folder), FD.isFolder(folder.appendingPathComponent("Widgets")) else {

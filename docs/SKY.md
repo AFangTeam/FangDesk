@@ -1,6 +1,6 @@
 # The clock and its surroundings
 
-Follow this for every FangDesk setup that includes the clock. Start with `motif:"auto"`. The Mac samples the visible crop of a local wallpaper. It returns a small list of compatible marks. An agent can make one choice from this list without seeing the photo.
+Follow this for every FangDesk2027 setup that includes the clock. Start with `motif:"auto"`. The Mac samples the visible crop of a local wallpaper. It returns a small list of compatible marks. An agent can make one choice from this list without seeing the photo.
 
 ![Six rendered clock details, showing a sun behind a peak, crescent, ripples, arc, stars and a fine glint](elements.jpg)
 
@@ -8,7 +8,7 @@ The grid uses the app’s drawing code at 20:27. The two night skies are illustr
 
 ## Rules shared by all agents
 
-1. **One axis.** The colon belongs at half the primary display width, even with a side Dock. The host places the date, time, hover countdown and reveal. It may adjust height. A translucent backing appears on high-contrast crops where digits could disappear. Leave the upper center free of cards, artwork, duplicate clocks and captions. The time has priority over FangDesk pins and restored side cards. Existing native widgets keep their positions. If the axis is occupied try a smaller centered mark. When none fits report the conflict and leave the original visible.
+1. **One axis.** The colon belongs at half the primary display width, even with a side Dock. The host places the date, time, hover countdown and reveal. It may adjust height. A translucent backing appears on high-contrast crops where digits could disappear. Leave the upper center free of cards, artwork, duplicate clocks and captions. The time has priority over FangDesk2027 pins and restored side cards. Existing native widgets keep their positions. If the axis is occupied try a smaller centered mark. When none fits report the conflict and leave the original visible.
 2. **One mark.** Choose only from `skyChoices` in the live receipt. Start with `skyRecommendation`. Use a quieter choice when the person prefers less detail. Do not upload a screenshot, paste an illustration over the wallpaper, hard-code coordinates or recolor the clock. If there is a face or a strong light, avoid adding another focal point.
 3. **One useful click.** Choose the [action](AUTHORING.md) for the person independently of the mark. A ripple might record a swim or open tomorrow’s note. Keep the same action and four words if the mark changes. Use a side card for a custom interaction.
 4. **One composition.** Use the wallpaper’s palette or a single coordinated tone. Keep card widths balanced across the two sides, with the 3–5 Finder folders below the center. Leave a slot empty when it adds no value. Limit a card to one accent and one primary action. Leave animation to the interaction or timer.

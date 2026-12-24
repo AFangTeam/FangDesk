@@ -1,6 +1,6 @@
 # Credits and distribution
 
-FangDesk is by AFangTeam. This repository makes the source and a macOS test build available for evaluation. No separate open-source software license has been selected. Public source availability does not grant a general license to redistribute, sublicense or sell this software.
+FangDesk2027 is by AFangTeam. This repository makes the source and a macOS test build available for evaluation. No separate open-source software license has been selected. Public source availability does not grant a general license to redistribute, sublicense or sell this software.
 
 ## Photography
 
@@ -15,4 +15,4 @@ Only the mountain wallpaper ships in the app. Files named `album0.jpg` through `
 | `album3.jpg` | [Cristina Gottardi](https://unsplash.com/photos/CSpjU6hYo_0) |
 | `album4.jpg` | [Sander Weeteling](https://unsplash.com/photos/wind-turbine-emerging-from-fog-at-sunrise-iGDg_f_mlWo) |
 
-No third-party font files, private studio content, user wallpapers, agent credentials or viewer profiles are included. Apple, Mac and macOS are trademarks of Apple Inc. FangDesk is an independent project.
+No third-party font files, private studio content, user wallpapers, agent credentials or viewer profiles are included. Apple, Mac and macOS are trademarks of Apple Inc. FangDesk2027 is an independent project.

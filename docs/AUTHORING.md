@@ -1,6 +1,6 @@
 # Design for this person
 
-Use [AGENT_START.md](AGENT_START.md) for setup. Start from one friction point and one thing they wish they did more often. A ten-second action they will repeat beats a dashboard of things they already know. Reuse a FangDesk control if it does the job. Acknowledge what you remembered without printing private history. With no prior context, choose sensible neutral defaults and skip further design questions.
+Use [AGENT_START.md](AGENT_START.md) for setup. Start from one friction point and one thing they wish they did more often. A ten-second action they will repeat beats a dashboard of things they already know. Reuse a FangDesk2027 control if it does the job. Acknowledge what you remembered without printing private history. With no prior context, choose sensible neutral defaults and skip further design questions.
 
 **Spend tokens on the decision.** Which moment? What can a click change? How does the viewer know it worked? What would feel like encouragement on a difficult day? Let the host handle the layout, time, theme, storage and reveal. Reuse one template, change the interaction, then test it. A repriced or relabeled static demo does not count as a new tool.
 
@@ -14,7 +14,7 @@ Use `"organize":"review"`. For a personalized default, give `categoryNames` in t
 
 The viewer checks a single local list of whole top-level directories and loose files. Only the viewer confirms moves and a wallpaper change. Existing folders move intact, including nested content. Consider project dependencies before moving. A name conflict gets an unused label before review. The active recovery journal takes precedence over another profile’s rules. Select **整理新增文件与文件夹…** for a later batch. No background watcher moves files.
 
-FangDesk reads icon sizes and label direction, respects other windows and Finder icons, and can split a wide row in two. Do not change Finder or Space settings. Never supply `shortcut`, create a folder overlay or run a shell move.
+FangDesk2027 reads icon sizes and label direction, respects other windows and Finder icons, and can split a wide row in two. Do not change Finder or Space settings. Never supply `shortcut`, create a folder overlay or run a shell move.
 
 ### 2 · A useful click and a goal beyond work
 
@@ -28,7 +28,7 @@ Three distinct goals, titles ≤20 characters (shorter than eight reads best), i
 
 Use `fd catalog` for built-in `tools` and sizes. For goals and HTML alone choose `"tools":[],"fill":[]`. Creative widgets need at least one tool or card. Default to a single useful counterpart to the wish card, then add at most one or two if justified. Preserve negative space. The host balances left and right, keeping the center and real folders clear on the selected desktop. Use [the built-in theme interface](THEMES.md) to adapt native controls before considering new HTML. Optional `side` is `auto`, `left` or `right`. For specific positions use [layout hints](LAYOUT.md).
 
-| FangDesk key | Actual window in points | Working example |
+| FangDesk2027 key | Actual window in points | Working example |
 |---|---|---|
 | `1x1` | 164 × 164 | [Look away for 20 seconds](../Example/Rest.html) |
 | `2x1` | 344 × 164 | [One-tap reading log](../Example/Reading.html) |

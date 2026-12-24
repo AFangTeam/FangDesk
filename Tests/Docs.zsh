@@ -7,15 +7,26 @@ cd "${0:A:h:h}"
 prompts=("${(@f)$(awk '/^```text$/{getline;print}' docs/PROMPTS.zh-CN.md)}")
 [[ $#prompts == 4 ]]
 for phrase in "$prompts[@]"; do
-  [[ "$phrase" == *'GitHub 上 AFangTeam 的 FangDesk'* && "$phrase" != *"/"* && "$phrase" != *".com"* && "$phrase" != *"http"* ]]
+  [[ "$phrase" == *'GitHub 上的 AFangTeam/FangDesk2027，'* && "$phrase" != *".com"* && "$phrase" != *"http"* ]]
+  [[ "${phrase/AFangTeam\/FangDesk2027/}" != *"/"* ]]
   [[ $(grep -Fx -c -- "$phrase" README.zh-CN.md) == 1 ]]
 done
 for page in README.md README.zh-CN.md;do
   [[ $(grep -c '^```text$' "$page") == 4 ]]
-  awk '/^```text$/{getline;if($0 ~ /http|[.]com|\// || $0 !~ /AFangTeam/ || $0 !~ /FangDesk/)exit 1}' "$page"
+  awk '/^```text$/{getline;if(gsub(/AFangTeam\/FangDesk2027/,"")!=1 || $0 ~ /http|[.]com|\//)exit 1}' "$page"
 done
 guide=docs/AGENT_START.md
-grep -Fqx "src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v$(cat VERSION)" "$guide"
+[[ "$prompts[4]" == "用 GitHub 上的 AFangTeam/FangDesk2027，帮我配好阿方同款 Mac 桌面。" ]]
+grep -Fqx "> $prompts[4]" "$guide"
+grep -Eq '^src=https://raw\.githubusercontent\.com/AFangTeam/FangDesk2027/[0-9a-f]{40}$' "$guide"
+grep -Fqx 'readonly project=FangDesk2027' scripts/setup.zsh
+grep -Fqx 'readonly repository="https://github.com/$owner/$project"' scripts/setup.zsh
+grep -Fq 'https://api.github.com/repos/$owner/$project/releases/tags/' scripts/setup.zsh
+grep -Fq 'withTitle:"FangDesk2027"' scripts/choose.js
+grep -Fq 'AFangTeam/FangDesk2027' Sources/Profile.swift
+for page in README.md README.zh-CN.md AGENTS.md; do
+  grep -Fqx '# FangDesk2027' "$page"
+done
 digests=$(grep -E '^[0-9a-f]{64}  scripts/' "$guide")
 [[ "$digests" == "$(shasum -a 256 scripts/{setup.zsh,plan.js,choose.js})" ]]
 for doc in README.md README.zh-CN.md; do

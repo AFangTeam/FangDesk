@@ -47,7 +47,7 @@
 
 ## 反馈只写必要信息
 
-可在 [Issues](https://github.com/AFangTeam/FangDesk/issues) 自行反馈。不要公开壁纸、文件名、配置、个人寄语、项目数据或完整日志。
+可在 [Issues](https://github.com/AFangTeam/FangDesk2027/issues) 自行反馈。不要公开壁纸、文件名、配置、个人寄语、项目数据或完整日志。
 
 ```text
 macOS 版本，芯片，桌面缩放，显示器数量

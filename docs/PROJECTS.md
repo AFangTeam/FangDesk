@@ -1,6 +1,6 @@
 # A card for an existing local project
 
-Suppose a writer has a draft tracker. A card can show “3 of 8 drafts reviewed” and request one extra completed review. The tracker remains the source of truth. A local adapter is needed for **each** project. FangDesk does not auto-discover or control arbitrary apps.
+Suppose a writer has a draft tracker. A card can show “3 of 8 drafts reviewed” and request one extra completed review. The tracker remains the source of truth. A local adapter is needed for **each** project. FangDesk2027 does not auto-discover or control arbitrary apps.
 
 ## Agree on a narrow interface
 

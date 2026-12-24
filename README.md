@@ -1,8 +1,8 @@
-# FangDesk
+# FangDesk2027
 
-[简体中文](README.zh-CN.md) · [Cross-Mac test build](https://github.com/AFangTeam/FangDesk/releases/latest) · [中文提示词](docs/PROMPTS.zh-CN.md) · [Setup for agents](docs/AGENT_START.md)
+[简体中文](README.zh-CN.md) · [Cross-Mac test build](https://github.com/AFangTeam/FangDesk2027/releases/latest) · [中文提示词](docs/PROMPTS.zh-CN.md) · [Setup for agents](docs/AGENT_START.md)
 
-Aim for just **3–5 real Finder folders** on your Mac desktop. Keep whole projects together and give loose files a home. The folders stay searchable after you quit. FangDesk reports protected or unchecked items that remain.
+Aim for just **3–5 real Finder folders** on your Mac desktop. Keep whole projects together and give loose files a home. The folders stay searchable after you quit. FangDesk2027 reports protected or unchecked items that remain.
 
 Click the sun to focus. Drop a draft on it to rehearse. Finish a session and four words your agent picked for you appear over the mountains.
 
@@ -13,8 +13,12 @@ Click the sun to focus. Drop a draft on it to rehearse. Finish a session and fou
 Use an agent with GitHub access, local file editing and shell execution on macOS 14 or later. The prebuilt Apple silicon and Intel app needs no Computer Use, Xcode, Command Line Tools, Git, Node, Python or model key for ordinary setup. Daily use works offline after you close your agent. Most app controls are in Chinese.
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to sort my existing desktop folders and loose files into 3–5 real Finder folders with undo, keep my widgets and build my 2027 Mac desktop around my work, the photos I choose and my habits.
+Use AFangTeam/FangDesk2027 on GitHub to set up my Mac desktop like AFang’s.
 ```
+
+For a personalized setup, use this sentence instead.
+
+> Use AFangTeam/FangDesk2027 on GitHub to sort my existing desktop folders and loose files into 3–5 real Finder folders with undo, keep my widgets and build my 2027 Mac desktop around my work, the photos I choose and my habits.
 
 | Choose once | What you get | Estimated setup tokens |
 |---|---|---|
@@ -24,9 +28,11 @@ Use AFangTeam’s FangDesk on GitHub to sort my existing desktop folders and loo
 
 These are unmeasured planning estimates. Context, revisions and integrations change the cost. Daily use of the host consumes no model tokens. A connected project may have its own costs.
 
+The GitHub project is now **FangDesk2027**. The current download and menu bar still say FangDesk. Keep your existing `FangDesk 0.8.app`, settings and recovery records. No reinstall is needed for this name change.
+
 **First open.** This test build is ad hoc signed and has no Apple notarization. macOS may block it. The installer verifies the release checksum and signature integrity. Review [Apple’s guidance](https://support.apple.com/en-us/102445) and decide for yourself. Leave security protections on.
 
-**One design choice for classic.** The other two routes ask which wallpaper to use. Keep your current one, select a local picture or use AFang’s mountains. Your agent handles colors, layout and personal details. A new Mac can start with neutral defaults.
+**Asking for AFang’s setup selects the classic route and mountain wallpaper.** The other two routes ask which wallpaper to use. Keep your current one, select a local picture or use AFang’s mountains. Your agent handles colors, layout and personal details. A new Mac can start with neutral defaults.
 
 ## Same request, different desktops
 
@@ -44,20 +50,20 @@ These are app renders from fictional profiles. The photos stand in for local wor
 
 1. Start on the regular Mac desktop you use. macOS may ask for Desktop folder access and permission to automate Finder. You control those prompts.
 2. Review the local **folder or file → destination** list. Eligible items start checked, up to 2,000 per review. Folders move intact. Edit destinations, uncheck active projects or exclude folders and possible assets together. Moving changes paths and may affect iCloud sync or break project links. Only **整理并应用** applies the changes. Cancel leaves files and wallpaper alone.
-3. Check the expected leftovers before accepting. Apps, links, incomplete downloads and unavailable cloud items stay in place. A name collision gets an unused label before review. Finder controls icon size and sorting. Stacks, automatic sorting or occupied space may prevent lower-center placement. FangDesk reports this and leaves the settings alone.
-4. Your selected photo or the mountains can become the system wallpaper on this desktop’s main display after a verified local backup. If the current image cannot be backed up, FangDesk leaves it in place. Choose **Keep** for dynamic, shuffled or multi-display arrangements.
+3. Check the expected leftovers before accepting. Apps, links, incomplete downloads and unavailable cloud items stay in place. A name collision gets an unused label before review. Finder controls icon size and sorting. Stacks, automatic sorting or occupied space may prevent lower-center placement. FangDesk2027 reports this and leaves the settings alone.
+4. Your selected photo or the mountains can become the system wallpaper on this desktop’s main display after a verified local backup. If the current image cannot be backed up, FangDesk2027 leaves it in place. Choose **Keep** for dynamic, shuffled or multi-display arrangements.
 
 **Desktop photos are off by default.** Choose **预览并勾选我的作品** for a local preview of up to five images from checked files and the first level of checked folders. New photos start unchecked. Select each one you want to show and confirm with the moves. Screen recordings and screen sharing can show those pictures too. An empty album makes room for another tool.
 
-Leaving the preview closed on later runs keeps your previous choices. When reloading, FangDesk skips changed or unavailable images and reports the count in its menu. Choose **停止展示桌面作品** to stop displaying desktop picks or **添加我的照片…** to choose a different image, including one organized in a previous version.
+Leaving the preview closed on later runs keeps your previous choices. When reloading, FangDesk2027 skips changed or unavailable images and reports the count in its menu. Choose **停止展示桌面作品** to stop displaying desktop picks or **添加我的照片…** to choose a different image, including one organized in a previous version.
 
-**Quit** hides FangDesk’s own tools. The folders and system wallpaper remain. All Spaces share the same Desktop files.
+**Quit** hides FangDesk2027’s own tools. The folders and system wallpaper remain. All Spaces share the same Desktop files.
 
 **Undo** from the original desktop with the menu bar’s **还原原桌面并退出…**, or ask your agent to request restoration and confirm locally. It moves original directories back with current contents, returns unchanged loose files, attempts to restore icon positions and retires its own empty folders. Changed loose files, additions directly inside a category and both sides of any name conflict stay safe. Inspect exceptions locally. A wallpaper you chose later wins. Keep the app and its local recovery data until you finish.
 
 ### Already have Mac widgets?
 
-**Keep & blend** runs by default on the current desktop. FangDesk places its side tools around existing windows, leaves the clock centered and drops optional cards when space runs out. Geometry alone cannot identify a widget’s purpose. Describe it or explicitly allow a limited crop to avoid duplicate tools. No screenshot is required for placement.
+**Keep & blend** runs by default on the current desktop. FangDesk2027 places its side tools around existing windows, leaves the clock centered and drops optional cards when space runs out. Geometry alone cannot identify a widget’s purpose. Describe it or explicitly allow a limited crop to avoid duplicate tools. No screenshot is required for placement.
 
 ![Two numbered native placeholders next to live-style cards and a centered clock](docs/blend.jpg)
 
@@ -82,7 +88,7 @@ Each prompt works alone. Continue in the same conversation to add another chapte
 ### 1 · Organize real files
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to group my existing desktop folders and loose files into 3–5 real Finder folders based on what I do and what’s there. Center them near the bottom, let me check the moves and keep an undo record.
+Use AFangTeam/FangDesk2027 on GitHub to group my existing desktop folders and loose files into 3–5 real Finder folders based on what I do and what’s there. Center them near the bottom, let me check the moves and keep an undo record.
 ```
 
 Your agent supplies terms and rules you use. The Mac groups top-level names and types locally. For an ambiguous directory like “20261201” it can sample a few first-level file extensions without reading contents. No list of file names needs to reach a model. Use **整理新增文件与文件夹…** in the menu bar for a later batch. No background watcher moves incoming files.
@@ -90,7 +96,7 @@ Your agent supplies terms and rules you use. The Mac groups top-level names and 
 ### 2 · Put a useful action on each side
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to fit tools around my wallpaper and existing widgets. Save me a step, help me stick to a goal and show the pieces I pick where they fit.
+Use AFangTeam/FangDesk2027 on GitHub to fit tools around my wallpaper and existing widgets. Save me a step, help me stick to a goal and show the pieces I pick where they fit.
 ```
 
 ![Six built-in tools for a note, water log, habit, palette, break and event](docs/utilities.jpg)
@@ -106,7 +112,7 @@ The three Mac-style footprints are 164 × 164, 344 × 164 and 344 × 344 points.
 ### 3 · Make the wallpaper do something
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to center the clock near the top, give one detail in my wallpaper a daily action, and reveal 2027 and four words chosen for me when focus ends.
+Use AFangTeam/FangDesk2027 on GitHub to center the clock near the top, give one detail in my wallpaper a daily action, and reveal 2027 and four words chosen for me when focus ends.
 ```
 
 **The clock stays centered near the top of the main display.** Tools sit at the sides. Your agent chooses one detail that fits the wallpaper and gives it a daily use.
@@ -117,7 +123,7 @@ A sprig can check off a habit. A boat can save a note for tomorrow. Start a one-
 
 ![Clock details in order, sunset, crescent, ripples, arc, stars and glint](docs/elements.jpg)
 
-A sun can slip behind a mountain ridge. A click on [a ripple](docs/gift.jpg) can save a note for tomorrow. On a busy skyline, a single glint is enough. Try “Keep the action but make the mark quieter.” You can also right-click the clock and choose **壁纸元素** when multiple marks fit. [How FangDesk picks the options](docs/SKY.md)
+A sun can slip behind a mountain ridge. A click on [a ripple](docs/gift.jpg) can save a note for tomorrow. On a busy skyline, a single glint is enough. Try “Keep the action but make the mark quieter.” You can also right-click the clock and choose **壁纸元素** when multiple marks fit. [How FangDesk2027 picks the options](docs/SKY.md)
 
 ![Focus with a sun setting behind the peak and controls to pause, see the desktop or end the timer](docs/focus.jpg)
 

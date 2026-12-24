@@ -1,12 +1,18 @@
-# FangDesk · v0.8.0 · setup on the viewer’s Mac
+# FangDesk2027 · v0.8.0 · setup on the viewer’s Mac
 
-Use the viewer’s language. You need an agent with local execution, a GUI session on macOS 14+ and access to AFangTeam/FangDesk. Tell them this test app is ad hoc signed and lacks Apple notarization. Stop at system dialogs or failed integrity checks. No cloning, source build, administrator privileges, package manager, developer tools or model key. Never remove quarantine, change system settings directly, scan private directories or grant permissions.
+Use the viewer’s language. You need an agent with local execution, a GUI session on macOS 14+ and access to AFangTeam/FangDesk2027. Tell them this test app is ad hoc signed and lacks Apple notarization. Stop at system dialogs or failed integrity checks. No cloning, source build, administrator privileges, package manager, developer tools or model key. Never remove quarantine, change system settings directly, scan private directories or grant permissions.
+
+The project is **FangDesk2027**. The pinned helpers below download the original v0.8.0 asset `FangDesk-0.8.0-macOS.zip` from the renamed repository. Keep `~/Applications/FangDesk 0.8.app`, `~/Library/Application Support/FangDesk/Series7/` and its recovery journal in place. A repository rename needs no reinstall or migration.
 
 ## Match their one sentence
 
+> 用 GitHub 上的 AFangTeam/FangDesk2027，帮我配好阿方同款 Mac 桌面。
+
+This request already selects the complete classic setup. Use `scope:"all"`, `mode:"classic"`, `wallpaper:"mountain"`, `workspace:"merge"` and `organize:"review"`. Skip the style and wallpaper questions. Keep the local file review and macOS permissions under the viewer’s control.
+
 | Intent | Scope | Route and illustrative setup cost |
 |---|---|---|
-| 一次配好 · whole desktop | `all` | Offer all three rows below before the viewer chooses |
+| 一次配好 · whole desktop | `all` | Offer three routes only if the viewer has not chosen one |
 | 先捋顺 · 3–5 real Finder folders | `folders` | `classic` · low · ~3–8k tokens |
 | 写组件 · practical tool and a life goal | `widgets` | `create` · medium · ~5–15k+ |
 | 藏彩蛋 · everyday object and focus finale | `surprise` | `gift` · high · ~12–40k+ |
@@ -21,7 +27,7 @@ Run in one fresh shell. Keep the printed working directory private for later ste
 set -eu
 umask 077
 work=$(mktemp -d "${TMPDIR:-/tmp}/FangDeskSetup.XXXXXXXX")
-src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v0.8.0
+src=https://raw.githubusercontent.com/AFangTeam/FangDesk2027/5e02730bb179afcf334613a6f144c4336ba8ad96
 cd "$work"
 mkdir scripts
 for name in setup.zsh plan.js choose.js; do
@@ -29,9 +35,9 @@ for name in setup.zsh plan.js choose.js; do
     "$src/scripts/$name" -o "scripts/$name"
 done
 /usr/bin/shasum -a 256 -c - <<'SUMS'
-a61deff364701da3c08d427ea9c040d04bbdadd76401a470449a057d44d0d90e  scripts/setup.zsh
+8eea4ad86fbdf8b2647dbcb2ea38e578894a9c0037d85d1e2e184493993e9d46  scripts/setup.zsh
 b2095a47d442834e6b30035e3e74a4773ab5b4ad3070c536cb4fbdab761e6b8e  scripts/plan.js
-8887352b9583c0788ffb18e45b4c20de63283f2eb49224c86711714be9915de9  scripts/choose.js
+4c145519fd9e1bc1870676c9149ddbec9347a24ad234ba221d10a9183917f16d  scripts/choose.js
 SUMS
 pwd
 /bin/zsh -f scripts/setup.zsh summary
@@ -41,9 +47,9 @@ In this directory `fd` below means `/bin/zsh -f scripts/setup.zsh`. Summary omit
 
 ## Make only the choices that matter
 
-Default to `workspace:"merge"` on this regular desktop. Run `fd inspect > geometry.json` locally for visible widget rectangles, without screenshots. Use your own question UI **or** capture the output of `fd ask zh all > answers.json` (substitute `en` or one chapter as needed). Stop on cancellation or `cancelled:true`. Never ask twice. Keep earlier answers for later chapters.
+Default to `workspace:"merge"` on this regular desktop. Run `fd inspect > geometry.json` locally for visible widget rectangles, without screenshots. For an undecided viewer, use your own question UI **or** capture the output of `fd ask zh all > answers.json` (substitute `en` or one chapter as needed). Stop on cancellation or `cancelled:true`. Never ask twice. Keep earlier answers for later chapters.
 
-1. For the full setup offer **阿方同款** (`classic`, low, ~3–8k), **改造我的桌面** (`create`, medium, ~5–15k+) and **让 Agent 自由创作** (`gift`, high, ~12–40k+). Full classic applies the original mountain image, sun, prompter and card styling in one pass. Skip the wallpaper question for that option.
+1. For a full setup without a chosen route, offer **阿方同款** (`classic`, low, ~3–8k), **改造我的桌面** (`create`, medium, ~5–15k+) and **让 Agent 自由创作** (`gift`, high, ~12–40k+). Full classic applies the original mountain image, sun, prompter and card styling in one pass. Skip the wallpaper question for that option.
 2. Otherwise offer **保留当前壁纸** (`keep`), **从 Mac 选择一张图片** (`image`, opens a file picker) and **阿方同款山景** (`mountain`). Reuse a settled answer. Recommend keep for rotating or dynamic wallpapers. No more design questions.
 
 Existing widgets stay put. The app remeasures the target desktop. Where the viewer has already identified a tool, omit the duplicate with `"layout":{"omit":["calendar"]}`, for example. No screenshots by default. Read [LAYOUT.md](LAYOUT.md) for optional authorized crops, explicit reorganization or a new regular Space. Request a new Space only if the viewer asks for one. All Spaces share Desktop files.

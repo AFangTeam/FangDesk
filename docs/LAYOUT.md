@@ -20,7 +20,7 @@ The normal interview asks only about creative freedom and, if needed, wallpaper.
 
 ![Example with two numbered native widgets and a suggested move to the right](reflow.png)
 
-The system owns the wallpaper. A transparent, click-through 1-point Space marker tracks visibility. The 3–5 lower-center folders are Finder objects. FangDesk creates no folder windows. It reads Finder positions and view options to fit the group. When existing Finder icons occupy an outside edge, the card column moves inward as one unit if the central interaction still has room. Automatic sorting, Stacks or denied permissions can limit placement. Do not change those settings. The foreground focus view appears only during focus or an explicit preview. Cards belong to the selected Space. Leaving it pauses layout requests.
+The system owns the wallpaper. A transparent, click-through 1-point Space marker tracks visibility. The 3–5 lower-center folders are Finder objects. FangDesk2027 creates no folder windows. It reads Finder positions and view options to fit the group. When existing Finder icons occupy an outside edge, the card column moves inward as one unit if the central interaction still has room. Automatic sorting, Stacks or denied permissions can limit placement. Do not change those settings. The foreground focus view appears only during focus or an explicit preview. Cards belong to the selected Space. Leaving it pauses layout requests.
 
 ## Understand function with permission
 
@@ -28,7 +28,7 @@ For a visible original, explain that the agent may see names or events in its im
 
 Use the saved inspection from **before asking permission**. Tell the viewer the number and positions of visible widgets. After permission for **all those widgets** and only if the agent may process their contents, run `fd crops --approved crops geometry.json` in the private setup directory. The helper compares the primary display size, visible count, positions and a local fingerprint of the visible window IDs (`windowSet`). It rechecks the IDs before each crop. A partial intersection with another display is reserved for layout but prevents capture. If `windowSet` is absent or anything changes, stop. Never substitute a fresh file under the old permission. A window can update its contents without changing its ID. Use viewer-supplied crops whenever identity is in doubt. This writes one PNG per native window, numbered top to bottom then left to right. There is no full-screen capture fallback. If unavailable, stop capture and use supplied crops or reserved areas. Do not enable system permissions automatically. Never save crops in the project, profile, diagnostics or release. Discard only the transient copies you made after use. Retain roles and rectangles alone. For partial permission, use only a viewer-supplied crop.
 
-Match by purpose. With a working calendar, omit FangDesk's calendar. With a music widget, avoid generating a second playback control. A diary or one-hour task may complement an agenda. Only reuse what actually exists on the target Space. If a widget changes, review the semantic choices again. New geometry is automatic. Content recognition is an agent step.
+Match by purpose. With a working calendar, omit FangDesk2027's calendar. With a music widget, avoid generating a second playback control. A diary or one-hour task may complement an agenda. Only reuse what actually exists on the target Space. If a widget changes, review the semantic choices again. New geometry is automatic. Content recognition is an agent step.
 
 ## Adjust the running layout
 

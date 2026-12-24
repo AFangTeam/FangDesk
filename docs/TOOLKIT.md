@@ -17,7 +17,7 @@ Prefer this when you know someone's language but lack a detailed inventory. Add 
 }
 ```
 
-FangDesk chooses three to five groups. A folder counts as one project or collection, independent of the number of files inside. For unclear names it samples only immediate file suffixes in up to 48 directories, at most 50 directory entries each. A hint needs at least two files and a two-thirds majority of sampled suffixes. There is no recursion. The smallest related groups merge first. Give a suitable broad name when two related types will share a label.
+FangDesk2027 chooses three to five groups. A folder counts as one project or collection, independent of the number of files inside. For unclear names it samples only immediate file suffixes in up to 48 directories, at most 50 directory entries each. A hint needs at least two files and a two-thirds majority of sampled suffixes. There is no recursion. The smallest related groups merge first. Give a suitable broad name when two related types will share a label.
 
 | Roles that may share a destination | Examples |
 |---|---|

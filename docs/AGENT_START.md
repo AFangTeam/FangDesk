@@ -29,9 +29,9 @@ for name in setup.zsh plan.js choose.js; do
     "$src/scripts/$name" -o "scripts/$name"
 done
 /usr/bin/shasum -a 256 -c - <<'SUMS'
-f8d223a4d65016a53841fd3105ea288fa8a0ae26d3c1bd079f75c88f0f377b7f  scripts/setup.zsh
+0962584858dce2380dee43a95baa6c9829d21e812c4bf6818b8b2649ea421a27  scripts/setup.zsh
 b4923b284c1ccf1a037f492fb5e33cfe0f902ffeb7168ac7ce28cbb9330ed870  scripts/plan.js
-f94d1c40c73fd9fd9cd533f87cdf2cc348f8f3ad37c52619f5874f32f8d4c2d0  scripts/choose.js
+88a8fa3892fa976bb0ac093b3d5274cac259bd02ef509c3b0a25bf3867fddce5  scripts/choose.js
 SUMS
 pwd
 /bin/zsh -f scripts/setup.zsh summary
@@ -41,13 +41,13 @@ In this directory `fd` below means `/bin/zsh -f scripts/setup.zsh`. Summary omit
 
 ## Make only the choices that matter
 
-Use the viewer’s language. Run `fd inspect` for visible window geometry. This takes no screenshots. Use your own question UI **or** `fd ask zh all` (or `en` and the chapter scope). Stop on cancellation. Save the selected values in a private `answers.json`. Never ask twice.
+Use the viewer’s language. Run `fd inspect > geometry.json` and read that file locally. This takes no screenshots. If `native` is empty, recheck once after route and wallpaper selection. The built-in interview does this automatically. `nativeState=uncertain` means there may be hidden or stale windows. Never count or capture them. Use your own question UI **or** `fd ask zh all` (or `en` and the chapter scope). Stop on cancellation. Save the selected values in a private `answers.json`. Never ask twice.
 
 1. For a full setup offer **阿方同款** (`classic`, low, ~3–8k tokens), **改造我的桌面** (`create`, medium, ~5–15k+) or **让 Agent 自由创作** (`gift`, high, ~12–40k+). Full classic installs AFang’s original mountain wallpaper, sun, prompter, widget design and layout together. Existing widgets take priority in tight spaces. Skip the wallpaper question for full classic.
 2. Otherwise offer **保留当前壁纸** (`keep`), **从 Mac 选择一张图片** (`image`, opens a file picker when preparing) and **阿方同款山景** (`mountain`). Keep settled choices for later chapters.
-3. Only when native widgets are present, offer a separate `workspace` choice. **保留并融合** (`merge`, default) preserves originals and adapts FangDesk on this Space. **重新排版** (`rearrange`) shows a plan before any manual move. **全新桌面** (`new`) guides the viewer to create a new regular Space. When none are present skip the question and set `new`. If detection is unavailable, use a supplied image or viewer-defined clear areas.
+3. Only when native widgets are visible or the viewer has confirmed them, offer a separate `workspace` choice. **保留并融合** (`merge`, default) preserves originals and adapts FangDesk on this Space. **重新排版** (`rearrange`) shows a plan before any manual move. **全新桌面** (`new`) guides the viewer to create a new regular Space. When none are confirmed after the recheck, skip the question and set `new`. If detection is unavailable, use a supplied image or viewer-defined clear areas.
 
-For existing widgets read [LAYOUT.md](LAYOUT.md). Obtain explicit permission before inspecting any screenshot or capturing any native window. Prefer approved individual crops. If unavailable ask for a supplied screenshot or areas to leave clear. No screenshot is required for basic geometry. Preserve originals and skip duplicate functions, e.g. `"layout":{"omit":["calendar"]}`. Inspect the actual target Space before relying on that choice. An agent may only move system widgets after the viewer approves the plan and separately authorizes UI control. Ask separately for **each deletion**. Never automate these as part of basic installation.
+For existing widgets read [LAYOUT.md](LAYOUT.md). Obtain explicit permission before inspecting any screenshot or capturing any native window. Prefer approved individual crops matched to the viewer’s pre-consent geometry. If unavailable ask for a supplied screenshot or areas to leave clear. No screenshot is required for basic geometry. Preserve originals and skip duplicate functions, e.g. `"layout":{"omit":["calendar"]}`. Inspect the actual target Space before relying on that choice. An agent may only move system widgets after the viewer approves the plan and separately authorizes UI control. Ask separately for **each deletion**. Never automate these as part of basic installation.
 
 No more design questions. No mandatory first preview, automatic real file moves or default project access. Reuse permitted memory, never scan private data. With little context choose practical defaults and four distinct words for 2027. A minimal classic example follows.
 

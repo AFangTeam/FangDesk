@@ -28,5 +28,42 @@ function run() {
             count++
         }
     }
+    for(const en of [false,true]) {
+        for(const visible of [false,true]) {
+            let answered=0, reads=0
+            const r=interview(()=>{answered++;return 0},en,"all","",()=>{
+                if(answered!==1)throw Error("Recheck should follow route choice")
+                reads++
+                return visible
+            })
+            if(reads!==1 || answered!==(visible?2:1) || r.workspace!==(visible?"merge":"new"))
+                throw Error("Visibility change during setup")
+            count++
+        }
+        const cancelled=interview(()=>-1,en,"all","",()=>{throw Error("Rechecked after cancellation")})
+        if(cancelled!==null)throw Error("Cancellation must win")
+        count++
+    }
+    const screen={width:1920,height:1080}
+    const sample={bundle:"com.apple.notificationcenterui",layer:2,visible:true,alpha:1,number:99,
+                  bounds:{X:9,Y:71,Width:360,Height:180}}
+    const ghost=Object.assign({},sample,{visible:false,number:123})
+    const other=Object.assign({},sample,{bundle:"another.host"})
+    const uncertain=classifyGeometry([ghost,other],screen,true)
+    const empty=classifyGeometry([other,Object.assign({},ghost,{alpha:0})],screen)
+    const visible=classifyGeometry([sample,ghost,other],screen)
+    const ids=classifyGeometry([sample,ghost,other],screen,true)
+    if(uncertain.nativeState!=="uncertain" || uncertain.native.length || uncertain.other.length!==1 ||
+       empty.nativeState!=="none-detected" || visible.nativeState!=="visible" ||
+       visible.native.length!==1 || visible.native[0].length!==4 || ids.native.length!==1 ||
+       ids.native[0][4]!==99 || JSON.stringify([uncertain,visible,ids]).includes("123"))
+        throw Error("A cached or hidden window must not be counted, disclosed or captured")
+    if(checkedCropIDs(ids,visible)!=="99")throw Error("Valid sample rejected")
+    for(const changed of [empty,uncertain,{...visible,native:[]},{...visible,basis:[1440,900]},
+        {...visible,native:[[10,71,360,180]]},{...visible,native:visible.native.concat(visible.native)}]) {
+        let blocked=false
+        try{checkedCropIDs(ids,changed)}catch(e){blocked=true}
+        if(!blocked)throw Error("Capture would exceed approved bounds")
+    }
     return "PASS "+count+" bilingual route, wallpaper, native widget policy and cancellation cases"
 }

@@ -12,6 +12,8 @@ function desk { /bin/zsh -f scripts/setup.zsh "$@" }
 function refuse { if "$@" > "$HOME/negative" 2>&1;then echo "Unexpected acceptance";exit 3;fi }
 refuse desk crops
 refuse desk crops --approved "$HOME"
+refuse desk crops --approved "$HOME/unapproved"
+[[ ! -e "$HOME/unapproved" ]]
 refuse desk ask zh all bad
 for mode in classic create gift;do
   for policy in merge rearrange new;do

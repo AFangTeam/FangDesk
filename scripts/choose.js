@@ -1,41 +1,72 @@
 // A geometry probe is not consent to inspect pixels. No window titles or app lists leave this process.
-function desktopGeometry(includeIDs=false) {
-    ObjC.import("AppKit")
-    ObjC.import("CoreGraphics")
-    const screen=$.NSScreen.screens.firstObject.frame.size
-    const level=$.CGWindowLevelForKey($.kCGDesktopIconWindowLevelKey)
-    const raw=ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1,0)))
-    if(!screen.width || !screen.height || !Array.isArray(raw) || !raw.length)
-        throw Error("Geometry unavailable. Use a viewer-supplied screenshot or reserved areas.")
-    const native=[],other=[]
-    for (const w of raw) {
-        const b=w.kCGWindowBounds, layer=w.kCGWindowLayer-level
-        if (!b || !(layer>=1 && layer<=3) || w.kCGWindowAlpha<=0.01 ||
+function classifyGeometry(windows, screen, includeIDs=false) {
+    const native=[], other=[]
+    let uncertain=false
+    for(const w of windows) {
+        const b=w.bounds
+        if(!b || !(w.layer>=1 && w.layer<=3) || w.alpha<=0.01 ||
             b.Width<72 || b.Height<72 || b.Width>=screen.width*.85 || b.Height>=screen.height*.96 ||
             b.X>=screen.width || b.Y>=screen.height || b.X+b.Width<=0 || b.Y+b.Height<=0) continue
-        let id=""
-        try {id=(ObjC.unwrap($.NSRunningApplication.runningApplicationWithProcessIdentifier(w.kCGWindowOwnerPID).bundleIdentifier)||"").toLowerCase()}catch(e){}
-        if (id==="com.afangteam.fangdesk.series6") continue
+        const id=w.bundle
+        if(id==="com.afangteam.fangdesk.series6") continue
+        const apple=id==="com.apple.notificationcenterui" || id.startsWith("com.apple.widgetkit")
+        // Hidden windows can belong to a different Space or a cached preview. Never reserve or capture them.
+        if(!w.visible) { if(apple)uncertain=true; continue }
         const x=Math.max(0,b.X), y=Math.max(0,b.Y)
-        let r=[x,y,Math.min(screen.width,b.X+b.Width)-x,Math.min(screen.height,b.Y+b.Height)-y]
-        if(id==="com.apple.notificationcenterui" || id.startsWith("com.apple.widgetkit")) {
-            if(includeIDs)r.push(w.kCGWindowNumber)
+        const r=[x,y,Math.min(screen.width,b.X+b.Width)-x,Math.min(screen.height,b.Y+b.Height)-y]
+        if(apple) {
+            if(includeIDs)r.push(w.number)
             native.push(r)
         } else other.push(r)
     }
     const order=(a,b)=>a[1]-b[1]||a[0]-b[0]||a[3]-b[3]||a[2]-b[2]
-    return {basis:[screen.width,screen.height],native:native.sort(order),other:other.sort(order)}
+    return {basis:[screen.width,screen.height],native:native.sort(order),other:other.sort(order),
+        nativeState:native.length?"visible":uncertain?"uncertain":"none-detected"}
+}
+function desktopGeometry(includeIDs=false, checkHidden=false) {
+    ObjC.import("AppKit")
+    ObjC.import("CoreGraphics")
+    const screen=$.NSScreen.screens.firstObject.frame.size
+    const level=$.CGWindowLevelForKey($.kCGDesktopIconWindowLevelKey)
+    // An inspection may report uncertainty. Crop eligibility always uses only on-screen windows.
+    const hint=checkHidden && !includeIDs
+    const raw=ObjC.castRefToObject($.CGWindowListCopyWindowInfo(hint?0:1,0))
+    if(!screen.width || !screen.height || !raw || !Number(raw.count))
+        throw Error("Geometry unavailable. Use a viewer-supplied screenshot or reserved areas.")
+    const windows=[]
+    for(let i=0;i<Number(raw.count);i++){
+        const w=raw.objectAtIndex(i)
+        const value=key=>ObjC.unwrap(w.objectForKey(key))
+        const layer=value("kCGWindowLayer")-level
+        if(!(layer>=1 && layer<=3))continue
+        const visible=!hint || !!value("kCGWindowIsOnscreen")
+        const bounds=ObjC.deepUnwrap(w.objectForKey("kCGWindowBounds"))
+        const alpha=value("kCGWindowAlpha")
+        let bundle=""
+        try {
+            const app=$.NSRunningApplication.runningApplicationWithProcessIdentifier(value("kCGWindowOwnerPID"))
+            bundle=(ObjC.unwrap(app.bundleIdentifier)||"").toLowerCase()
+        }catch(e){}
+        windows.push({layer,bounds,alpha,visible,bundle,number:includeIDs?value("kCGWindowNumber"):null})
+    }
+    return classifyGeometry(windows,screen,includeIDs)
 }
 
-// The agent calls this only after specific permission to analyze the native widget crops.
-function cropIDs() {
+function checkedCropIDs(view, approved) {
+    const list=view.native
+    if(!approved || approved.nativeState!=="visible" || view.nativeState!=="visible" ||
+       !list.length || list.length>32 || list.some(b=>!(Number.isInteger(b[4])&&b[4]>0)) ||
+       JSON.stringify(approved.basis)!==JSON.stringify(view.basis) ||
+       JSON.stringify(approved.native)!==JSON.stringify(list.map(b=>b.slice(0,4))))
+        throw Error("Native widget count or bounds changed. Do not capture. Use supplied crops or reserved areas.")
+    return list.map(b=>b[4]).join(" ")
+}
+// Call only after specific permission for the visible set in the previous inspection.
+function cropIDs(snapshot) {
     ObjC.import("CoreGraphics")
     if(typeof $.CGPreflightScreenCaptureAccess!=="function")ObjC.bindFunction("CGPreflightScreenCaptureAccess",["bool",[]])
     if(!$.CGPreflightScreenCaptureAccess())throw Error("No screen access. Ask for a screenshot or free areas instead.")
-    const list=desktopGeometry(true).native
-    if(!list.length || list.length>32 || list.some(b=>!(Number.isInteger(b[4])&&b[4]>0)))
-        throw Error("No reliable native windows. Ask for a screenshot or reserved areas.")
-    return list.map(b=>b[4]).join(" ")
+    return checkedCropIDs(desktopGeometry(true),JSON.parse(snapshot))
 }
 function interview(ask,en=false,scope="all",existing="",hasNative=false,prior="") {
     const routes=en?[
@@ -60,7 +91,7 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
       ["保留当前壁纸","从 Mac 选择一张图片","采用阿方同款山景"])
     if(wall<0||wall>2)return null
     let workspace=!all && prior?prior:"new"
-    if(hasNative && (all || !prior)) {
+    if((all || !prior) && (typeof hasNative==="function"?hasNative():hasNative)) {
         const i=ask(en?"Keep your existing widgets?":"已有的原生小组件，怎么安排？",
           en?"Keep them and fill the gaps. Or see a plan and move them yourself. A new regular desktop needs Mission Control and may still show the widgets. No automatic screenshots or deletion.":
           "融合会保留原件、避开已有位置。重新排版会先展示建议，由你移动原件。全新桌面需要手动新建，可能仍显示原生组件。不会自动截图或删除。",
@@ -74,8 +105,8 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
     return result
 }
 function run(argv) {
-    if(argv[0]==="inspect")return JSON.stringify(desktopGeometry())
-    if(argv[0]==="crop-ids")return cropIDs()
+    if(argv[0]==="inspect")return JSON.stringify(desktopGeometry(false,true))
+    if(argv[0]==="crop-ids")return cropIDs(argv[1])
     const app=Application.currentApplication()
     app.includeStandardAdditions=true
     if(argv[0]==="pick"){
@@ -91,6 +122,9 @@ function run(argv) {
         } catch(e){if(e.errorNumber===-128)return -1;throw e}
     }
     const en=argv[0]==="en"
-    const present=argv[3]==="present" || (argv[3]!=="clear" && desktopGeometry().native.length>0)
+    const auto=argv[3]!=="present" && argv[3]!=="clear"
+    const sawNative=argv[3]==="present" || (auto && desktopGeometry().native.length>0)
+    // During a desktop transition the first sample may be empty. Recheck just before the policy choice.
+    const present=()=>sawNative || (auto && desktopGeometry().native.length>0)
     return JSON.stringify(interview(ask,en,argv[1]||"all",argv[2]||"",present,argv[4]||"")||{cancelled:true})
 }

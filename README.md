@@ -36,7 +36,7 @@ This separate choice appears only when native widgets are detected.
 | **Rearrange** | See a numbered proposal first. Move originals yourself or explicitly authorize an agent to use Computer Use. Each deletion needs a separate confirmation. |
 | **New desktop** | Press Control–Up, click + on the main screen, enter the new [ordinary Space](https://support.apple.com/guide/mac-help/mh14112/mac) and click 在此桌面打开. Native widgets may appear there too, so the host measures again. |
 
-If no native widgets are detected, setup skips this question and guides you to a new regular desktop. Visible window geometry is a heuristic. You may provide a redacted screenshot or describe areas to leave clear. Geometry alone cannot identify a widget’s purpose.
+If none are visible, setup checks once more after the design choices. If still undetected, it skips this question and guides you to a new regular desktop. Off-screen records are never used for capture or placement. Visible window geometry is a heuristic. You may provide a redacted screenshot or describe areas to leave clear. Geometry alone cannot identify a widget’s purpose.
 
 ![Suggested rearrangement for two example native widgets](docs/reflow.png)
 

@@ -485,13 +485,15 @@ choose_sky(){
 }
 widget_crops(){
   [[ "$1" == --approved && -n "$2" && ! -e "$2" && ! -L "$2" ]] || fail 'Specific viewer permission and a new private local directory required.'
-  local ids now n=0 w
-  ids=$(osascript -l JavaScript "$here/choose.js" crop-ids) || fail 'No capture. Request supplied crops or protected areas instead.'
+  [[ -n "$3" && -f "$3" && ! -L "$3" && -s "$3" && $(stat -f %z "$3") -le 65536 ]] || fail 'Supply the relevant pre-consent inspection file.'
+  local ids now n=0 w snapshot
+  snapshot=$(<"$3")
+  ids=$(osascript -l JavaScript "$here/choose.js" crop-ids "$snapshot") || fail 'No capture. Request supplied crops or protected areas instead.'
   [[ -n "$ids" ]] || fail 'No windows.'
   mkdir -m 700 "$2"
   for w in ${=ids}; do
     [[ "$w" == <-> && "$w" -gt 0 ]] || fail 'Unexpected window.'
-    now=$(osascript -l JavaScript "$here/choose.js" crop-ids)
+    now=$(osascript -l JavaScript "$here/choose.js" crop-ids "$snapshot")
     [[ "$now" == "$ids" ]] || fail 'Native windows changed. Do not use the crops.'
     ((++n))
     /usr/sbin/screencapture -xo -l "$w" "$2/$n.png" || fail 'No capture. Request a screenshot or reserved space.'
@@ -517,7 +519,7 @@ case "${1:-}" in
  summary) summary;;
  ask) interview "${2:-zh}" "${3:-all}" "${4:-auto}";;
  inspect) osascript -l JavaScript "$here/choose.js" inspect;;
- crops) widget_crops "${2:-}" "${3:-}";;
+ crops) widget_crops "${2:-}" "${3:-}" "${4:-}";;
  layout) layout_request "${2:-}";;
  scene) [[ "$#" == 2 && "$2" == --landscape-only ]] || fail 'Ask before sharing landscape words with the agent.'
         osascript -l JavaScript "$here/plan.js" scene 2>/dev/null || show '{"landscape":[]}';;
@@ -541,5 +543,5 @@ case "${1:-}" in
  style) preview_look "${2:-}";;
  export-style) export_look "${2:-}";;
  validate-style) check_look "${2:-}" required;show 'Theme OK';;
- *) fail 'summary | inspect | ask zh|en [all|folders|widgets|surprise] [auto|present|clear] | crops --approved NEW_DIR | layout [FILE|reset|undo] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT [IMAGE] | validate DRAFT | retain-goals 0.2|0.3|0.4|0.5 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | sky MOTIF | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
+ *) fail 'summary | inspect | ask zh|en [all|folders|widgets|surprise] [auto|present|clear] | crops --approved NEW_DIR INSPECTION_JSON | layout [FILE|reset|undo] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT [IMAGE] | validate DRAFT | retain-goals 0.2|0.3|0.4|0.5 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | sky MOTIF | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
 esac

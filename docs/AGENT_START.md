@@ -52,7 +52,7 @@ Run in one fresh shell. Keep the printed working directory private for later ste
 set -eu
 umask 077
 work=$(mktemp -d "${TMPDIR:-/tmp}/FangDeskSetup.XXXXXXXX")
-src=https://raw.githubusercontent.com/AFangTeam/FangDesk2027/v0.9.0
+src=https://raw.githubusercontent.com/AFangTeam/FangDesk2027/884d2b64ef6e4a25fa9221585940f10a44b17abf
 cd "$work"
 mkdir scripts
 for name in setup.zsh plan.js choose.js; do

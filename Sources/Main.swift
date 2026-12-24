@@ -495,7 +495,13 @@ import AppKit
       months.now = Date()
       months.needsDisplay = true
     }
-    if desktop.onTarget && !applyingDesktop && NSEvent.pressedMouseButtons == 0 {
+    #if FD_TEST
+      // Fixture geometry must not depend on someone pressing a physical mouse during the suite.
+      let idle = true
+    #else
+      let idle = NSEvent.pressedMouseButtons == 0
+    #endif
+    if desktop.onTarget && !applyingDesktop && idle {
       if elapsed % 15 == 0 { refreshFinderFramesIfNeeded() }
       for t in tiles.values where t.activePointer { t.cancelDrag() }
       if elapsed % 5 == 0, let t = tiles[.summit], t.isVisible { summit.syncHorizon(t.frameOnDesk) }

@@ -53,6 +53,22 @@ struct Guides {
     return []
   }
 
+  /// Keep a row of existing Finder items at the outside edge. Move the *whole* card column
+  /// together, and only if there is still room between that column and the central interaction.
+  func clearingEdgeIcons(_ icons: [Box], centerWidth: CGFloat) -> Guides {
+    guard !icons.isEmpty else { return self }
+    let mid = screen.width / 2
+    let gap = max(148, centerWidth / 2 + 26)
+    let upper = min(safe.maxY, top + 530)
+    let live = icons.filter { $0.minY < upper && $0.maxY > top && safe.intersects($0) }
+    let west = live.filter { $0.minX < safe.minX + 185 && $0.maxX <= safe.minX + 268 }
+    let east = live.filter { $0.maxX > safe.maxX - 185 && $0.minX >= safe.maxX - 268 }
+    var a = safe.minX, b = safe.maxX
+    if let x = west.map(\.maxX).max(), x + 16 + 344 <= mid - gap { a = ceil(x + 5) }
+    if let x = east.map(\.minX).min(), x - 16 - 344 >= mid + gap { b = floor(x - 5) }
+    return Guides(screen: screen, safe: Box(x: a, y: safe.minY, width: b - a, height: safe.height))
+  }
+
   /// Top-left hints are snapped to a rail. The clock, native windows and Finder icons always win.
   func rail(
     _ size: CGSize, side: CardSide = .auto, occupied: [Box], folders: [Box]? = nil,
@@ -62,7 +78,9 @@ struct Guides {
     var best: Box?
     var price = CGFloat.infinity
     let protected = occupied + (folders ?? shelf)
-    let live = occupied.filter { $0.maxX <= left + 380 || $0.minX >= right - 36 }
+    let live = occupied.filter {
+      ($0.maxX <= left + 380 || $0.minX >= right - 36) && ($0.width >= 164 || $0.height >= 164)
+    }
     for edge in [CardSide.left, .right] {
       let west = edge == .left
       let origin = west ? left : min(right, safe.maxX - size.width - 5)

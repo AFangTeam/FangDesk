@@ -4,7 +4,9 @@ extension Mountain {
   /// Reserve the fixed visual axis and all live obstacles first. Hints never authorize overlap.
   func applyRails() {
     guard !ready || desktop.onTarget else { return }
-    let guide = Guides.current
+    let original = Guides.current
+    let guide = original.clearingEdgeIcons(desktop.finder.other,
+      centerWidth: plan.showSky ? Ridge.target.width : 0)
     compacted.removeAll()
     capacityIssues = 0
     omittedHTML.removeAll()
@@ -20,7 +22,7 @@ extension Mountain {
       if tile.frameOnDesk != frame || !tile.isVisible { tile.setBox(frame) }
       if !tile.isVisible { tile.orderFrontRegardless() }
     }
-    if !spot(.summit).hidden && guide.safe.contains(Ridge.target) && Place.fits(Ridge.target, occupied, 4) {
+    if !spot(.summit).hidden && original.safe.contains(Ridge.target) && Place.fits(Ridge.target, occupied, 4) {
       place(.summit, at: Ridge.target)
     } else {
       tiles[.summit]?.orderOut(nil)
@@ -40,19 +42,21 @@ extension Mountain {
         done.insert(item)
       } else if s.pinned || (hint(item.styleKey) == nil && prefs.bool(forKey: "moved.\(item.rawValue)")) {
         let frame = s.rectangle(item)
-        if guide.safe.contains(frame), Place.fits(frame, occupied, 7.8),
+        if original.safe.contains(frame), Place.fits(frame, occupied, 7.8),
           frame.maxX <= guide.left + 345 || frame.minX >= guide.right - 1
         {
           place(item, at: frame)
         }
       }
     }
-    let template = plan.toolsToShow.count == 4 && custom.isEmpty && hidden.isEmpty && others.isEmpty
+    let template = plan.toolsToShow.count == 4 && custom.isEmpty && hidden.isEmpty
+      && others == desktop.finder.other
     func dock(_ item: Item) {
       if done.contains(item) { return }
       done.insert(item)
       let size = spot(item).rectangle(item).size
-      let nominal = (start[item] ?? spot(item)).rectangle(item).origin
+      var nominal = (start[item] ?? spot(item)).rectangle(item).origin
+      if template { nominal.x = item == .progress || item == .picture ? guide.right : guide.left }
       let b = Box(origin: nominal, size: size)
       let wanted = hint(item.styleKey)
       let side = Looks.current.spec.widgets[item.styleKey]?.side ?? .auto

@@ -132,6 +132,22 @@ import AppKit
     if wall == .mountain {
       try await renderDesktop(
         dest.appendingPathComponent("Blend.jpg"), controller: host, showReservations: true)
+      if width >= 1440, height >= 900 {
+        let metric = FinderMetrics(icon: 112)
+        let right = (0..<6).map { metric.box(Pt(x: width - 74, y: 99 + CGFloat($0) * 152)) }
+        // A whole column of unselected files or existing folders must leave room for our right rail.
+        host.adoptFinder(FinderFrames(other: right, measured: true, metrics: metric))
+        let mixed = host.panelFrames
+        let east = mixed.values.filter { $0.minX > width / 2 + 160 }
+        assertDesk("retained right icon column preserves both rails", east.count >= 2
+          && east.allSatisfy { $0.maxX <= width - 138 } && mixed["wishes"] != nil
+          && mixed["sky"] != nil && host.layoutClashes == 0 && host.desktop.finder.other == right)
+        let left = right.map { Box(x: 18, y: $0.minY, width: $0.width, height: $0.height) }
+        let rails = g.clearingEdgeIcons(left + right, centerWidth: 344)
+        assertDesk("symmetric edge columns preserve a central lane", rails.left >= 138
+          && rails.right + 344 <= width - 138 && rails.right - (rails.left + 344) >= 344)
+        host.adoptFinder(FinderFrames())
+      }
     }
     let request = profile.folder.appendingPathComponent("LayoutRequest.json")
     func patch(_ raw: [String: Any]) throws {

@@ -20,7 +20,7 @@ The normal interview asks only about creative freedom and, if needed, wallpaper.
 
 ![Example with two numbered native widgets and a suggested move to the right](reflow.png)
 
-The system owns the wallpaper. A transparent, click-through 1-point Space marker tracks visibility. The four lower-center folders are Finder objects. FangDesk creates no folder windows. It reads Finder positions and view options to fit the group. Automatic sorting, Stacks or denied permissions can limit placement. Do not change those settings. The foreground focus view appears only during focus or an explicit preview. Cards belong to the selected Space. Leaving it pauses layout requests.
+The system owns the wallpaper. A transparent, click-through 1-point Space marker tracks visibility. The four lower-center folders are Finder objects. FangDesk creates no folder windows. It reads Finder positions and view options to fit the group. When existing Finder icons occupy an outside edge, the card column moves inward as one unit if the central interaction still has room. Automatic sorting, Stacks or denied permissions can limit placement. Do not change those settings. The foreground focus view appears only during focus or an explicit preview. Cards belong to the selected Space. Leaving it pauses layout requests.
 
 ## Understand function with permission
 

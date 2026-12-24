@@ -50,6 +50,9 @@ import WebKit
       }
       ctx.restoreGState()
     }
+    if let field = controller.summit.scene?.field, controller.skyLayer.frame != nil {
+      paintArtwork(controller.summit, field)
+    }
     for (slot, img) in html {
       ctx.saveGState()
       NSBezierPath(roundedRect: slot, xRadius: 22, yRadius: 22).addClip()

@@ -100,8 +100,8 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
     if(!all && existing && !walls.includes(existing))throw Error("Unknown saved wallpaper")
     if(!all && prior && !["new","merge","rearrange"].includes(prior))throw Error("Unknown saved desktop policy")
     const wall=all&&mode===0?2:existing&&!all?walls.indexOf(existing):ask(en?"Which wallpaper?":"你想用哪张壁纸？",
-      en?"Color, layout and the centered interaction follow this choice. A new picture changes the system wallpaper after review.":
-      "配色和中央互动会跟着画面走。选择新图后，会在确认时更换系统壁纸。",
+      en?"Keep the clock centered. Let a detail of the picture become a shortcut. A new image changes the system wallpaper after review.":
+      "时间居中，互动藏进风景里。选新图会在你确认后更换系统壁纸。",
       en?["Keep my current wallpaper","Choose an image on my Mac","Use AFang's mountains"]:
       ["保留当前壁纸","从 Mac 选择一张图片","采用阿方同款山景"])
     if(wall<0||wall>2)return null
@@ -119,8 +119,8 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
     if(all||scope==="folders")result.organize="review"
     // The stand-alone surprise chapter also uses gift. Only the full third choice hands off creative direction.
     if(all && mode===2)result.agentBrief=en?
-        "Use what you know about me to make widgets that genuinely help me and might surprise or move me. FangDesk2027 is just a reference. Choose what to build and how. Use only permitted context. Never invent memories or expose private details.":
-        "从你对我的了解和我们之间的记忆出发，自由做出真正能帮到我、让我惊喜甚至感动的小组件。FangDesk2027 只供参考，做什么、怎么做都交给你。只用我允许使用的信息，不编造回忆，不展示隐私。"
+        "Use what you know about me to make widgets that genuinely help me and might surprise or move me. FangDesk2027 is just a reference. Choose what to build and how. On a whole desktop, consider making one detail of the wallpaper respond to a tap. Design your own shape if it fits. Use only permitted context. Never invent memories or expose private details.":
+        "从你对我的了解和我们之间的记忆出发，自由做出真正能帮到我、让我惊喜甚至感动的小组件。FangDesk2027 只供参考，做什么、怎么做都交给你。设计整套桌面时，也可以顺着壁纸画一个只属于我的形状，点一下就做一件有用的事。只用我允许使用的信息，不编造回忆，不展示隐私。"
     return result
 }
 function run(argv) {

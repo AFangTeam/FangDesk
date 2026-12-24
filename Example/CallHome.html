@@ -122,14 +122,10 @@ button[aria-pressed=true] svg { transform:rotate(180deg) }
     </button>
   </footer>
 </main>
+<script type="application/json" id="settings">{"minutes":20,"cities":[{"name":"伦敦","zone":"Europe/London","start":690,"end":840},{"name":"上海","zone":"Asia/Shanghai","start":1110,"end":1290}]}</script>
 <script>
-// Fictional routines, same each day. All times are local to the named city.
-// Changing the two windows or zones never requires sharing a real calendar.
-const minutes = 20;
-const cities = [
-  {name:"伦敦", zone:"Europe/London", start:11*60+30, end:14*60},
-  {name:"上海", zone:"Asia/Shanghai", start:18*60+30, end:21*60+30}
-];
+// Fictional local routines. Minutes since midnight, per city.
+const {minutes,cities}=JSON.parse(document.getElementById("settings").textContent);
 const minute = 60000;
 const clocks = cities.map(city => new Intl.DateTimeFormat("en-GB", {
   timeZone:city.zone, hourCycle:"h23", year:"numeric", month:"2-digit",

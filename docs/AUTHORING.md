@@ -1,6 +1,6 @@
 # Authoring for the prebuilt app
 
-For an open-ended request, start with [creative freedom](FREE.md). This page describes the optional v0.8 app interface. Choose the parts you need. A personal widget can also run independently.
+For an open-ended request, start with [creative freedom](FREE.md). This page describes the optional v0.9 app interface. Choose the parts you need. A personal widget can also run independently.
 
 For a single card on a clean profile, see [CallHome.json](../Example/CallHome.json) and [CallHome.html](../Example/CallHome.html). With the [verified helpers](AGENT_START.md) and those two example files in your working directory, try the following local dry run. It installs nothing.
 
@@ -25,6 +25,8 @@ The viewer checks a single local list of whole top-level directories and loose f
 FangDesk2027 reads icon sizes and label direction, respects other windows and Finder icons, and can split a wide row in two. Do not change Finder or Space settings. Never supply `shortcut`, create a folder overlay or run a shell move.
 
 ### 2 · Widgets with or without the annual card
+
+A [template card](CARDS.md) needs only a name, local data and optional side. The helper supplies the HTML, filename and size. For original HTML, give `file` and `size` as below and add the file in `Widgets/`. You may mix the two forms.
 
 ```json
 {"scope":"widgets","mode":"create","wallpaper":"keep",
@@ -75,4 +77,4 @@ Keep existing goals. When starting here use three goals from permitted context o
 
 For `card`, use `window.addEventListener('fangdeskactivate', e => { e.preventDefault(); toggleBreak() })`. It cannot authorize a project action. Use `rehearse:true` for people who actually rehearse text. Even when the primary click does something else, the menu can start a focus session. Use `fd reload` after revising an installed HTML file in place with approval. Match the requested ID to `cardReload` in `fd status` and check the visible count and failures after loading. A new card needs a prepared profile.
 
-Follow the [shared composition rules](SKY.md). Leave the clock centered and use `"motif":"auto"`. Select a different mark only from the local `skyChoices`. For a viewer who swims, `ripple` can count a swim. For someone who journals the same ripple could open a note. Preserve the behavior when the wallpaper changes. No second clock, coordinates, sticker, drawing, caption or bright clock palette. [Example](../Example/Surprise.json)
+Keep the clock centered. Start with `"motif":"auto"` or draw a [custom shape](SKY.md) using `skyLines` in the initial answers. For a later switch, pick a live `skyChoices` item. Retain the action when the wallpaper changes. Artwork belongs directly on a compatible area of the picture. Avoid absolute coordinates, second clocks and stickers. [Example](../Example/Surprise.json)

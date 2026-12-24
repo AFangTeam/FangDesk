@@ -6,6 +6,10 @@
 
 You decide what to make, how many widgets, what they look like and how they work. You can borrow code or just the idea. No specific technology, size, layout, year or ending is required. Keep the scope they asked for. A widget on its own leaves their other widgets, wallpaper and files alone. For a whole desktop, honor their wallpaper choice and keep file sorting reviewable and reversible.
 
+## A gesture instead of another rectangle
+
+When making a whole desktop, look for something that could naturally happen in the picture. Could an envelope open when a paper plane lands? Would tapping a flock of birds reveal what remains to pack? Draw the shape from scratch if that is the more personal choice. [A plane and a letter](../Example/PaperPlane.json), [four short card recipes](CARDS.md) and [the wallpaper renderer](SKY.md) are optional examples. Preserve a little quiet space. A single thoughtful action can be enough.
+
 ## Borrow only what helps
 
 - **An idea.** A fictional Londoner keeps missing calls home. [CallHome.html](../Example/CallHome.html) finds a time when two routines overlap. Open it locally, choose **找个时间打回家** or **看看明天**, then **回到现在**. The two time zones and example hours are in `cities`. There is no network, calendar or phone access. This example is never installed by default. Your idea may have nothing to do with time, calls or family.

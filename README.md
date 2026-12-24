@@ -32,11 +32,19 @@ Use an agent with GitHub access, local file editing and shell execution on macOS
 
 These are unmeasured planning estimates. Context, revisions and integrations change the cost. Daily use of the host consumes no model tokens. A connected project may have its own costs.
 
-The GitHub project is now **FangDesk2027**. The current download and menu bar still say FangDesk. Keep your existing `FangDesk 0.8.app`, settings and recovery records. No reinstall is needed for this name change.
+The current app is **FangDesk 0.9**. It uses your existing 0.7 or 0.8 recovery journal. Keep older profiles in place and quit any older instance before starting 0.9.
 
 **First open.** This test build is ad hoc signed and has no Apple notarization. macOS may block it. The installer verifies the release checksum and signature integrity. Review [Apple’s guidance](https://support.apple.com/en-us/102445) and decide for yourself. Leave security protections on.
 
 **Asking for AFang’s setup selects the classic route and mountain wallpaper.** The other two routes ask which wallpaper to use. Keep your current one, select a local picture or use AFang’s mountains. Your agent handles the design. It uses only memories you permit or the current request if you have no shared history. FangDesk does not read your chats.
+
+## Let the wallpaper do some of the work
+
+Keep your clock in the center. Let a detail in the picture respond to a tap. The app can tuck an aurora behind a ridge, scatter fireflies among trees, send birds past a treetop or light up reflections below the shore.
+
+![Four photographic wallpaper tests with the clock and interactive artwork placed independently](docs/immersive.jpg)
+
+The same app chose all four compositions from [public sample photos](NOTICE.md). The colors and positions follow the local crop. A busy scene may keep only a glint. Personal wallpapers stay on the Mac. [See the 18 options and design a shape](docs/SKY.md).
 
 ## What could your agent make?
 
@@ -51,6 +59,20 @@ Your agent could find 20 minutes when your lunch break overlaps with your family
 <p><img src="docs/call-home.png" width="312" alt="London at 16:12 and Shanghai just after midnight"> <img src="docs/call-home-next.png" width="312" alt="A call suggested during a London lunch break and Shanghai evening"></p>
 
 This fictional example runs in a browser from [one HTML file](Example/CallHome.html). It uses example routines, never reads a calendar or places a call, and stays out of default installs. Your agent can [borrow code](docs/FREE.md), change the interaction or build independently.
+
+### A little paper plane, a letter for later
+
+Imagine a photographer who always watches the sunset through a lens. Their agent draws a paper plane over the hills. Tap it and a letter opens on the right. “Next time, keep a few minutes for yourself. You don’t have to film them for anyone.”
+
+![One paper plane wired to a personal letter, with four illustrative Finder folders](docs/paper-plane.jpg)
+
+<p><img src="docs/postcard.png" width="287" alt="Letter before a tap"> <img src="docs/postcard-open.png" width="287" alt="The private note after opening"></p>
+
+Prefer something practical? A tap on the wallpaper can show the next train you could catch or highlight what you still need to pack.
+
+<p><img src="docs/next-train.png" width="344" alt="Leave by 17:30 for a 17:48 train in a fictional timetable"> <img src="docs/pack.png" width="344" alt="A packing list that resets each day"></p>
+
+With [a few lines of data](docs/CARDS.md), your agent can adapt all four HTML cards in the same setup. The train needs a known timetable. The note uses ordinary text stored locally. Your agent can also build something completely different. [Try the paper plane input](Example/PaperPlane.json).
 
 ## Same request, different desktops
 
@@ -139,9 +161,9 @@ Use AFangTeam/FangDesk2027 on GitHub to center the clock near the top, give one 
 
 A sprig can check off a habit. A boat can save a note for tomorrow. Start a one-minute break with birds in open sky or a ringed planet at night. A busy scene gets a quieter mark.
 
-![Clock details in order, sunset, crescent, ripples, arc, stars and glint](docs/elements.jpg)
+![Clock details in order, sunset, crescent, mist rainbow, arc, stars and glint](docs/elements.jpg)
 
-A sun can slip behind a mountain ridge. A click on [a ripple](docs/gift.jpg) can save a note for tomorrow. On a busy skyline, a single glint is enough. Try “Keep the action but make the mark quieter.” You can also right-click the clock and choose **壁纸元素** when multiple marks fit. [How FangDesk2027 picks the options](docs/SKY.md)
+A sun can slip behind a mountain ridge. A click on [a rainbow in the spray](docs/gift.jpg) can save a note for tomorrow. On a busy skyline, a single glint is enough. Try “Keep the action but make the mark quieter.” You can also right-click the clock and choose **壁纸元素** when multiple marks fit. [How FangDesk2027 picks the options](docs/SKY.md)
 
 ![Focus with a sun setting behind the peak and controls to pause, see the desktop or end the timer](docs/focus.jpg)
 
@@ -153,7 +175,7 @@ Let the timer reach zero. **2027 and four personal words appear directly** for a
 
 ## Upgrading and testing
 
-Quit the older app first. Version 0.8 reuses the local 0.7 categories and recovery record. The next review can collect folders left behind by 0.7. To change those categories, finish recovery first. Continue organizing and restoring with 0.8 after upgrading. With your permission your agent can carry over wishes and counts from versions 0.2 through 0.6. Your original setup stays available. [Try another Mac or recover a setup](docs/TESTING.md).
+Quit the older app first. Version 0.9 reuses local categories and recovery records from 0.7 and 0.8. The next review can collect folders left behind by 0.7. To change those categories, finish recovery first. Continue organizing and restoring with 0.9 after upgrading. With your permission your agent can carry over wishes and counts from versions 0.2 through 0.6. Your original setup stays available. [Try another Mac or recover a setup](docs/TESTING.md).
 
 Gallery images use sample inputs and illustrate Finder icon sizes and labels. The two night skies in the six-detail grid are illustrated test images evaluated by the same local selector. The other four use repository test photos. The four extra scenes use illustrated test inputs. Screen size, scene recognition and typefaces affect the result. AFang’s private workbench, live studio and 3D desk are excluded.
 

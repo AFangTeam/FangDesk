@@ -1,4 +1,4 @@
-# FangDesk2027 · v0.8.0 · setup on the viewer’s Mac
+# FangDesk2027 · v0.9.0 · setup on the viewer’s Mac
 
 ## Choose by intent
 
@@ -42,7 +42,7 @@ Each chapter adds only its scope. `folders` uses `classic` for 3–5 real Finder
 
 Use a local agent with file and command access in a macOS 14+ GUI session. The app works offline without model tokens. It needs no Xcode, clone, package manager or administrator access. Tell the viewer it is ad hoc signed and lacks Apple notarization. Stop at system dialogs or failed integrity checks. Never remove quarantine, change system settings directly, scan private directories or grant permissions.
 
-The helpers download the original v0.8.0 asset `FangDesk-0.8.0-macOS.zip`. Keep `~/Applications/FangDesk 0.8.app`, `~/Library/Application Support/FangDesk/Series7/` and its recovery journal in place. A repository rename needs no reinstall or migration.
+The helpers download `FangDesk-0.9.0-macOS.zip` for v0.9.0. Optional preset cards are also fetched by name and checked against their pinned digests. The app is `~/Applications/FangDesk 0.9.app`. Keep the existing `~/Library/Application Support/FangDesk/Series7/` directory and its recovery journal.
 
 ## Fetch only the helpers
 
@@ -52,7 +52,7 @@ Run in one fresh shell. Keep the printed working directory private for later ste
 set -eu
 umask 077
 work=$(mktemp -d "${TMPDIR:-/tmp}/FangDeskSetup.XXXXXXXX")
-src=https://raw.githubusercontent.com/AFangTeam/FangDesk2027/59609f43803504622772cf853351ca450fd74a6b
+src=https://raw.githubusercontent.com/AFangTeam/FangDesk2027/v0.9.0
 cd "$work"
 mkdir scripts
 for name in setup.zsh plan.js choose.js; do
@@ -60,9 +60,9 @@ for name in setup.zsh plan.js choose.js; do
     "$src/scripts/$name" -o "scripts/$name"
 done
 /usr/bin/shasum -a 256 -c - <<'SUMS'
-66f8d94514a254f26dc2e80b3cf4e5e53d651d280e8bce8d5f216bd27e3988d2  scripts/setup.zsh
-3d377b0d4f753f8724bebf6cb31636455bd598c066e544c1d0d7f075d10f7709  scripts/plan.js
-3c1b7f91bc4bfb163b4faaacf321e99011c7031dd5bced0067fd251da7c0d015  scripts/choose.js
+7a2a72066d7e14810b302d33fec4ab89f99b26c58538171f153913a9b9f65dba  scripts/setup.zsh
+8bd207b222b12dbf614364cae95fe5d0b4075d4384e6a2f94e36082a45ff7789  scripts/plan.js
+886c62c70f73deb795e716c83f139c14c238fa123c20b2379aecc9347d92a70b  scripts/choose.js
 SUMS
 pwd
 /bin/zsh -f scripts/setup.zsh summary
@@ -89,12 +89,14 @@ Tell the viewer in advance that the app will show real moves and any wallpaper c
 - For `all` and `folders` use `organize:"review"`. Aim for **only 3–5 real directories**, centered toward the bottom. Use this person’s words. Leave out `folders` for the host to choose the count and merge related types locally. Supply `categoryNames` for likely roles based on permitted context. If a workflow is already clear, give [3–5 explicit categories](TOOLKIT.md) instead, with matching groups, keywords or extensions. No `shortcut`. Existing recovery records keep their physical categories until restored.
 - For `widgets` or `all`, choose relevant built-ins (`tools`), custom `cards` or both. `fill` is a ranked optional list for free space. Include `photo` in either list to try the viewer’s own work. Omit duplicates via `layout.omit`. Never put example photos in the installed profile. The host skips empty albums. Use `fill:[]` if the viewer wants open space. [Tools and examples](TOOLKIT.md)
 - In create mode adapt existing tools to the wallpaper and routine with [theme defaults](THEMES.md). You can add [local HTML tools](AUTHORING.md) or connect a [local project](PROJECTS.md) with permission. For an isolated personal widget see the [card-only plan](../Example/CallHome.json). Aim for balanced occupied rails including existing widgets. Leave space for the picture.
-- If you use the app’s [clock chapter](SKY.md), use `motif:"auto"`, one useful action and one time display on the main axis. The host chooses a compatible mark. Set three realistic goals at zero and four words of 1–4 characters from permitted context. No memory means neutral starters and no fabricated history. Customize from there. No second clock, drawings, stickers or captions.
+- For the [clock chapter](SKY.md), keep one centered time display. Let the app place the interaction **in the picture**. Start with `motif:"auto"` and one useful action. If a personal detail would work better, draw your own `skyLines` with `motif:"ink"` or `"trace"`. Avoid a rectangular card or a second clock around it. The host places the artwork independently where the picture allows. Classic keeps the calibrated sun. Use three realistic goals at zero and four different words of 1–4 characters from permitted context. With limited history use neutral starters.
+- For a quick personalized result, use [card templates](CARDS.md) directly in `cards`. Pick one only if it fits. For example, `{"template":"Letter","data":{"title":"等你忙完了","lines":["留一点黄昏给自己。"]}}` becomes `Letter.html`. Add `action:"card"` and `target:"Letter.html"` for a linked full setup. [Complete example](../Example/PaperPlane.json). Writing a new card is equally welcome. Avoid asking for details just to use a template.
 
 ## Prepare, install, check
 
-1. Use `fd fresh answers.json draft` for a new full design or `fd prepare answers.json draft` for a new chapter. For `image` let the viewer pick a JPG, PNG, HEIC or WebP (≤12 MiB, ≤48 MP) or pass their chosen file after `draft`. Add declared HTML under `draft/Widgets` or a `Theme.json` at the draft root. Only on request, import goals from a previous series after a fresh start with `fd retain-goals 0.6 draft`, `fd retain-goals 0.4 draft` or the same for 0.2, 0.3 or 0.5. Run `fd validate draft`.
-2. Quit earlier FangDesk instances normally. Version 0.8 shares the local journal and profiles with 0.7. Use 0.8 for recovery after upgrading. To collect folders missed on 0.7 without losing a personalized setup, prepare a `folders` chapter with the prior wallpaper. For a full redesign use `fresh`. Then run `fd install draft`. Keep the previous UUID. Run `fd start` on the intended desktop. Stay there for the review. On macOS prompts let the viewer decide. Never bypass quarantine, change Finder settings, enable UI automation or grant permissions.
+1. Use `fd fresh answers.json draft` for a new full design or `fd prepare answers.json draft` for a new chapter. For `image` let the viewer pick a JPG, PNG, HEIC or WebP (≤12 MiB, ≤48 MP) or pass their chosen file after `draft`. The helper fills template cards automatically. Add other declared HTML under `draft/Widgets` or a `Theme.json` at the draft root. Only on request, import goals from a previous series after a fresh start with `fd retain-goals 0.6 draft`, `fd retain-goals 0.4 draft` or the same for 0.2, 0.3 or 0.5. Run `fd validate draft`.
+2. Quit earlier FangDesk instances normally. Version 0.9 shares the local journal and profiles with 0.7 and 0.8. Use 0.9 for recovery after upgrading. To collect folders missed on 0.7 without losing a personalized setup, prepare a `folders` chapter with the prior wallpaper. For a full redesign use `fresh`. Then run `fd install draft`. Keep the previous UUID. Run `fd start` on the intended desktop. Stay there for the review. On macOS prompts let the viewer decide. Never bypass quarantine, change Finder settings, enable UI automation or grant permissions.
 3. Read `fd status` even on a nonzero exit. `loading` and `applying` are temporary. `review` awaits the local viewer. `away` means return to this Space. Optional `choose-desktop`, `rearrange` and `preview` have their own controls. If `attention`, check `layout.issues` and `nativeDesktop`. Use `fd layout` to fix only FangDesk’s cards. If `folderDetail=finder-access-or-positions`, no new moves or picture write began. Tell the viewer to check Finder permission or icon visibility, then retry from the menu. Report when sorting, permission or a crowded desktop prevented placement. A partial file move must not be repeated without another local review.
 4. Require `status=ready`, `desktopReady=true`, `visualReady=true`, `workspace=single-space`, `layout.overlapCount=0`, `layout.fullScreenDesktopLayer=false` and the requested chapters. For folders require `folderState=positioned`, `folderShortcuts=0`, `nativeDesktop.onlyCategories=true`, `folderCount=targetFolders` within 3–5, `remaining=0`, `remainingFolders=0`, `otherIcons=0`, `iconsApplied=true`, `positionsVerified=true` and `moved=selected`. Report `moved` for this batch separately from cumulative `recorded` and `groupedFolders`. For leftover items, refer to the private local list and report counts only. A negative count means unknown. If zero were selected, say no files moved. Confirm `nativeDesktop.wallpaper` is `applied` for an actual change or `kept` for requested keep. With the clock require `clockCentered=true`, `elementVisible=true` and the chosen action. Inspect `annualVisible`, `omitted`, `visibleCards`, `failedCards` and `noRoom`. Check `supplements`, `albumVisible`, `albumCount`, `albumUnavailable` and `albumSource` (`desktop`, `manual`, `theme`, `none`). Mention omissions and fallbacks. Receipts cannot prove a real click.
-5. Report the counts, one useful interaction and recovery. **Quit retains files and wallpaper**. From the original desktop the viewer can select **还原原桌面并退出…**. On an explicit undo request, `fd restore` opens the local confirmation even after quitting. Unchanged loose files and original folders return only when names are free. New contents inside an old folder travel with it. New files directly in a category stay there. Keep local recovery records. `fd layout undo` only undoes positioning. For later design changes use `fd sky glint` when available or `fd style draft` for a preview. To switch profiles quit, run `fd activate PREVIOUS_UUID` and `fd start`. See [TESTING.md](TESTING.md).
+5. For personal wallpapers check `artwork.mode`, `artwork.visible` and `skyAdjusted` at rest. The picture can override an unsuitable shape. For independent artwork verify `backplate=false`, `pointerPassThrough=true` and that the small `hit` fits inside `frame`. Explain where to tap and what happens. Never claim a fallback glint is a custom drawing. No need to keep changing motifs or ask another design question.
+6. Report the counts, one useful interaction and recovery. **Quit retains files and wallpaper**. From the original desktop the viewer can select **还原原桌面并退出…**. On an explicit undo request, `fd restore` opens the local confirmation even after quitting. Unchanged loose files and original folders return only when names are free. New contents inside an old folder travel with it. New files directly in a category stay there. Keep local recovery records. `fd layout undo` only undoes positioning. For later design changes use `fd sky glint` when available or `fd style draft` for a preview. To switch profiles quit, run `fd activate PREVIOUS_UUID` and `fd start`. See [TESTING.md](TESTING.md).

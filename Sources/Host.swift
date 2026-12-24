@@ -234,10 +234,12 @@ extension Mountain {
     guard !ready || desktop.onTarget else { return }
     var request = plan
     if let preferred = Looks.current.spec.motif { request.motif = preferred }
+    if let lines = Looks.current.spec.skyLines { request.skyLines = lines }
     guard let scene = desktop.refresh(request, obstacles: others) else { return }
-    Ridge.active = scene.frame
+    Ridge.active = scene.clockFrame
     summit.plan = plan
     summit.scene = scene
+    summit.detached = scene.field != nil
     summit.backdrop = desktop.source
     summit.setAccessibilityLabel(
       summit.skyTitle + "，" + summit.primaryTitle + (plan.enablesReading ? "，拖入文案试读" : ""))
@@ -327,6 +329,7 @@ extension Mountain {
     let required = !layoutIssues.isEmpty
     let center = Guides.current.screen.width / 2
     let clockShown = tiles[.summit]?.isVisible == true && !stopped
+    let artwork = skyLayer.receipt(scene, active: clockShown && desktop.onTarget && !summit.sceneVisible && !summit.reading)
     let onAxis =
       abs(frame.midX - center) <= 0.5 && (!focus.showing || abs(focus.scene.sun.frame.midX - center) <= 0.5)
     let visual =
@@ -384,16 +387,14 @@ extension Mountain {
       "mode": plan.mode.rawValue, "wallpaper": plan.wallpaper.rawValue,
       "mountainLayer": desktop.covered && !stopped,
       "analysis": scene.ridge ? "mountain" : scene.analyzed ? "local" : "fallback",
-      "motif": scene.motif.rawValue, "elementVisible": clockShown,
+      "motif": scene.motif.rawValue, "elementVisible": artwork["visible"] as? Bool ?? false,
       "clockCenterX": clockShown ? frame.midX : -1, "screenCenterX": center,
       "clockCentered": clockShown && onAxis,
       "skyChoices": clockShown ? scene.selectable.map(\.rawValue) : [],
       "skyRecommendation": clockShown ? scene.recommended.rawValue : "",
       "skyAdjusted": clockShown && scene.adjusted,
-      "anchor": [
-        Int(frame.midX.rounded()),
-        Int((frame.minY + frame.height * scene.markY / 344.0).rounded()),
-      ],
+      "anchor": [Int(scene.anchor.x.rounded()), Int(scene.anchor.y.rounded())],
+      "artwork": artwork,
       "hiddenByViewer": prefs.bool(forKey: "hideHTML"),
       "visibleCards": custom.filter { $0.panel.isVisible && $0.state == .ready }.count,
       "failedCards": fails, "noRoom": capacityIssues, "mountainAligned": summit.horizon,

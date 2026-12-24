@@ -36,6 +36,7 @@ import AppKit
   var opening = false
   let runtimeID = UUID().uuidString
   let picture = Picture(frame: Box(origin: .zero, size: Item.picture.base))
+  let skyLayer = SkyLayer()
   let summit = Summit(frame: Box(origin: .zero, size: Item.summit.base))
   let months = Months(frame: Box(origin: .zero, size: Item.months.base))
   let wishes = Wishes(frame: Box(origin: .zero, size: Item.wishes.base))
@@ -100,6 +101,7 @@ import AppKit
       if hour.pop.isShown { hour.pop.close() }
       focus.retire()
     }
+    skyLayer.update()
   }
   let progress = ProgressCard(frame: Box(origin: .zero, size: Item.progress.base))
   let hour = HourCard(frame: Box(origin: .zero, size: Item.hour.base))
@@ -219,7 +221,8 @@ import AppKit
       applyLayout()
       return
     }
-    let blocked = others + tiles.compactMap { (k, t) in k != kind && t.isVisible ? t.frameOnDesk : nil }
+    var blocked = others + tiles.compactMap { (k, t) in k != kind && t.isVisible ? t.frameOnDesk : nil }
+    if let field = skyLayer.frame { blocked.append(field) }
     let resizing = tiles[kind]?.frameOnDesk.size != rect.size
     let b = Place.locate(rect, resizing ? blocked + shelf : blocked, snap: saved.align && snap)
     if plan.version == 2 { prefs.set(true, forKey: "moved.\(kind.rawValue)") }
@@ -322,6 +325,7 @@ import AppKit
     }
     heartbeat?.invalidate()
     custom.forEach { $0.stop() }
+    skyLayer.hide()
     desktop.stop()
   }
   func applicationDidChangeScreenParameters(_ note: Notification) {
@@ -504,7 +508,7 @@ import AppKit
     if elapsed % 10 == 0 {
       hour.refresh()
       progress.needsDisplay = true
-      if desktop.onTarget, plan.version == 1, plan.wallpaper == .keep, desktop.file != desktop.source {
+      if desktop.onTarget, !applyingDesktop, plan.wallpaper == .keep, desktop.file != desktop.source {
         refreshComposition(reset: true)
       }
       report()
@@ -517,6 +521,7 @@ import AppKit
       if seconds == 0 { summit.message("可以继续啦") }
     }
     summit.pulse()
+    skyLayer.update()
     updateFocusStatus()
     if !spot(.wishes).hidden || plan.showSky {
       wishes.refresh()

@@ -110,7 +110,7 @@ setup validate-style "$exported"
 reject setup export-style "$exported"
 pr="$base/Profiles/$cur"
 mkdir "$HOME/marks"
-for mark in auto sun moon constellation arc ripple glint flight planet sprig sail lantern kite drawing fireworks;do
+for mark in auto sun moon constellation arc ripple glint flight planet sprig sail aurora meteor fireflies mistbow tide petals trace ink lantern kite drawing fireworks;do
   echo "{\"version\":1,\"widgets\":{},\"motif\":\"$mark\"}" > "$HOME/marks/Theme.json"
   case "$mark" in
     lantern|kite|drawing|fireworks) reject setup validate-style "$HOME/marks";;
@@ -135,7 +135,7 @@ setup validate-style "$HOME/marks"
 /usr/bin/osascript -l JavaScript scripts/plan.js sky-theme "$new/Theme.json" glint > "$HOME/pick.json"
 [[ "$(plutil -extract widgets.hour.images.0 raw "$HOME/pick.json")" == Sea.jpg ]]
 [[ "$(plutil -extract motif raw "$HOME/pick.json")" == glint ]]
-echo 'PASS ten approved marks, auto and old setup normalization'
+echo 'PASS eighteen approved marks, auto and old setup normalization'
 token=$(setup reload)
 [[ "$token" == *"$(<"$pr/ReloadCards")"* ]]
 last=$(<"$pr/ReloadCards")

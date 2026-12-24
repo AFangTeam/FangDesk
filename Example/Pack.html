@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出门之前</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;min-height:100vh;display:grid;place-items:center;background:#ecebe6;
+ font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main {position:relative;isolation:isolate;container-type:inline-size;user-select:none;
+ color:var(--fd-ink,#1f4239);width:min(344px,100vw,209.75vh);aspect-ratio:344/164;overflow:hidden;
+ border-radius:6.4% / 13.4%;--paper:color-mix(in srgb,var(--fd-paper,#faf8ee),#fff2d0 42%);
+ --pine:color-mix(in srgb,var(--fd-accent,#215a54),#194e45 51%);background:var(--paper)}
+svg {height:100%;width:100%;position:absolute;inset:0;z-index:-1}
+header {position:absolute;top:12%;left:5.65%;display:flex;gap:3.6cqw;align-items:center}
+h1 {font-size:5.2cqw;margin:0;letter-spacing:.025em;font-weight:680}
+button {font:inherit;border:0;color:inherit;cursor:pointer;margin:0;padding:0;background:none}
+button:focus-visible {outline:2px solid var(--pine);outline-offset:2px;border-radius:4px}
+#progress {background:var(--pine);color:white;border-radius:10cqw;padding:1cqw 2.6cqw;
+ font-size:3.7cqw;font-variant-numeric:tabular-nums;font-weight:600}
+#items {position:absolute;top:36%;left:5.65%;display:grid;grid-template-columns:25.5cqw 25.5cqw;gap:2cqw 1.8cqw}
+#items button {display:flex;align-items:center;gap:2.1cqw;font-size:4.23cqw;font-weight:540;
+ min-height:10cqw;text-align:left;white-space:nowrap;transition:opacity .2s}
+#items button:before {content:"";display:grid;place-items:center;width:5.5cqw;height:5.5cqw;
+ border:1.4px solid var(--pine);border-radius:50%;box-sizing:border-box;color:white;font-size:3.7cqw;font-weight:700}
+#items button:hover:before {box-shadow:0 0 0 3px color-mix(in srgb,var(--pine),transparent 83%)}
+#items button[aria-pressed=true]:before {content:"✓";background:var(--pine)}
+#items button[aria-pressed=true] span {text-decoration:line-through;opacity:.65}
+main.missing #items button[aria-pressed=true] {opacity:.25}
+#status {position:absolute;bottom:3%;left:6%;font-size:3.3cqw;font-weight:600;color:#974125}
+#pin {opacity:0;transform-origin:284px 75px;transform:scale(.55);transition:.26s ease}
+main.ready #pin {opacity:1;transform:scale(1)}
+@media(prefers-reduced-motion:reduce){#pin,#items button{transition:none}}
+</style>
+<main>
+<svg viewBox="0 0 344 164" aria-hidden="true">
+ <defs>
+  <linearGradient id="cloth" x1="0" x2="1" y2=".5"><stop stop-color="#efaa4e"/><stop offset=".6" stop-color="#d57036"/><stop offset="1" stop-color="#ad4427"/></linearGradient>
+  <linearGradient id="flap" x1=".5" x2=".5" y2="1"><stop stop-color="#ffc660"/><stop offset="1" stop-color="#ed8636"/></linearGradient>
+  <path id="fir" d="M0 0l7 14-3-1 6 9-4-1 6 10h-24l6-10-4 1 6-9-3 1z"/>
+ </defs>
+ <circle cx="308" cy="52" r="43" fill="#f4ca71" opacity=".68"/>
+ <path d="M205 106l48-69 33 36 55-56 3 1v146H220Z" fill="#a9b99c"/>
+ <path d="M236 61l17-24 13 15-8-3-5 8-5-6zm72-11 33-33 3 1v13l-6-2-12 14 2-8z" fill="#fffae3"/>
+ <path d="M218 122l61-66 20 21 45-31v118H213Z" fill="#659278"/>
+ <g fill="var(--pine)"><use href="#fir" x="331" y="48"/><use href="#fir" x="341" y="38"/>
+  <use href="#fir" x="231" y="82"/><use href="#fir" x="218" y="97"/>
+  <path d="M202 164l10-42 38-26 59-3 35-33v104Z"/>
+ </g>
+ <path d="M149 164q68-61 108-47l87 4v43z" fill="#dbb46d"/>
+ <path d="M129 164q18-10 62-10t77-14 76-8v32z" fill="#638262"/>
+ <ellipse cx="282" cy="148" rx="55" ry="6" fill="#274331" opacity=".35"/>
+ <g stroke="#4a3429" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7">
+  <path d="M270 42q0-23 11-21 9-1 9 20" stroke-width="5" fill="none"/>
+  <path d="M307 68q35 59 1 72m-58-73q-26 57-8 65" fill="none" stroke-width="5"/>
+  <path d="M247 59q1-25 31-25 32 0 37 23l4 71q1 13-13 16h-55q-18-2-12-30z" fill="url(#cloth)"/>
+  <path d="M242 130l74 1q6 13-13 14l-51-1q-14 0-10-14z" fill="#763e2e"/>
+  <path d="M240 94q-8-2-8 6l-2 23q-1 10 11 10h7l2-39zm73-1q15-3 14 9v21q0 9-7 9h-9z" fill="#b55731"/>
+  <path d="M233 101l13 2m70-1h11" fill="none"/>
+  <path d="M244 55q1-20 35-20 31-1 35 18l-4 22q-4 7-30 7-33 0-37-10z" fill="url(#flap)"/>
+  <path d="M254 60l-1 36 8 2 3-37zm39 0 2 36 8-1-1-36z" fill="#855138"/>
+  <path d="M252 75l11 1-1 8-11-1zm42 1 10-1 1 8-11 1z" fill="#efce8c"/>
+  <path d="M254 104q0-5 6-5h38q6 1 6 6l1 20q-1 9-9 9h-35q-10-1-9-8z" fill="url(#flap)"/>
+  <path d="M255 110q23 5 48 0m-10 2-1 7" fill="none"/>
+  <path d="M250 56q23 4 58 0" stroke="#fff0ba" stroke-dasharray="2 3" fill="none"/>
+  <path d="M279 63l8 7-8 6-8-6z" fill="#f3c97d"/>
+ </g>
+ <g id="pin"><circle cx="280" cy="69" r="14" stroke="#fcebb9" stroke-width="2" fill="var(--pine)"/>
+  <path d="M274 69l4 4 8-9" fill="none" stroke="#fff1c4" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+</svg>
+<header><h1></h1><button id="progress" type="button" aria-pressed="false" title="只看还没装的物品"></button></header>
+<div id="items"></div><div role="status" id="status"></div>
+</main>
+<script type="application/json" id="settings">{"title":"出门之前","items":["钥匙","耳机","水壶","充电线"]}</script>
+<script>
+"use strict";
+const get=s=>document.querySelector(s);
+const settings=JSON.parse(get("#settings").textContent);
+const today=()=>new Date(Date.now()).toDateString();
+const store=window.FangDesk;
+let day=today(), packed=[], onlyMissing=false, pending=true, readable=true;
+function render(){
+  const ready=packed.length===settings.items.length;
+  for(const [i,button] of [...get("#items").children].entries()){
+    button.disabled=pending;
+    button.setAttribute("aria-pressed",String(packed.includes(i)));
+  }
+  get("#progress").textContent=ready?"齐了":onlyMissing?"还差 "+(4-packed.length):packed.length+" / 4";
+  get("#progress").setAttribute("aria-pressed",String(onlyMissing));
+  get("main").classList.toggle("missing",onlyMissing && !ready);
+  get("main").classList.toggle("ready",ready);
+}
+function resetDay(){
+  if(day!==today() && !pending){
+    day=today();packed=[];onlyMissing=false;render();
+  }
+}
+function filter(){resetDay();onlyMissing=!onlyMissing;render()}
+async function toggle(i){
+  if(pending)return;
+  resetDay();
+  const next=packed.includes(i)?packed.filter(n=>n!==i):[...packed,i];
+  pending=true;render();
+  try {
+    if(store && readable)await store.save({day,packed:next,items:settings.items});
+    packed=next;
+    get("#status").textContent=store && readable?"":"仅本次有效";
+  } catch {get("#status").textContent="未保存，请重试"}
+  finally {pending=false;resetDay();render()}
+}
+get("h1").textContent=settings.title;
+settings.items.forEach((name,i)=>{
+  const button=document.createElement("button");
+  const label=document.createElement("span");
+  label.textContent=name;button.appendChild(label);
+  button.type="button";button.setAttribute("aria-pressed","false");
+  button.addEventListener("click",()=>toggle(i));
+  get("#items").appendChild(button);
+});
+get("#progress").addEventListener("click",filter);
+document.addEventListener("visibilitychange",resetDay);
+window.addEventListener("fangdeskactivate",event=>{event.preventDefault();filter()});
+setInterval(resetDay,30000);
+render();
+(async()=>{
+  try {
+    const data=store?await store.load():null;
+    if(data && data.day===today() && JSON.stringify(data.items)===JSON.stringify(settings.items)
+       && Array.isArray(data.packed) && data.packed.every(n=>Number.isInteger(n) && n>=0 && n<4))
+      packed=[...new Set(data.packed)];
+  } catch {readable=false;get("#status").textContent="仅本次有效"}
+  finally {pending=false;resetDay();render()}
+})();
+</script>
+</html>

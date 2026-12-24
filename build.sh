@@ -15,6 +15,7 @@ stage=$(mktemp -d "$PWD/.build/build.XXXXXXXX")
 app="$stage/FangDesk.app"
 mkdir -p "$app/Contents/"{MacOS,Resources}
 if [[ ${1:-release} == test ]]; then cp -X Resources/album[0-4].jpg "$app/Contents/Resources/"; fi
+cp -X LICENSE NOTICE.md "$app/Contents/Resources/"
 cp -X Resources/{Mountain.icns,simon-berger-twukN12EN7c-unsplash.jpg} "$app/Contents/Resources/"
 sed -e "s/>VERSION</>$version</" -e "s/>REVISION</>$revision</" Info.plist > "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"

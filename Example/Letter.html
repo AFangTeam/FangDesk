@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>留给你的信</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f1e9;
+ font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main {position:relative;isolation:isolate;container-type:inline-size;user-select:none;
+ width:min(344px,100vw,100vh);aspect-ratio:1;overflow:hidden;border-radius:6.4%;
+ --deep:color-mix(in srgb,var(--fd-accent,#256964),#123844 65%);
+ --sea:color-mix(in srgb,var(--fd-light,#75c6b6),#3a8886 62%);
+ --paper:color-mix(in srgb,var(--fd-paper,#fff4dd),#fff1cf 68%);
+ background:var(--deep);color:var(--paper)}
+button {display:block;border:none;background:none;cursor:pointer;color:inherit;font:inherit;position:absolute;inset:0;padding:0;width:100%;height:100%}
+button:focus-visible {outline:3px solid #fff4ca;outline-offset:-5px;border-radius:inherit}
+svg {width:100%;height:100%;display:block}
+.cover,.note {position:absolute;inset:0}
+.heading {position:absolute;top:9%;left:8%;font:500 7.4cqw/1.38 "Songti SC",serif;letter-spacing:.04em;
+ text-align:left;text-wrap:balance;max-width:62%;overflow-wrap:anywhere}
+.action {position:absolute;bottom:6%;left:0;right:0;font-size:4.3cqw;letter-spacing:.23em;font-weight:600;color:#873e30}
+.note {display:none;background:linear-gradient(153deg,var(--paper),#f6e4bf);color:#243f41;
+ text-align:left;padding:10% 9%}
+.note:after {content:"";position:absolute;inset:5% 6%;border-top:1px solid #53442644;border-bottom:1px solid #53442644}
+.note .body {display:grid;align-content:center;position:absolute;inset:17% 9%;font:500 5.38cqw/1.85 "Songti SC",serif;
+ letter-spacing:.04em;overflow-wrap:anywhere;line-break:strict}
+.note .close {position:absolute;bottom:9%;right:10%;color:#90452d;font-weight:600;font-size:4.3cqw}
+.note .small {font-size:3.8cqw;font-weight:600;color:#89452e;letter-spacing:.12em}
+button[aria-expanded=true] .note {display:block}
+button[aria-expanded=true] .cover {display:none}
+button:hover #seal {transform:translateY(-3px)}
+#seal {transition:transform .18s}
+@media(prefers-reduced-motion:reduce){#seal {transition:none}button:hover #seal{transform:none}}
+</style>
+<main><button type="button" aria-expanded="false">
+<span class="cover">
+<svg viewBox="0 0 344 344" aria-hidden="true">
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="var(--deep)"/><stop offset=".47" stop-color="var(--sea)"/>
+      <stop offset=".76" stop-color="#f9b586"/>
+    </linearGradient>
+    <radialGradient id="wax" cx=".35" cy=".2" r=".8">
+      <stop stop-color="#cd6443"/><stop offset=".55" stop-color="#ae392d"/><stop offset="1" stop-color="#782c26"/>
+    </radialGradient>
+    <pattern id="fiber" width="32" height="37" patternUnits="userSpaceOnUse">
+      <path d="M2 4h2m14 4h1m7 19h3M6 18h1m8 13h2" stroke="#986837" opacity=".15" stroke-width=".7"/>
+    </pattern>
+    <path id="wave" d="M-12 0 Q8 -6 30 0T74 0T118 0T162 0T206 0T250 0T294 0T338 0T382 0"/>
+    <path id="star" d="M0-6 Q.5-.5 5 0Q.5.5 0 6Q-.5.5-5 0Q-.5-.5 0-6" fill="#fff0b1"/>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0H344V344H0z"/>
+  <g fill="#fce39d">
+    <circle cx="245" cy="137" r="33" opacity=".14"/><circle cx="245" cy="137" r="25" opacity=".96"/>
+    <use href="#star" x="153" y="111"/><use href="#star" x="214" y="60"/>
+    <circle cx="93" cy="92" r="1"/><circle cx="40" cy="108" r=".9"/><circle cx="167" cy="90" r="1.4"/>
+    <circle cx="135" cy="129" r=".9"/><circle cx="302" cy="126" r="1.2"/><circle cx="324" cy="99" r="1"/>
+  </g>
+  <g transform="translate(256 26) rotate(8 32 38)">
+    <rect x="2" y="2" width="57" height="68" fill="#f9e4bf" stroke="#f9e4bf" stroke-width="4" stroke-dasharray="3 3"/>
+    <path d="M6 6h49v60H6" fill="#d47550"/>
+    <circle cx="39" cy="27" r="10" fill="#ffe6a3"/>
+    <path d="M6 61q0-10 15-18l3-19h6l3 19 22 12v11H6z" fill="#fff1cf"/>
+    <path d="M20 24l7-6 7 6zm1 5h12m-11 7h10M6 57l10-9 15 3 24-6v21H6z" fill="var(--deep)" stroke="var(--deep)" stroke-width="1"/>
+    <path d="M10 61l13-3 21 2 9-2" stroke="#ffe7bb" fill="none"/>
+  </g>
+  <g fill="none" stroke="#243832" opacity=".51">
+    <circle cx="252" cy="75" r="23"/><circle cx="252" cy="75" r="19"/>
+    <path d="M197 70q14-6 29 0t28 0 28 0m-85 5q14-6 29 0t28 0 28 0m-85 5q14-6 29 0t28 0 28 0"/>
+  </g>
+  <path d="M0 130l21 8 27-4 40 12 38-7 73 16 82-7 45-10 18 2v100H0" fill="#396872"/>
+  <path d="M0 138l22 11 29-5 31 4 49 15 82-5 48-1 83-18v94H0" fill="var(--deep)"/>
+  <g fill="none" stroke="#d3ebcc" opacity=".53">
+    <use href="#wave" y="167"/><use href="#wave" x="-19" y="172"/><use href="#wave" y="183"/><use href="#wave" x="54" y="191"/>
+  </g>
+  <path d="M232 158h31m-26 4h19m-27 5h18m-9 4h13m-18 6h36" stroke="#ffe398" stroke-width="1.6"/>
+  <path d="M80 155l10-41h9l11 41zM87 114v-13h15v13" fill="#ffecc8"/>
+  <path d="M83 101l11-8 12 8zm2 13h19m-18 14h17m-18 3h18m-10 9h3v12" stroke="#b34e32" stroke-width="2.4" fill="#b34e32"/>
+  <path d="M95 103l129-19v28l-129-3Z" fill="#ffe3a3" opacity=".21"/>
+  <circle cx="95" cy="107" r="4" fill="#ffdfa3"/>
+  <path d="M0 177l63-21 41-7 24 4 49 38 34 52H0Z" fill="#153e45"/>
+  <path d="M0 152l172 95 172-95v192H0z" fill="#dfc397"/>
+  <path d="M0 155l166 93L0 331z" fill="#f2d8ae"/>
+  <path d="M344 155L176 248l168 83z" fill="#f8e6c0"/>
+  <path d="M0 326l162-91q10-5 20 0l162 91v18H0z" fill="#b46a35" opacity=".28"/>
+  <path d="M0 331l162-92q10-5 20 0l162 92v13H0z" fill="var(--paper)"/>
+  <path d="M0 152l172 95 172-95v192H0z" fill="url(#fiber)"/>
+  <g id="seal">
+    <path d="M156 222q9-8 24-4t19 18-5 24-24 9-22-14 8-33" fill="#713320" opacity=".26"/>
+    <path d="M155 219q9-8 24-4t19 18-5 24-24 9-22-14 8-33" fill="url(#wax)"/>
+    <circle cx="172" cy="240" r="20" stroke="#e38a58" stroke-width="1.5" fill="none"/>
+    <path d="M157 236l30-8-12 23-4-9-8 4 2-6zm14 6 16-14-22 12" fill="#ffd197" stroke="#a9492d" stroke-width="1.2"/>
+  </g>
+</svg>
+<span class="heading"></span>
+<span class="action">拆开这封信</span>
+</span>
+<span class="note" aria-hidden="true"><span class="small">写给你</span><span class="body"></span><span class="close">折好收起</span></span>
+</button></main>
+<script type="application/json" id="settings">{"title":"等你忙完了","lines":["拍了那么多次日落，","下一次，留几分钟给自己。","等天色暗下来再回去，","那几分钟不用拍给谁看。"]}</script>
+<script>
+"use strict";
+const get=s=>document.querySelector(s);
+const settings=JSON.parse(get("#settings").textContent);
+const button=get("button");
+let timeout;
+get(".heading").textContent=settings.title;
+function show(open){
+  clearTimeout(timeout);
+  get(".body").replaceChildren();
+  if(open){
+    for(const line of settings.lines){
+      const p=document.createElement("span");
+      p.textContent=line;
+      get(".body").appendChild(p);
+    }
+    timeout=setTimeout(()=>show(false),35000);
+  }
+  get(".note").setAttribute("aria-hidden",String(!open));
+  get(".cover").setAttribute("aria-hidden",String(open));
+  button.setAttribute("aria-expanded",String(open));
+}
+function toggle(){show(button.getAttribute("aria-expanded")!=="true")}
+button.addEventListener("click",toggle);
+window.addEventListener("fangdeskactivate",event=>{event.preventDefault();toggle()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)show(false)});
+document.addEventListener("keydown",event=>{if(event.key==="Escape")show(false)});
+</script>
+</html>

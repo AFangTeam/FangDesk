@@ -1,44 +1,60 @@
-# The clock and its surroundings
+# One detail in the wallpaper
 
-Follow this for every FangDesk2027 setup that includes the clock. Start with `motif:"auto"`. The Mac samples the visible crop of a local wallpaper. It returns a small list of compatible marks. An agent can make one choice from this list without seeing the photo.
+The clock stays centered. The part you click can be somewhere else. Pick an action that will matter tomorrow, then look for a detail that belongs in the picture. A night commuter could tap the bright point in an aurora to see a later train. Someone who takes their camera everywhere might tap a paper plane to open [a letter](CARDS.md).
 
-![Six rendered clock details, showing a sun behind a peak, crescent, ripples, arc, stars and a fine glint](elements.jpg)
+![Four local test renders showing an aurora behind a mountain, fireflies in the woods, birds near a treetop and a reflection below a sunset](immersive.jpg)
 
-The grid uses the app’s drawing code at 20:27. The two night skies are illustrated test scenes. The other four are gallery test photographs. All six go through the same selection code with no preset labels. Available choices depend on the visible crop, image recognition and space for the clock.
+These are outputs of the desktop renderer at 20:27 with four [public photos](../NOTICE.md), the same focus action and automatic scene choice. No hand-placed coordinates or landscape tags. Recognition depends on the visible crop and macOS. These photos are only in the gallery.
 
-## Rules shared by all agents
+## The short path
 
-1. **One axis.** The colon belongs at half the primary display width, even with a side Dock. The host places the date, time, hover countdown and reveal. It may adjust height. A translucent backing appears on high-contrast crops where digits could disappear. Leave the upper center free of cards, artwork, duplicate clocks and captions. The time has priority over FangDesk2027 pins and restored side cards. Existing native widgets keep their positions. If the axis is occupied try a smaller centered mark. When none fits report the conflict and leave the original visible.
-2. **One mark.** Choose only from `skyChoices` in the live receipt. Start with `skyRecommendation`. Use a quieter choice when the person prefers less detail. Do not upload a screenshot, paste an illustration over the wallpaper, hard-code coordinates or recolor the clock. If there is a face or a strong light, avoid adding another focal point.
-3. **One useful click.** Choose the [action](AUTHORING.md) for the person independently of the mark. A ripple might record a swim or open tomorrow’s note. Keep the same action and four words if the mark changes. Use a side card for a custom interaction.
-4. **One composition.** Use the wallpaper’s palette or a single coordinated tone. Keep card widths balanced across the two sides, with the 3–5 Finder folders below the center. Leave a slot empty when it adds no value. Limit a card to one accent and one primary action. Leave animation to the interaction or timer.
+1. For a full personal design or the wallpaper chapter, choose a daily [action](AUTHORING.md) and four meaningful short words. Omit `motif` or use `"auto"`. Keep the design questions to the creative direction and wallpaper. If you already know what would matter to this person, try an original shape below.
+2. The app reads a local wallpaper thumbnail, subject and scene hints on the Mac. It checks the safe area, the clock, the Finder row and occupied rectangles. It can place art off the clock axis. The art itself passes clicks through. A smaller control handles the bright point, leading bird, mast or other anchor. Hover for a hint or use the clock for the same action. Brief motion respects Reduce Motion. Time, tools and folders remain usable.
+3. In the [setup guide](AGENT_START.md) check `fd status`. Prefer `skyRecommendation` when the preferred shape didn’t fit. Confirm the actual action. Never capture the screen without permission.
 
-| Mark | Good context | Behavior |
-|---|---|---|
-| `sun` · 落日 | Original mountains, a reliable daylight ridge or open sky | Sinks behind a traced ridge. In open sky, shrinks and fades. |
-| `moon` · 弦月 | Quiet night sky with no existing luminary detected | The crescent changes with the session. |
-| `ripple` · 涟漪 | Water and enough calm space | A single drop approaches fine rings. |
-| `arc` · 弧光 | Open, low-detail patches | One point travels along a thin arc. |
-| `constellation` · 疏星 | Clear night with room for a few points | Light passes between stars. |
-| `glint` · 微光 | Buildings, portraits, dense textures, uncertain or unavailable imagery | A fine divider. It recedes when it would cover a detected face. |
-| `flight` · 归鸟 | Open daylight sky with no competing light source | A small flock is a candidate for `rest`. |
-| `sprig` · 新芽 | A quiet patch in a forest scene | A branch can check today’s `habit`. |
-| `sail` · 远帆 | Clear water, avoiding waterfalls and night | A sailboat can save a `reflection`. |
-| `planet` · 星环 | Quiet dark sky with no visible moon or competing source | A ringed planet can start a short `rest`. |
+A picture with a large face, competing highlight, very busy pattern or little room can get a small glint or a quiet clock. A missing or unreadable wallpaper may limit the choices. The classic mountain keeps its calibrated sun. A recognized ridge can also mask the sun on a personal photograph. No solid rectangle is drawn behind the time. The host checks changes in the current wallpaper **file URL** about every ten seconds while on the selected desktop. A live wallpaper changing frames in the same file may not be detected.
 
-![Four additional marks shown on illustrated test fields](marks.jpg)
+## Draw something personal
 
-These four illustrations use controlled scene hints to test the app’s drawing code. On the viewer’s Mac, only use live choices. A detected face, busy patch, city or competing light rules out these extra marks.
-
-## Change the selection in the same preview
-
-Use the [setup guide](AGENT_START.md) shorthand. `fd status` prints the receipt even when it exits nonzero during preview. For example, on a mountain photograph the app may return this subset.
+Here is an excerpt of [one complete input](../Example/PaperPlane.json). It draws a folded paper plane and links it to a local WebKit letter. Three closed polygons model the folds. An open line becomes the wake.
 
 ```json
-{"status":"preview","screenCenterX":735,"clockCenterX":735,"clockCentered":true,
- "skyChoices":["sun","arc","glint"],"skyRecommendation":"sun","motif":"sun","skyAdjusted":false}
+{
+  "motif": "ink",
+  "skyLines": [
+    [[34,43],[73,5],[48,64],[34,43]],
+    [[48,64],[73,5],[56,85],[48,64]],
+    [[48,64],[48,96],[52,72],[48,64]],
+    [[4,66],[14,74],[26,76],[42,70]]
+  ],
+  "action": "card",
+  "target": "Letter.html"
+}
 ```
 
-If a subtler mark helps, `fd sky glint` requests a preview using the live theme, including its photos. `fd sky auto` restores the local recommendation. Wait for `theme` to match the returned ID before another edit. Check `motif`, `clockCentered` and the person’s actual click. The original mountain scene normally offers only its calibrated sun. When a choice is unavailable, keep the recommendation. Do not cycle through every option.
+![Paper plane on a waterfall desktop with a matching envelope on the right](paper-plane.jpg)
 
-The viewer can also right-click the clock and open **壁纸元素** when there is a choice. Let them keep or cancel the preview. If composing a full [theme](THEMES.md), merge the chosen `motif` into the same file so a later style revision retains it. `skyAdjusted` indicates that the host overrode a conflicting preference or a legacy lateral offset. All displays use the same six marks. Historical stickers, line drawings and free placement never override the layout.
+- `ink` fills closed paths in order and strokes open paths. To close a path repeat its first point at the end. `trace` uses the same coordinates as a constellation. An old `drawing` field is ignored. Use `skyLines` in the initial answers or in [Theme.json](THEMES.md) alongside `widgets`.
+- Use 1–6 paths with 2–24 points each and at most 64 points total. Each point is `[x,y]` with finite values from 0 to 100. The visible drawing area is roughly 3.2 times wider than it is tall. The origin is top left. Include a point at least 4 units from each path’s first point. Put the detail to click close to the center. The host chooses scale, location and light or dark ink.
+- Choose a motif the viewer would recognize from their own routine. Try a trail line, a favorite bridge or the silhouette of an instrument. Use an abstracted outline. Omit exact routes, addresses, faces, private words, logos and text boxes. An original drawing is optional. No executable artwork is loaded.
+- The template name and the letter are separate from the shape. Keep the card on a side rail. A fallback preserves its click action. If the shape matters, check `artwork.customInk` or `artwork.customTrace` before claiming that it appeared.
+
+## Choices in the app
+
+| Scene | Candidates | What the person might do |
+|---|---|---|
+| Mountain or clear light | `sun`, `arc`, `flight` | Focus, then watch 2027 and four words appear. Take a short break with a flock of swifts. |
+| Night sky | `aurora`, `meteor`, `moon`, `planet`, `constellation` | Open a note, check when to leave or start a timer. The aurora samples darker silhouettes to stay behind them. |
+| Water and spray | `mistbow`, `tide`, `ripple`, `sail` | Mark a habit, count cups or leave a thought for tomorrow. The bow needs spray. A sunset reflection alone never suggests a boat. |
+| Trees and blossoms | `fireflies`, `sprig`, `petals` | Find missing items before a walk or record a small step. |
+| Open space | `ink`, `trace`, `glint` | Draw a personal gesture, connect a few stars or keep one quiet point. |
+
+![Sun, crescent, mist rainbow, arc, constellation and glint](elements.jpg)
+
+Two skies here are illustrations. The others are repository photographs. The [four controlled scenes](marks.jpg) use supplied test labels to exercise individual marks.
+
+## Read the result
+
+`fd status` reports `clockCentered`, `elementVisible`, `motif`, `skyChoices`, `skyAdjusted` and `artwork`. A visible `independent` mark has a separate `frame`, small `hit` region, `pointerPassThrough:true` on the illustration window and `backplate:false`. `ridge` uses the terrain mask. `inline` is a quieter fallback. Geometry is in screen points from the upper left. A focus view or reading session can hide the ordinary artwork. Never count an unavailable mark as visible.
+
+For a requested change, use a current `skyChoices` value such as `fd sky glint`, or `fd sky auto` for the recommendation. Wait for `theme` to match the returned ID, then verify the result. Right-click the clock or the active part of the artwork for **壁纸元素** when choices exist. Keep or cancel the preview. Avoid multiple previews during setup. The viewer can continue using the clock if an individual mark is unavailable.

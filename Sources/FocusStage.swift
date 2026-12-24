@@ -99,6 +99,7 @@ struct FocusSession {
   weak var summit: Summit?
   var amount = 0.0
   var aligned = false
+  var field: SkyField?
   var hover = false { didSet { if oldValue != hover { needsDisplay = true } } }
   override var isFlipped: Bool { true }
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -109,15 +110,32 @@ struct FocusSession {
   }
   func paint() {
     guard let summit else { return }
-    summit.scenery(amount, aligned: aligned)
+    if let field {
+      let ctx = NSGraphicsContext.current!.cgContext
+      ctx.saveGState()
+      ctx.translateBy(x: field.box.minX - frame.minX, y: field.box.minY - frame.minY)
+      ctx.scaleBy(x: field.box.width / SkyField.canvas.width, y: field.box.height / SkyField.canvas.height)
+      summit.paintField(field, progress: amount, response: 0, focus: true)
+      ctx.restoreGState()
+    } else {
+      summit.scenery(amount, aligned: aligned)
+    }
     if hover {
       let time = summit.time(summit.remaining)
-      let x = 172.0
-      let y = summit.scene?.markY ?? 220.0
-      fill(Box(x: x - 46, y: y - 15, width: 92, height: 30), color(0x351c28, 0.67), 15)
+      let x = field.map { $0.anchor.x - frame.minX } ?? 172
+      let y = field.map { max(16, $0.anchor.y - frame.minY - 32) } ?? summit.scene?.markY ?? 220
+      NSGraphicsContext.saveGraphicsState()
+      defer { NSGraphicsContext.restoreGraphicsState() }
+      if aligned { fill(Box(x: x - 46, y: y - 15, width: 92, height: 30), color(0x351c28, 0.67), 15) }
+      else {
+        let shadow = NSShadow()
+        shadow.shadowColor = color(0x0b0811, 0.98)
+        shadow.shadowBlurRadius = 3
+        shadow.set()
+      }
+      let tone = field?.lightInk == false && amount < 0.25 ? color(0x251823) : color(0xfff8e1)
       Lettering.clock(
-        time, at: Pt(x: x, y: y), font: .monospacedDigitSystemFont(ofSize: 14, weight: .medium),
-        color: color(0xfff8e1))
+        time, at: Pt(x: x, y: y), font: .monospacedDigitSystemFont(ofSize: 15, weight: .semibold), color: tone)
     }
   }
 }
@@ -231,6 +249,11 @@ struct FocusSession {
     return true
   }
   static func placement(in bounds: Box, panorama: Bool, scene: Composition? = nil) -> Box {
+    if let field = scene?.field, bounds.contains(field.box) {
+      // Reuse the desktop's real crop. A reflection must stay on the water throughout focus.
+      let half = max(bounds.midX - field.box.minX, field.box.maxX - bounds.midX)
+      return Box(x: bounds.midX - half, y: field.box.minY, width: half * 2, height: field.box.height)
+    }
     if let scene, scene.contour != nil, abs(scene.frame.midX - bounds.midX) < 0.5 {
       return scene.frame
     }
@@ -254,7 +277,8 @@ struct FocusSession {
     controls.frame = Box(
       x: screen.visibleFrame.maxX - screen.frame.minX - size.width - 22,
       y: screen.frame.maxY - screen.visibleFrame.maxY + 14, width: size.width, height: size.height)
-    sun.bounds = Box(x: 0, y: 0, width: 344, height: 344)
+    sun.field = summit.scene?.field.flatMap { bounds.contains($0.box) ? $0 : nil }
+    sun.bounds = Box(origin: .zero, size: sun.field == nil ? CGSize(width: 344, height: 344) : sun.frame.size)
     sun.summit = summit
     sun.aligned = panorama
     words.frame = Box(x: 0, y: 0, width: bounds.width, height: bounds.height * 0.37)
@@ -319,6 +343,7 @@ struct FocusSession {
     tracker = t
   }
   func onSun(_ point: Pt) -> Bool {
+    if let field = sun.field { return field.hit.insetBy(dx: -10, dy: -10).contains(point) }
     let p = sun.convert(point, from: self)
     return abs(p.x - 172) <= 106 && abs(p.y - (sun.summit?.scene?.markY ?? 222)) <= 89
   }

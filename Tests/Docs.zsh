@@ -55,6 +55,9 @@ for doc in README.md README.zh-CN.md; do
     [[ -s "docs/$name.jpg" ]] && grep -Fq "(docs/$name.jpg)" "$doc" || exit 1
   done
   [[ -s docs/reflow.png ]] && grep -Fq "(docs/reflow.png)" "$doc" || exit 1
+  for file in immersive.jpg paper-plane.jpg postcard.png postcard-open.png next-train.png pack.png CARDS.md;do
+    [[ -s "docs/$file" ]] && grep -Fq "docs/$file" "$doc" || exit 1
+  done
   grep -Fq "(docs/TOOLKIT.md)" "$doc"
   grep -Fq "(docs/LAYOUT.md)" "$doc"
   grep -Fq "(docs/SKY.md)" "$doc"
@@ -62,6 +65,12 @@ for doc in README.md README.zh-CN.md; do
   grep -Fq "<details>" "$doc"
   grep -Fq "(docs/AGENT_START.md)" "$doc"
 done
+for name in Letter NextTrain Pack CallHome;do
+  digest=$(shasum -a 256 "Example/$name.html" | awk '{print $1}')
+  grep -Fq "$name) digest=$digest;;" scripts/setup.zsh
+done
+grep -Fq "v$(cat VERSION)" "$guide"
+grep -Fq 'artwork.mode' "$guide"
 grep -Fq 'fd layout' "$guide"
 grep -Fq 'fd inspect' "$guide"
 grep -Fq 'fd sky glint' "$guide"

@@ -33,6 +33,13 @@
 
 ### 已有验证边界
 
+0.9 用本机 AppKit、WebKit、公开样片和独立测试目录验证了从短配置生成信件、点纸飞机拆信、收好信件、切换班次、行李清单跨天重置和模拟避让。另测了 1280×720 到 2560×1440 的构图、前景轮廓、点击范围、窗口隐藏与恢复。截图是渲染结果，访达文件夹是尺寸和位置示意。真实窗口点击穿透、其他电脑的首次运行和系统壁纸切换还需要独立验证。
+
+- 试试让 Agent 用 [纸飞机示例](../Example/PaperPlane.json)做一份新配置。纸飞机要跟信封联动。壁纸不适合时允许换图案，核对 `skyAdjusted` 和实际动作。
+- 验证 `artwork.mode=independent` 的时候，试点亮处，再点旁边的空白处。前者应该触发动作，后者应该交还访达。保留一块已有系统小组件，检查它仍可点击。
+- 使用普通静态壁纸时，手动换到不同的图片文件。等约十秒，检查时钟是否居中，亮点能否重新避让。切换 Space 后检查原布局。相同文件内的动态变化另记。
+- 相册仍默认不展示。测试信请使用虚构内容。提交反馈时不附私人图片、路径、坐标或聊天记录。
+
 0.8 用临时目录中的文件和嵌套文件夹验证分类、重名保护、旧记录接续、相册筛选和撤销。主流程使用模拟访达和壁纸接口，示例图为 App 绘制。真实桌面能否仅剩目标分类，仍需在另一台 Mac 按上述步骤确认。
 
 0.7 开发时，在一台 Apple 芯片 Mac 的 macOS 27.2.1 主屏上，经许可只用四份自建样本和四个测试目录。访达按目标坐标放置了四个目录，四个自定义图标均有实际数据。撤销后四份样本的文件身份、内容和坐标一致，测试项已收回，其他可见图标与原生组件的边界未改变。随后补充了适配图标尺寸、标签方向和拥挤环境的规则。新版几何分支用模拟屏幕验证。
@@ -71,9 +78,9 @@ Use the [setup guide](AGENT_START.md). Confirm the uploader, release tag, archiv
 - `choose-desktop` needs an ordinary Space. `rearrange` waits for the prior proposal and manual adjustment. `away` means switch back there. `preview` waits for the viewer. Inspect `workspace`, `folderShortcuts`, `styledWidgets` and `themeState`. A nonzero status exit is intentional until fully ready. `loading` is temporary. `review` means a local decision is pending. `attention` requires a closer look. `stopped` or a stale report never proves a running app. `visualReady` is tracked separately from file work.
 - `folderState` can be `off`, `review`, `applying`, `deferred`, `positioned`, `partial`, `attention`, `cancelled`, `restoring` or `restored`. Require `desktopReady=true`, `layout.fullScreenDesktopLayer=false` and, for folders, `positioned`, `folderShortcuts=0`, 3–5 real folders with `folderCount=targetFolders`, `onlyCategories=true`, `remaining=0`, `remainingFolders=0`, `otherIcons=0`, verified icon and position fields, and no skipped selections. Compare `groupedFolders`, `recorded`, `albumSource`, `albumCount`, `albumUnavailable`, `albumVisible` and `supplements` with the local result. Check `nativeDesktop.wallpaper`. Do not treat `preserved`, `changed`, `review` or `analysis=fallback` as a matched system image. Folder names and file paths stay out of the status packet.
 - For `surprise`, check `clockCentered` and compare `clockCenterX` with `screenCenterX` (tolerance 0.5 pt). The current `motif` must be listed in `skyChoices`. Test `fd sky auto` in a live preview. A request outside the list should fail without changing the theme. [Visual rules](SKY.md)
-- The app lives at `~/Applications/FangDesk 0.8.app`. Local files live under `~/Library/Application Support/FangDesk/Series7/`. Profiles use separate UUIDs. `Current` selects one profile. `Ports` and the file journal are shared within this series. Card state, settings and notes also use macOS preferences. The journal contains local filenames. Keep it private and available for recovery.
+- The app lives at `~/Applications/FangDesk 0.9.app`. Local files live under `~/Library/Application Support/FangDesk/Series7/`. Profiles use separate UUIDs. `Current` selects one profile. `Ports` and the file journal are shared within this series. Card state, settings and notes also use macOS preferences. The journal contains local filenames. Keep it private and available for recovery.
 - Ordinary quit leaves Finder changes in place. For a requested undo from the original desktop, `/bin/zsh -f scripts/setup.zsh restore` opens the local confirmation. This works even after quitting. Unchanged loose files and the original folders with their current contents are returned. Additions directly inside a category or collisions stay put. Folder names, paths and original image backups are private. Keep the recovery data. Do not remove a profile, folder or journal to undo changes.
-- To switch the active profile only, quit from the menu, run `/bin/zsh -f scripts/setup.zsh activate PREVIOUS_UUID` and start again. 0.8 keeps 0.7 profiles and recovery records in Series7. Do not run both builds together. After 0.8 updates a journal, continue restoring with 0.8. To change existing physical categories, first complete recovery. After `fresh` the optional viewer-approved `retain-goals 0.6 DRAFT` (or 0.2–0.5) copies wishes and progress only. For 0.2 through 0.6, use that older series for its own moves.
+- To switch the active profile only, quit from the menu, run `/bin/zsh -f scripts/setup.zsh activate PREVIOUS_UUID` and start again. 0.9 keeps 0.7 and 0.8 profiles and recovery records in Series7. Do not run both builds together. After 0.8 updates a journal, continue restoring with 0.8. To change existing physical categories, first complete recovery. After `fresh` the optional viewer-approved `retain-goals 0.6 DRAFT` (or 0.2–0.5) copies wishes and progress only. For 0.2 through 0.6, use that older series for its own moves.
 
 ## Maintainer verification
 

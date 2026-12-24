@@ -52,6 +52,9 @@ final class Summit: NSView {
   let umber = color(0x512c31), sand = color(0x763b2c)
   var storage: UserDefaults!
   var scene: Composition?
+  var detached = false
+  var refreshArt: (() -> Void)?
+  var artHover = false { didSet { if artHover != oldValue { needsDisplay = true } } }
   var plan: DeskPlan?
   var backdrop: URL?
   var horizon = false, over = false, lit = false, quiet = false
@@ -74,7 +77,18 @@ final class Summit: NSView {
   var lastMinute = -1
   var giftRect: Box { Box(x: 250, y: 118, width: 62, height: 38) }
   var primaryAction: ((SkyAction) -> Void)?
-  var primaryTitle: String { (plan?.action ?? .focus).title(minutes) }
+  var primaryTitle: String {
+    if plan?.action == .card {
+      switch plan?.target {
+      case "Letter.html": return "拆信或收好"
+      case "NextTrain.html": return "切换要赶的班次"
+      case "Pack.html": return "看看还缺什么"
+      case "CallHome.html": return "找个时间打回家"
+      default: break
+      }
+    }
+    return (plan?.action ?? .focus).title(minutes)
+  }
   var hasLetter: Bool { plan?.hasLetter == true && !timing && !demo && !reading && finished == nil }
   var hover: NSTrackingArea?
   var returnToScene: (() -> Void)?
@@ -198,6 +212,7 @@ final class Summit: NSView {
     reader?.refresh()
   }
   func pulse() {
+    defer { if demo { refreshArt?() } }
     let now = Date()
     let minute = Int(now.timeIntervalSince1970 / 60)
     if let end = deadline {
@@ -464,21 +479,66 @@ final class Summit: NSView {
     return String(format: "%02d:%02d", t / 60, t % 60)
   }
   func inked(
-    _ s: String, _ y: Double, _ font: NSFont, _ tracking: Double, _ paint: NSColor, clock: Bool = false
+    _ s: String, _ y: Double, _ font: NSFont, _ tracking: Double, _ paint: NSColor,
+    clock: Bool = false, split: Bool? = nil
   ) {
     NSGraphicsContext.saveGraphicsState()
     defer { NSGraphicsContext.restoreGraphicsState() }
-    let tint = scene?.ridge == false ? headline.withAlphaComponent(paint.alphaComponent) : paint
+    if split == nil, let left = scene?.leftInkIsLight {
+      let ctx = NSGraphicsContext.current!.cgContext
+      for (edge, bright) in [(0.0,left),(172.0,!left)] {
+        ctx.saveGState()
+        ctx.clip(to: Box(x: edge, y: 0, width: 172, height: 344))
+        inked(s, y, font, tracking, paint, clock: clock, split: bright)
+        ctx.restoreGState()
+      }
+      return
+    }
+    let ink = split.map { $0 ? color(0xfff9ee) : color(0x142432) } ?? headline
+    let tint = scene?.ridge == false ? ink.withAlphaComponent(paint.alphaComponent) : paint
     let a = NSMutableAttributedString(
       string: s, attributes: [.font: font, .foregroundColor: tint, .kern: tracking])
     if a.length > 0 { a.removeAttribute(.kern, range: NSRange(location: a.length - 1, length: 1)) }
-    if scene?.ridge == false && scene?.needsBacking != true {
+    if scene?.ridge == false {
+      // Contrast follows the individual glyphs, even on a patterned wallpaper.
+      let busy = scene?.busy == true
+      let strong = scene?.strongContrast == true && split == nil
+      let contrast = (split ?? lightInk) ? NSColor.black : NSColor.white
+      if strong {
+        // An optical halo stays soft at all edges, even on a high-frequency pattern.
+        let ctx = NSGraphicsContext.current!.cgContext
+        ctx.saveGState()
+        ctx.translateBy(x: 172, y: y)
+        ctx.scaleBy(x: 1, y: min(0.45, font.pointSize * 1.15 / 156 + 0.035))
+        NSGradient(colors: [contrast.withAlphaComponent(0.92 * paint.alphaComponent),
+                            contrast.withAlphaComponent(0.67 * paint.alphaComponent),
+                            contrast.withAlphaComponent(0)],
+                   atLocations: [0,0.68,1], colorSpace: .sRGB)!
+          .draw(fromCenter: .zero, radius: 0, toCenter: .zero, radius: 170, options: [])
+        ctx.restoreGState()
+      }
       let shade = NSShadow()
-      shade.shadowColor = (lightInk ? NSColor.black : NSColor.white).withAlphaComponent(
-        scene?.busy == true ? 0.89 : 0.32)
-      shade.shadowBlurRadius = scene?.busy == true ? 4 : 6
+      shade.shadowColor = contrast.withAlphaComponent(strong ? 0.98 : busy ? 0.84 : 0.34)
+      shade.shadowBlurRadius = strong ? 3.3 : busy ? 4.5 : 6
       shade.shadowOffset = .zero
       shade.set()
+      if strong {
+        let edge: [NSAttributedString.Key: Any] = [
+          .strokeWidth: -min(1.5, max(0.55, font.pointSize / 65)),
+          .strokeColor: contrast.withAlphaComponent(tint.alphaComponent * 0.92),
+        ]
+        if clock, let offsets = Lettering.timeCells(s, font, tracking: tracking) {
+          for (digit, offset) in zip(s, offsets) {
+            var attrs = edge
+            attrs[.foregroundColor] = tint
+            attrs[.font] = font
+            let run = NSAttributedString(string: String(digit), attributes: attrs)
+            run.draw(at: Pt(x: 172 + offset - run.size().width / 2, y: y - run.size().height / 2))
+          }
+          return
+        }
+        a.addAttributes(edge, range: NSRange(location: 0, length: a.length))
+      }
     }
     if clock && Lettering.clock(s, at: Pt(x: 172, y: y), font: font, color: tint, tracking: tracking) { return }
     let size = a.size()
@@ -513,6 +573,16 @@ final class Summit: NSView {
     let horizon = aligned ?? self.horizon
     let t = max(0, min(1, fraction))
     if let scene, !scene.ridge {
+      if let field = scene.field {
+        let c = NSGraphicsContext.current!.cgContext
+        c.saveGState()
+        let k = aligned == nil ? 0.755 : 0.77
+        c.translateBy(x: 172 - 220 * k, y: scene.markY - 96 * k)
+        c.scaleBy(x: k, y: k)
+        paintField(field, progress: t, response: 0, focus: aligned != nil)
+        c.restoreGState()
+        return
+      }
       design(scene, t, focus: aligned != nil)
       return
     }
@@ -563,8 +633,7 @@ final class Summit: NSView {
       + ["日", "一", "二", "三", "四", "五", "六"][cal.component(.weekday, from: now) - 1]
     let complete = finished != nil
     let ratio = demo ? 1 - remaining / 12 : complete ? 1 : (timing ? 1 - remaining / Double(minutes * 60) : 0)
-    clockBacking()
-    scenery(ratio)
+    if !detached { scenery(ratio) }
     let run = deadline != nil
     if demo || complete {
       let progress = complete ? 1 : 1 - remaining / 12
@@ -581,13 +650,17 @@ final class Summit: NSView {
       }
       if appear > 0 {
         let paint = (lightInk ? color(0xfff5e7) : color(0x522c35)).withAlphaComponent(0.94 * appear)
-        inked("2027", 85 + 16 * (1 - appear), NSFont(name: "Baskerville", size: 108) ?? f, 5, paint)
-        inked(yearWords, 165 + 20 * (1 - appear), .systemFont(ofSize: 15, weight: .medium), 1.1, paint)
+        let compact = detached && demo && plan?.message != nil
+        let yearY: Double = compact ? 45 : detached ? 63 : 85
+        let textY: Double = compact ? 91 : detached ? 132 : 165
+        inked("2027", yearY + 12 * (1 - appear), NSFont(name: "Baskerville", size: compact ? 70 : 108) ?? f, 5, paint)
+        inked(yearWords, textY + 12 * (1 - appear), .systemFont(ofSize: 15, weight: .medium), 1.1, paint)
         if demo, let msg = plan?.message {
           let shade = lightInk ? color(0x161b2e, 0.6 * appear) : color(0xffedd6, 0.62 * appear)
           let halo = NSGradient(colors: [shade, shade.withAlphaComponent(0)])!
-          halo.draw(
-            fromCenter: Pt(x: 172, y: 218), radius: 0, toCenter: Pt(x: 172, y: 218), radius: 125, options: [])
+          if !detached {
+            halo.draw(fromCenter: Pt(x: 172, y: 218), radius: 0, toCenter: Pt(x: 172, y: 218), radius: 125, options: [])
+          }
           let punctuation = CharacterSet(charactersIn: "，。！、？… ,.")
           let split = (1..<max(1, msg.count)).filter { index in
             guard (msg.count - 15...15).contains(index) else { return false }
@@ -597,7 +670,8 @@ final class Summit: NSView {
           let middle = msg.count > 15 ? (split ?? (msg.count + 1) / 2) : msg.count
           let lines = [String(msg.prefix(middle)), String(msg.dropFirst(middle))]
           for (i, s) in lines.enumerated() where !s.isEmpty {
-            inked(s, 211 + Double(i) * 29 + 14 * (1 - appear), Lettering.intention(19), 0.25, paint)
+            let lineY = detached ? 122 + Double(i) * 24 : 211 + Double(i) * 29
+            inked(s, lineY + 7 * (1 - appear), Lettering.intention(detached ? 17 : 19), 0.25, paint)
           }
         }
       }
@@ -615,16 +689,24 @@ final class Summit: NSView {
           part, 110 + (Double(idx) - Double(parts.count - 1) / 2) * size * 1.2, Lettering.intention(size),
           size * Lettering.cardSpacing, umber)
       }
-      if over { glyph(run ? "pause.fill" : "play.fill", 172, Double(scene?.markY ?? 222), 16, headline) }
+      if over || artHover { glyph(run ? "pause.fill" : "play.fill", 172, detached ? 150 : Double(scene?.markY ?? 222), 16, headline) }
       return
     }
-    if !quiet || over || lit {
+    if !quiet || over || artHover || lit {
       let size = 86.0
       let base = NSFont.monospacedDigitSystemFont(ofSize: size, weight: scene?.busy == true ? .regular : .light)
       let custom = style == 1 ? (NSFont(name: "Baskerville", size: size) ?? base) : base
       let tone = scene?.ridge == false ? headline : (style == 1 ? color(0x70382c, 0.90) : color(0x502936, 0.86))
       inked(date, 26, .systemFont(ofSize: 14, weight: .medium), 1.9, tone)
       inked(timeLabel, 87, custom, -1.8, tone, clock: true)
+    }
+    if scene?.ridge == false {
+      if hasLetter && over { label("拆信", giftRect.midX, giftRect.midY, 13, headline, .medium, 1) }
+      if lit || over || artHover || !note.isEmpty {
+        let hint = !note.isEmpty ? note : lit ? "松手试读" : primaryTitle
+        inked(hint, 149, .systemFont(ofSize: 13, weight: .semibold), 0.5, headline)
+      }
+      return
     }
     if hasLetter && over {
       let f = giftRect.insetBy(dx: over ? 2 : 12, dy: over ? 5 : 6)
@@ -639,9 +721,6 @@ final class Summit: NSView {
       let hint = !note.isEmpty ? note : lit ? "松手试读" : primaryTitle
       if !note.isEmpty || complete || timing {
         capsule(hint, 56, 165, 232, 31, 14, color(0x51293b, 0.89), white)
-      } else if let scene, !scene.ridge {
-        let y = min(310, scene.markY + (scene.motif == .sun ? 65 : 48))
-        capsule(hint, 99, y - 14, 146, 28, 13, color(0x111820, 0.72), white)
       } else {
         let h = horizon ? 235.0 : 220.0
         glyph(lit ? "text.quote" : "play.fill", 172, h - 14, 18, sand)

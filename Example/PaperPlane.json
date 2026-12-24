@@ -1,0 +1,29 @@
+{
+  "mode": "gift",
+  "scope": "all",
+  "wallpaper": "keep",
+  "tools": ["resume","habit"],
+  "habit": "散步十分钟",
+  "fill": ["rest"],
+  "cards": [
+    {"template":"Letter","side":"right","data":{
+      "title":"等你忙完了",
+      "lines":["拍了那么多次日落，","下一次，留几分钟给自己。","等天色暗下来再回去，","那几分钟不用拍给谁看。"]
+    }}
+  ],
+  "motif": "ink",
+  "skyLines": [
+    [[34,43],[73,5],[48,64],[34,43]],
+    [[48,64],[73,5],[56,85],[48,64]],
+    [[48,64],[48,96],[52,72],[48,64]],
+    [[4,66],[14,74],[26,76],[42,70]]
+  ],
+  "action": "card",
+  "target": "Letter.html",
+  "words": ["取景","试一试","远方","自己"],
+  "goals": [
+    {"title":"留一张给自己","target":12,"count":0},
+    {"title":"关机去散步","target":48,"count":0},
+    {"title":"寄一张明信片","target":4,"count":0}
+  ]
+}

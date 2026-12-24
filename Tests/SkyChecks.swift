@@ -7,7 +7,7 @@ var galleryTime: Date {
 }
 
 // A test backdrop for moon/stars where the example album has no night photo.
-@MainActor private func dusk(_ url: URL, stars: Bool) throws {
+@MainActor func dusk(_ url: URL, stars: Bool) throws {
   let size = CGSize(width: 1920, height: 1080)
   let bounds = Box(origin: .zero, size: size)
   try snapshot(url, size: size) {
@@ -41,7 +41,7 @@ var galleryTime: Date {
   }
 }
 
-@MainActor private func paintSky(
+@MainActor func paintSky(
   _ file: URL, _ wallpaper: URL, _ size: CGSize, _ plan: DeskPlan, _ scene: Composition,
   phase: Double? = nil, at clock: Date = galleryTime
 ) throws {
@@ -49,6 +49,7 @@ var galleryTime: Date {
   let sun = Summit(frame: Box(x: 0, y: 0, width: 344, height: 344))
   sun.plan = plan
   sun.scene = scene
+  sun.detached = scene.field != nil
   sun.horizon = scene.ridge
   try snapshot(file, size: size) {
     let k = max(size.width / bg.size.width, size.height / bg.size.height)
@@ -60,10 +61,12 @@ var galleryTime: Date {
       hints: [.interpolation: NSImageInterpolation.high.rawValue])
     let ctx = NSGraphicsContext.current!.cgContext
     ctx.saveGState()
+    ctx.clip(to: scene.clockFrame)
     ctx.translateBy(x: scene.frame.minX, y: scene.frame.minY)
     ctx.scaleBy(x: scene.frame.width / 344, y: scene.frame.height / 344)
     if let phase { sun.scenery(phase, aligned: scene.ridge) } else { sun.clockFace(at: clock) }
     ctx.restoreGState()
+    if let field = scene.field, phase == nil { paintArtwork(sun, field) }
   }
 }
 
@@ -91,7 +94,7 @@ var galleryTime: Date {
       let file = dest.appendingPathComponent(name + ".jpg")
       try paintSky(file, path, size, plan, scene)
       if size.width == 1920 {
-        if tiles[scene.motif] == nil { tiles[scene.motif] = (file, scene.frame) }
+        if tiles[scene.motif] == nil { tiles[scene.motif] = (file, scene.clockFrame.union(scene.field?.box ?? scene.frame)) }
         if scene.contour != nil {
           for t in [0.48, 0.9] {
             try paintSky(dest.appendingPathComponent("sun-\(t).jpg"), path, size, plan, scene, phase: t)
@@ -127,10 +130,10 @@ var galleryTime: Date {
     }
   }
   try challengeChecks(dest)
-  let grid: [Motif] = [.sun, .moon, .ripple, .arc, .constellation, .glint]
+  let grid: [Motif] = [.sun, .moon, .mistbow, .arc, .constellation, .glint]
   if grid.allSatisfy({ tiles[$0] != nil }) {
-    let span: CGFloat = 600
-    let height: CGFloat = 480
+    let span: CGFloat = 830
+    let height: CGFloat = 664
     let size = CGSize(width: span * 3 + 12, height: height * 2 + 6)
     try snapshot(dest.appendingPathComponent("Elements.jpg"), size: size) {
       color(0xfaf8f5).setFill()
@@ -143,7 +146,7 @@ var galleryTime: Date {
           x: CGFloat(index % 3) * (span + 6), y: CGFloat(index / 3) * (height + 6), width: span, height: height)
         ctx.saveGState()
         ctx.clip(to: box)
-        let origin = Pt(x: box.midX - frame.midX, y: box.minY - max(0, frame.minY - 76))
+        let origin = Pt(x: box.midX - frame.midX, y: box.midY - max(height * 0.5, frame.midY))
         bg.draw(
           in: Box(origin: origin, size: bg.size), from: .zero, operation: .copy, fraction: 1,
           respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
@@ -207,8 +210,9 @@ var galleryTime: Date {
     if kind == "paper" || kind == "ink" {
       assertDesk("automatic text polarity " + kind, scene.dark == (kind == "ink"))
     }
+    if kind == "split" { assertDesk("clock changes ink across a sharp boundary", scene.leftInkIsLight == false) }
     if kind == "texture" || kind == "split" {
-      assertDesk("extra contrast " + kind, scene.busy && scene.needsBacking && scene.selectable == [.glint])
+      assertDesk("extra contrast " + kind, scene.busy && scene.strongContrast && scene.selectable == [.glint])
     }
   }
   // Odd widths, asymmetric menu and Dock insets, and one extreme panorama.
@@ -220,4 +224,14 @@ var galleryTime: Date {
       "safe original wallpaper fit \(w)",
       safe.contains(frame.frame) && abs(frame.frame.midX - size.width / 2) < 0.001 && !frame.dark)
   }
+}
+
+@MainActor func paintArtwork(_ sun: Summit, _ field: SkyField) {
+  let ctx = NSGraphicsContext.current!.cgContext
+  ctx.saveGState()
+  ctx.clip(to: field.box)
+  ctx.translateBy(x: field.box.minX, y: field.box.minY)
+  ctx.scaleBy(x: field.box.width / SkyField.canvas.width, y: field.box.height / SkyField.canvas.height)
+  sun.paintField(field, progress: 0, response: 0, focus: false)
+  ctx.restoreGState()
 }

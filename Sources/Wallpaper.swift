@@ -70,7 +70,7 @@ struct SkySample {
       let allowed: Set<String> = [
         "sky", "blue_sky", "cityscape", "skyscraper", "fire", "lava",
         "moon", "sun", "snow", "lake", "beach", "river", "night", "night_sky", "stars", "sunset_sunrise",
-        "mountain", "forest", "waterfall", "ocean",
+        "mountain", "forest", "waterfall", "ocean", "woodland", "tree", "foliage", "flower", "blossom", "cherry_blossom",
       ]
       hints = Set(
         (classify.results ?? []).filter {
@@ -185,6 +185,20 @@ struct SkySample {
     }
     return false
   }
+  // When the scene classifier returns only "sunset", a reflection underneath
+  // a dark shore is enough for subtle highlights, never enough to infer a boat.
+  var reflectsSky: Bool {
+    guard sceneHints.contains("sunset_sunrise") else { return false }
+    var columns = 0
+    for x in [0.25,0.40,0.55,0.70] {
+      func band(_ y: CGFloat) -> Stats { measure(Box(x: x, y: y, width: 0.09, height: 0.055)) }
+      let top = band(0.05), bottom = band(0.57)
+      let shore = [0.22,0.29,0.36,0.43].map { band($0).brightness }.min() ?? 1
+      if top.r > top.b + 0.16 && bottom.r > bottom.b + 0.09 && bottom.texture < 0.17
+        && min(top.brightness, bottom.brightness) > shore + 0.19 { columns += 1 }
+    }
+    return columns >= 2
+  }
   struct Stats {
     let r: Double, g: Double, b: Double, texture: Double
     var brightness: Double { 0.213 * r + 0.715 * g + 0.072 * b }
@@ -283,17 +297,25 @@ struct SkySample {
     let guide = Guides.current
     var scene = Composition.build(
       size: size, plan: plan, original: original, sample: sampled,
-      obstacles: obstacles, safe: guide.safe)
+      obstacles: obstacles + finder.own, safe: guide.safe)
     if plan.showSky {
       scene = scene.fitting(guide, avoiding: obstacles + finder.own)
     }
-    current = scene
     let axis =
-      plan.showSky && guide.safe.contains(scene.frame) && Place.fits(scene.frame, obstacles, 4)
-      ? [scene.frame] : []
+      plan.showSky && guide.safe.contains(scene.clockFrame) && Place.fits(scene.clockFrame, obstacles, 4)
+      ? [scene.clockFrame] : []
     let folders = plan.folders ?? []
     shelfAnchors = guide.folderLine(
       avoiding: obstacles + axis, finder: finder.measured ? finder.metrics : nil, count: folders.count)
+    // Real folders take priority. Re-score when their reserved labels or icons
+    // intersect a proposed field, including before Finder supplies its bounds.
+    if plan.showSky, let field = scene.field, !Place.fits(field.box, shelfBoxes, 4) {
+      let reserved = obstacles + finder.own + shelfBoxes
+      scene = Composition.build(
+        size: size, plan: plan, original: original, sample: sampled,
+        obstacles: reserved, safe: guide.safe).fitting(guide, avoiding: reserved)
+    }
+    current = scene
     return current
   }
 

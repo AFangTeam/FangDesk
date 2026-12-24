@@ -10,21 +10,86 @@ const unique = a => Array.isArray(a) && new Set(a).size===a.length
 const stages = ["folders","widgets","surprise"]
 const modes = ["classic","create","gift"]
 const extraTools=["resume","rest","water","palette","habit","milestone"]
-const skyNames = ["auto","sun","moon","constellation","ripple","arc","glint","flight","planet","sprig","sail"]
+const skyNames = ["auto","sun","moon","constellation","ripple","arc","glint","flight","planet","sprig","sail",
+    "aurora","meteor","fireflies","mistbow","tide","petals","trace","ink"]
 const groups = ["media","audio","projects","images","captures","documents","admin","archives","other"]
 const skyActions = ["focus","progress","plan","unfold","reflection","card","water","rest","habit"]
+// These short recipes are input only. Never persist the recipe in setup.json or a status report.
+const templates = {Letter:"4x4",Pack:"2x1",NextTrain:"2x1",CallHome:"4x4"}
+function checkTemplate(card) {
+    const name=card.template, data=card.data
+    check(keys(card,["template","side","data"]) && text(name,16) &&
+        Object.prototype.hasOwnProperty.call(templates,name) && object(data),"Unknown card template or missing data")
+    if(name==="Letter") {
+        check(keys(data,["title","lines"]) && text(data.title,7) && Array.isArray(data.lines)
+          && data.lines.length>=1 && data.lines.length<=4 && data.lines.every(v=>text(v,13)),
+          "Letter needs a title of at most 7 characters and 1–4 lines up to 13 characters each")
+    } else if(name==="Pack") {
+        check(keys(data,["title","items"]) && text(data.title,6) && unique(data.items) &&
+          data.items.length===4 && data.items.every(v=>text(v,4)),
+          "Pack needs a short title and four distinct labels up to 4 characters each")
+    } else if(name==="NextTrain") {
+        const d=data.departures
+        check(keys(data,["name","departures","days","lead"]) && text(data.name,7) &&
+          unique(d) && d.length>=1 && d.length<=96 && d.every((s,i)=>text(s,5) &&
+          /^([01]\d|2[0-3]):[0-5]\d$/.test(s) && (!i || s>d[i-1])) &&
+          unique(data.days) && data.days.length>0 && data.days.every(n=>Number.isInteger(n) && n>=0 && n<=6) &&
+          Number.isInteger(data.lead) && data.lead>=1 && data.lead<=180,
+          "NextTrain needs the route, sorted local HH:MM departures, weekdays 0–6 and 1–180 minutes of lead time")
+    } else {
+        check(keys(data,["cities","minutes"]) && Number.isInteger(data.minutes) && data.minutes>=1 && data.minutes<=90 &&
+          Array.isArray(data.cities) && data.cities.length===2 && data.cities.every(c=>
+            keys(c,["name","zone","start","end"]) && text(c.name,5) && text(c.zone,56) &&
+            /^[A-Za-z0-9_+\/-]+$/.test(c.zone) && !$.NSTimeZone.timeZoneWithName(c.zone).isNil() &&
+            Number.isInteger(c.start) && Number.isInteger(c.end) && c.start>=0 && c.end<=1440 && c.end-c.start>=data.minutes),
+          "CallHome needs two named time zones and same-day windows in local minutes")
+    }
+}
+function recipes(input) {
+    check(object(input) && (!("cards" in input) || Array.isArray(input.cards)),"Expected a plan and optional cards array")
+    const list=(input.cards||[]).filter(c=>object(c) && "template" in c)
+    if(list.length) {
+        check(["create","gift"].includes(input.mode) && ["all","widgets"].includes(input.scope||"all"),
+          "Add templates to a personalized widgets or full setup")
+        list.forEach(checkTemplate)
+        check(unique(list.map(c=>c.template)),"Only one copy of each template fits a draft")
+    }
+    return list
+}
+function fillTemplate(input,name,file) {
+    const card=recipes(input).find(c=>c.template===name)
+    check(card,"Missing card data")
+    const body=ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(file,$.NSUTF8StringEncoding,null))
+    const slot=/<script type="application\/json" id="settings">[^<]*<\/script>/g
+    check((body.match(slot)||[]).length===1,"Template missing its data slot")
+    // JSON stays inert even with literal closing tags, replacement tokens or HTML in a label.
+    const data=JSON.stringify(card.data).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026")
+    return body.replace(slot,()=>'<script type="application/json" id="settings">'+data+'</script>')
+}
 function catalog() {
     const sizes={hour:["2x1"],calendar:["1x1","2x1"],wishes:["1x1","2x1"],photo:["1x1","2x1","4x4"],year:["4x4"]}
     for(const k of extraTools)sizes[k]=["1x1","2x1"]
     return {reference:"Optional host features. For free creation start with the person. Reuse, adapt or build independently.",
         folders:{min:3,max:5,groups,precedence:["longest keyword","extension","group","other"],omitFolders:"local adaptive",categoryNames:"group to personal label"},
         tools:Object.keys(sizes).filter(k=>k!=="wishes"),sizes,annual:"wishes",fill:["photo"].concat(extraTools),
+        templates,templateExample:{template:"Pack",data:{title:"出门之前",items:["钥匙","耳机","水壶","充电线"]}},
         motifs:skyNames,actions:skyActions,links:{reflection:"resume",plan:"hour",progress:"wishes",habit:"habit",water:"water",rest:"rest"},
-        scenes:{flight:"clear sky",planet:"night",sprig:"forest",sail:"calm water"},availability:"live skyChoices only"}
+        scenes:{flight:"clear sky",planet:"night",sprig:"forest",sail:"calm water",aurora:"dark open sky",
+            meteor:"night sky",fireflies:"shaded foliage",mistbow:"waterfall spray",tide:"water reflections",
+            petals:"blossoms",trace:"personal star path",ink:"original silhouette from skyLines"},
+        skyLines:"Personal drawing for trace (lit vertices) or ink (filled loops and open lines). 1-6 paths, 2-24 points each, 64 total. Each [x,y] from 0 to 100. No text or executable code.",
+        availability:"live skyChoices only"}
 }
-const sky = ["motif","caption","message","minutes","colors","placement","drawing","action","target","rehearse"]
+const sky = ["motif","skyLines","caption","message","minutes","colors","placement","drawing","action","target","rehearse"]
 const design = ["workspace","layout","chapters","organize","folders","autoFolders","categoryNames","cards","tools","fill","habit","milestone","action","target","rehearse"]
-const regular = ["version","mode","wallpaper","motif","caption","message","words","minutes","colors","goals","placement","drawing"]
+const regular = ["version","mode","wallpaper","motif","skyLines","caption","message","words","minutes","colors","goals","placement","drawing"]
+function checkSkyLines(lines) {
+    check(Array.isArray(lines) && lines.length>=1 && lines.length<=6 &&
+        lines.every(line=>Array.isArray(line) && line.length>=2 && line.length<=24 &&
+            line.every(p=>Array.isArray(p) && p.length===2 && p.every(n=>Number.isFinite(n) && n>=0 && n<=100)) &&
+            line.some(p=>Math.hypot(p[0]-line[0][0],p[1]-line[0][1])>=4)) &&
+        lines.reduce((n,line)=>n+line.length,0)<=64,"Use 1–6 nonempty sky lines, 2–24 distinct points per line and at most 64 points in 0–100")
+}
 function inspectLayout(spec,plan) {
     check(keys(spec,["basis","reserved","positions","omit"]),"Unknown layout key")
     const basis=spec.basis||[], avoid="reserved" in spec?spec.reserved:[], hide="omit" in spec?spec.omit:[]
@@ -50,6 +115,10 @@ function inspect(plan,files) {
     if("layout" in plan)inspectLayout(plan.layout,plan)
     check(files.length<=8 && (current || plan.mode!=="create" || files.length>0),"Missing / too many cards")
     if("motif" in plan) check(skyNames.concat(["lantern","kite","drawing"]).includes(plan.motif),"Unknown motif")
+    if("skyLines" in plan) {
+        check(current && Array.isArray(plan.chapters) && plan.chapters.includes("surprise"),"Enable the clock chapter for skyLines")
+        checkSkyLines(plan.skyLines)
+    }
     if("caption" in plan) check(text(plan.caption,16),"caption must be 1–16 characters")
     if("minutes" in plan) check([5,15,25,45,60,90].includes(plan.minutes),"Unsupported duration")
     if("colors" in plan) check(Array.isArray(plan.colors) && plan.colors.length===2 &&
@@ -137,7 +206,8 @@ function inspect(plan,files) {
 function read(path) {
     const data=$.NSData.dataWithContentsOfFile(path)
     check(data && data.length<=65536,"Invalid file")
-    return JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data,$.NSUTF8StringEncoding)))
+    try { return JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data,$.NSUTF8StringEncoding))) }
+    catch(e) { throw Error("Invalid UTF-8 JSON input") }
 }
 // A one-word direction covers all native controls. Explicit per-card overrides can
 // be placed in the draft afterwards without recompiling the application.
@@ -159,6 +229,14 @@ function paletteFor(input) {
     return JSON.stringify({version:1,widgets},null,2)
 }
 function compose(input,base) {
+    if(recipes(input).length) {
+        input=Object.assign({},input,{cards:input.cards.map(c=>{
+            if(!("template" in c))return c
+            const file=c.template+".html"
+            check(!base || !(base.cards||[]).some(b=>b.file===file),"A prior card uses that name. Use a new profile or retain the existing card")
+            return Object.assign({file,size:templates[c.template]},"side" in c?{side:c.side}:{})
+        })})
+    }
     // Interview guidance is for the agent only. Never copy it into the app, echo it or evaluate it.
     if(object(input) && "agentBrief" in input) {
         check(input.mode==="gift" && (input.scope==="all" || input.scope==="widgets") && text(input.agentBrief,512),
@@ -263,7 +341,7 @@ function landscape(url) {
         const h=$.VNImageRequestHandler.alloc.initWithURLOptions(url,$.NSDictionary.dictionary)
         if(!h.performRequestsError($.NSArray.arrayWithObject(q),null))return []
         const allow=["cityscape","skyscraper","sky","blue_sky","cloudy","stars","night","night_sky",
-                     "mountain","forest","waterfall","ocean","beach","lake","snow","sunset_sunrise","lava","fire"]
+                     "mountain","forest","woodland","tree","foliage","flower","blossom","cherry_blossom","waterfall","ocean","beach","lake","river","snow","sunset_sunrise","lava","fire"]
         const tags=[], results=q.results
         for(let i=0;i<results.count && tags.length<4;i++){
             const value=results.objectAtIndex(i), name=ObjC.unwrap(value.identifier)
@@ -276,7 +354,8 @@ function inspectTheme(theme,files) {
     const allowed=catalog().sizes
     const hex=x=>typeof x==="string" && x.length===7 && /^#[a-fA-F0-9]{6}$/.test(x)
     const unit=x=>Number.isFinite(x)&&x>=0&&x<=1
-    check(keys(theme,["version","widgets","motif"]) && theme.version===1 && keys(theme.widgets,Object.keys(allowed)),"Theme.json version 1 and native widget names required")
+    check(keys(theme,["version","widgets","motif","skyLines"]) && theme.version===1 && keys(theme.widgets,Object.keys(allowed)),"Theme.json version 1 and native widget names required")
+    if("skyLines" in theme)checkSkyLines(theme.skyLines)
     if("motif" in theme)check(skyNames.includes(theme.motif),"Choose a motif from skyChoices or auto")
     const used=new Set()
     for (const k of Object.keys(theme.widgets)) {
@@ -302,6 +381,8 @@ function inspectTheme(theme,files) {
     return "Theme OK"
 }
 function run(args) {
+    if(args[0]==="templates")return recipes(read(args[1])).map(c=>c.template).join(" ")
+    if(args[0]==="fill-card")return fillTemplate(read(args[1]),args[2],args[3])
     if(args[0]==="catalog")return JSON.stringify(catalog())
     if(args[0]==="layout-request"){
         const p=read(args[1])
@@ -362,7 +443,7 @@ function run(args) {
         const p=read(args[1])
         const creative=p.version===2 && p.mode==="gift" && ["all","widgets"].includes(args[3])
         return JSON.stringify({mode:p.mode,workspace:p.workspace||"merge",wallpaper:args[2]||p.wallpaper,chapters:p.chapters,tools:p.tools,
-            ...(creative?{agentNote:"Host setup only. Use permitted memories or present needs to build and test a useful personal interaction. Templates are optional. Setup alone cannot verify that work."}:{}),
+            ...(creative?{agentNote:"Host setup only. Use permitted memories or present needs to build and test a useful personal interaction. For a full desktop consider a wallpaper detail linked to that action. Templates are optional. Setup alone cannot verify that work."}:{}),
             cards:(p.cards||[]).map(c=>[c.file,c.size]),hasFolderPlan:!!p.folders,folderMode:p.autoFolders?"local":(p.folders||[]).length,fill:p.fill,organize:p.organize,hasNote:!!p.message,hasGoals:!!p.goals,action:p.action})
     }
     if(args[0]==="retain-goals"){

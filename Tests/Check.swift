@@ -80,6 +80,16 @@ import WebKit
           try checkNativeDesktop(dest)
           exit(0)
         }
+        if args[4] == "--cards" {
+          try await checkPersonalCards(dest, examples: URL(fileURLWithPath: args[3]).deletingLastPathComponent())
+          exit(0)
+        }
+        if args[4] == "--immersion" {
+          try checkImmersion(dest)
+          try contactSheet(dest)
+          try await checkComposedScene(dest)
+          exit(0)
+        }
         if args[4] == "--skies" {
           try await skyChecks(dest)
           exit(0)
@@ -153,6 +163,7 @@ import WebKit
         card.stop()
         let examples = URL(fileURLWithPath: args[3]).deletingLastPathComponent()
         try await checkCallHome(dest, examples: examples)
+        try await checkPersonalCards(dest, examples: examples)
         try gallery(dest, examples: examples)
         try checkRails(dest)
         try checkOrganizer(dest)
@@ -160,6 +171,8 @@ import WebKit
         try await checkPort(dest, examples: examples)
         try await exercise(dest, examples: examples)
         try await runDesktops(dest, examples: examples)
+        try checkImmersion(dest)
+        try await checkComposedScene(dest)
         try await skyChecks(dest)
         try await v4Checks(dest, examples: examples)
         try await checkSolo(dest, examples: examples)

@@ -185,6 +185,7 @@ extension Mountain {
     var result = [String: Box]()
     for (k, t) in tiles where t.isVisible { result[k.styleKey] = t.frameOnDesk }
     for card in custom where card.panel.isVisible { result[card.spec.file] = Place.flip(card.panel.frame) }
+    if let area = skyLayer.frame { result["artwork"] = area }
     return result
   }
   var layoutClashes: Int {
@@ -200,6 +201,9 @@ extension Mountain {
     guard plan.version == 2 else { return [] }
     var reasons = [String]()
     if compacted.contains(.summit) { reasons.append("center-occupied") }
+    if summit.detached, tiles[.summit]?.isVisible == true, skyLayer.frame == nil {
+      reasons.append("artwork-needs-room")
+    }
     if compacted.contains(.wishes) { reasons.append("annual-needs-room") }
     if let bins = plan.folders, desktop.shelfCount != bins.count { reasons.append("bottom-occupied") }
     for (i, box) in desktop.finder.own.enumerated() {

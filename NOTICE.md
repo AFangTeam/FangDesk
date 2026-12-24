@@ -17,4 +17,13 @@ Only the mountain wallpaper ships in the app. Files named `album0.jpg` through `
 | `album3.jpg` | [Cristina Gottardi](https://unsplash.com/photos/CSpjU6hYo_0) |
 | `album4.jpg` | [Sander Weeteling](https://unsplash.com/photos/wind-turbine-emerging-from-fog-at-sunrise-iGDg_f_mlWo) |
 
+The four panels in [the wallpaper gallery](docs/immersive.jpg) use these photographs under the same [Unsplash License](https://unsplash.com/license). Only the rendered gallery is included in the documentation.
+
+| Panel | Photographer and original |
+|---|---|
+| Mountain night | [Zetong Li](https://unsplash.com/photos/mountains-stars-and-lake-reflect-in-a-beautiful-nightscape-aCusqffy5sY) |
+| Foggy woods | [Susan Q Yin](https://unsplash.com/photos/silhouette-photograph-of-trees-with-foggy-weather-xNLAq4U3GT8) |
+| Pine tree | [Alexey Takaev](https://unsplash.com/photos/dark-pine-tree-silhouette-in-a-foggy-landscape-i2XAzMC_VVE) |
+| Sunset on water | [Dennis Zhang](https://unsplash.com/photos/sunset-over-calm-water-with-distant-mountains-P7lvNgPDmCo) |
+
 No third-party font files, private studio content, user wallpapers, agent credentials or viewer profiles are included. Apple, Mac and macOS are trademarks of Apple Inc. FangDesk2027 is an independent project.

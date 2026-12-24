@@ -6,7 +6,7 @@ setopt pipefail
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 readonly here=${0:A:h}
-readonly version=0.8.0
+readonly version=0.9.0
 readonly owner=AFangTeam
 # The public project name changed. The published app, asset names and recovery paths stay stable.
 readonly project=FangDesk2027
@@ -14,7 +14,7 @@ readonly repository="https://github.com/$owner/$project"
 readonly asset="FangDesk-$version-macOS.zip"
 readonly base="$repository/releases/download/v$version"
 readonly root="$HOME/Library/Application Support/FangDesk/Series7"
-readonly app="$HOME/Applications/FangDesk 0.8.app"
+readonly app="$HOME/Applications/FangDesk 0.9.app"
 fail(){ print -ru2 -- "$*";exit 1; }
 show(){ print -r -- "$*"; }
 system_check(){
@@ -177,6 +177,32 @@ new_stage(){
 fetch(){
   curl -q --fail --location --proto '=https' --proto-redir '=https' --max-time 120 --retry 2 -sS "$1" -o "$2"
 }
+# Resolve only fixed, checksum-pinned HTML. The agent passes values in a local JSON file.
+# No data, personal title or path is placed in a request or shell argument.
+prepare_cards(){
+  local intent="$1" dest="$2" selected name digest source target
+  selected=$(osascript -l JavaScript "$here/plan.js" templates "$intent") || fail 'Check template data.'
+  [[ -n "$selected" ]] || return 0
+  for name in ${=selected};do
+    case "$name" in
+      CallHome) digest=4533e6e676dba3bf5ce78863cf3f4729b1864354466e3bf0d2c0cb2642022608;;
+      Letter) digest=21fdec4ffe6e070ed915423dd0181e4826cc92e9c92da8d71564adb5cd35bc96;;
+      NextTrain) digest=a501c254ccdf965f7ed1912c5b49aa77715b65b535585525ee35f4a771a8cf4f;;
+      Pack) digest=693fbbe07ee7625fe9c7ac66362d421b9046aed1c4b74d0bd22a828eea9c884b;;
+      *) fail 'Unknown template.';;
+    esac
+    target="$dest/Widgets/$name.html"
+    [[ -d "$dest/Widgets" && ! -L "$dest/Widgets" && ! -e "$target" && ! -L "$target" ]] || fail 'Existing card left unchanged.'
+    source="$here/../Example/$name.html"
+    if [[ ! -f "$source" || -L "$source" ]];then
+      new_stage
+      source="$stage/$name.html"
+      fetch "https://raw.githubusercontent.com/$owner/$project/v$version/Example/$name.html" "$source" || fail 'Cannot download the requested example.'
+    fi
+    [[ $(shasum -a 256 "$source" | awk '{print $1}') == "$digest" ]] || fail 'Card checksum mismatch.'
+    (setopt noclobber; osascript -l JavaScript "$here/plan.js" fill-card "$intent" "$name" "$source" > "$target") || fail 'Could not fill card.'
+  done
+}
 verify_app(){
   local bundle="$1"
   [[ -d "$bundle" && ! -L "$bundle" && ! -L "$bundle/Contents" && ! -L "$bundle/Contents/MacOS/FangDesk" ]] || fail 'Invalid app.'
@@ -268,8 +294,8 @@ activate(){
 verify_installed(){
   safe_root
   verify_app "$app"
-  [[ -f "$root/verified.0.8.bin.sha256" && ! -L "$root/verified.0.8.bin.sha256" ]] || fail 'Existing installation has no verification record. No changes made.'
-  [[ $(<"$root/verified.0.8.bin.sha256") == "$(shasum -a 256 "$app/Contents/MacOS/FangDesk" | awk '{print $1}')" ]] || fail 'Installed binary changed. No replacement made.'
+  [[ -f "$root/verified.0.9.bin.sha256" && ! -L "$root/verified.0.9.bin.sha256" ]] || fail 'Existing installation has no verification record. No changes made.'
+  [[ $(<"$root/verified.0.9.bin.sha256") == "$(shasum -a 256 "$app/Contents/MacOS/FangDesk" | awk '{print $1}')" ]] || fail 'Installed binary changed. No replacement made.'
 }
 # A viewer can switch the wallpaper in the app after the profile was installed.
 # Only this small preference is inherited from a same-profile receipt, never its liveness.
@@ -369,6 +395,7 @@ prepare(){
     copy_look "$(effective_look "$base")" "$dst"
     for f in "$base"/Widgets/*.html(N); do cp -X "$f" "$dst/Widgets/";done
   fi
+  if plutil -extract cards json -o - "$intent" >/dev/null 2>&1;then prepare_cards "$intent" "$dst";fi
   if [[ ! -f "$dst/Theme.json" ]];then
     local look
     look=$(osascript -l JavaScript "$here/plan.js" palette "$intent")
@@ -459,10 +486,10 @@ install_config(){
     xattr -p com.apple.quarantine "$app" >/dev/null || fail 'Missing download metadata.'
     mkdir -p "$root"
     local receipt
-    [[ ! -L "$root/verified.0.8.bin.sha256" && ! -d "$root/verified.0.8.bin.sha256" ]] || fail 'Unexpected verification record.'
+    [[ ! -L "$root/verified.0.9.bin.sha256" && ! -d "$root/verified.0.9.bin.sha256" ]] || fail 'Unexpected verification record.'
     receipt=$(mktemp "$root/verified.XXXXXXXX")
     shasum -a 256 "$app/Contents/MacOS/FangDesk" | awk '{print $1}' > "$receipt"
-    mv -f "$receipt" "$root/verified.0.8.bin.sha256"
+    mv -f "$receipt" "$root/verified.0.9.bin.sha256"
   fi
   local id
   id=$(uuidgen)

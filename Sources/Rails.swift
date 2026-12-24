@@ -36,6 +36,11 @@ extension Mountain {
       }
     }
     func hint(_ key: String) -> Pt? { policy.preferred(key, on: guide.screen) }
+    if done.contains(.summit), let field = summit.scene?.field,
+      original.safe.contains(field.box), Place.fits(field.box, occupied, 4) {
+      skyLayer.place(field, summit: summit) { [weak self] in self?.cardMenu(.summit) ?? NSMenu() }
+      occupied.append(field.box)
+    } else { skyLayer.hide() }
     for item in Item.allCases where item != .summit {
       let s = spot(item)
       tiles[item]?.locked = s.pinned
@@ -139,7 +144,7 @@ extension Mountain {
     let before = panelFrames
     let slots = g.supplementSlots(
       protected: others + shelf + Array(before.values), native: deskMap.occupied,
-      cards: Array(before.filter { $0.key != "sky" }.values))
+      cards: Array(before.filter { $0.key != "sky" && $0.key != "artwork" }.values))
     var pool = plan.fillers.filter { item in
       guard !absent.contains(item.styleKey), !files.contains(item.styleKey),
         !prefs.bool(forKey: "exclude.\(item.styleKey)"),
@@ -178,7 +183,7 @@ extension Mountain {
     let box = photo.frameOnDesk
     guard box.size == CardSize.medium.points else { return }
     let left = box.midX < guide.screen.width / 2
-    let sides = panelFrames.filter { $0.key != "sky" && $0.key != "photo" }.map(\.value) + deskMap.occupied
+    let sides = panelFrames.filter { $0.key != "sky" && $0.key != "artwork" && $0.key != "photo" }.map(\.value) + deskMap.occupied
     let opposite = sides.filter { r in
       left ? r.minX >= guide.right - 36 : r.maxX <= guide.left + 380
     }

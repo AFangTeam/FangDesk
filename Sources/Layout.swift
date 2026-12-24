@@ -216,7 +216,9 @@ final class Tile: NSPanel {
     setFrame(Place.flip(b), display: false)
     base.frame = Box(origin: .zero, size: b.size)
     let photoSmall = item == .picture && b.width == 164
-    base.bounds = Box(origin: .zero, size: photoSmall || item == .summit ? item.base : b.size)
+    var canvas = photoSmall || item == .summit ? item.base : b.size
+    if item == .summit && b.height < b.width { canvas.height = 344 * b.height / b.width }
+    base.bounds = Box(origin: .zero, size: canvas)
     inside.frame = base.bounds
     base.layer?.cornerRadius = item == .summit ? 0 : 22 * base.bounds.width / b.width
     if let v = inside as? Summit { v.syncHorizon(b) }

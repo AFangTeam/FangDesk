@@ -14,16 +14,22 @@ struct Composition {
   let adjusted: Bool
   let contour: [CGFloat]?
   let busy: Bool
-  let needsBacking: Bool
+  let strongContrast: Bool
   let markY: CGFloat
   let quietMark: Bool
+  var field: SkyField?
+  var leftInkIsLight: Bool?
+  var clockFrame: Box { field == nil ? frame : SkyField.clock(frame) }
+  var anchor: Pt {
+    field?.anchor ?? Pt(x: frame.midX, y: frame.minY + frame.height * markY / 344)
+  }
 
   var selectable: [Motif] { choices.filter { Motif.publicSet.contains($0) } }
 
   /// Preserve the axis. When the native windows leave only a small opening use a quiet, compact
   /// clock. If even that cannot fit, the host reports the conflict and leaves native windows alone.
   func fitting(_ g: Guides, avoiding obstacles: [Box]) -> Self {
-    if g.safe.contains(frame) && Place.fits(frame, obstacles, 4) { return self }
+    if g.safe.contains(clockFrame) && Place.fits(clockFrame, obstacles, 4) { return self }
     let w = g.screen.width
     let h = g.screen.height
     for d in [min(frame.width, 280), min(frame.width, 224), min(frame.width, 176)] {
@@ -38,7 +44,7 @@ struct Composition {
           return Composition(
             frame: b, motif: .glint, dark: dark, analyzed: analyzed, ridge: false,
             palette: palette.isEmpty ? [0x33282a, 0x6d4d40] : palette, choices: [.glint], recommended: .glint,
-            adjusted: true, contour: nil, busy: busy, needsBacking: true, markY: 168, quietMark: true)
+            adjusted: true, contour: nil, busy: busy, strongContrast: true, markY: 168, quietMark: true)
         }
       }
     }
@@ -68,7 +74,7 @@ struct Composition {
         frame: template, motif: .sun, dark: false, analyzed: false, ridge: true,
         palette: [], choices: [.sun], recommended: .sun,
         adjusted: oldOffset || (wanted != .auto && wanted != .sun),
-        contour: nil, busy: false, needsBacking: false, markY: 236, quietMark: false)
+        contour: nil, busy: false, strongContrast: false, markY: 236, quietMark: false)
     }
     let k = scale(size)
     let diameter = k * 344
@@ -98,7 +104,7 @@ struct Composition {
     let candidate = sample?.skyline
     let canTrace = !hot && !night && !dramatic && !city && !water && clearSky && hints.contains("mountain")
     let edge = canTrace ? candidate : nil
-    let ideal = edge.map { $0.level - 14 * k } ?? h * (city ? 0.30 : water ? 0.35 : 0.362)
+    let ideal = edge.map { $0.level - 14 * k } ?? h * (city || night ? 0.30 : water ? 0.35 : 0.362)
     var best = CGFloat.infinity
     var result = box(ideal)
     // Stay on the main display's axis. Only change elevation to protect the photo.
@@ -136,7 +142,15 @@ struct Composition {
     let dark = (ink?.brightness ?? (original ? 0.82 : 0.23)) < 0.506
     let busy = (ink?.texture ?? 0) > 0.088
     // Strong detail or opposing tones across the same line can erase half the digits.
-    let needsBacking = (ink?.texture ?? 0) > 0.325
+    let strongContrast = (ink?.texture ?? 0) > 0.325
+    var split: Bool?
+    if strongContrast, let sample {
+      let left = sample.measure(region(result, 40, 13, 122, 108))
+      let right = sample.measure(region(result, 182, 13, 122, 108))
+      if abs(left.brightness - right.brightness) > 0.53 && max(left.texture, right.texture) < 0.15 {
+        split = left.brightness < right.brightness
+      }
+    }
     let protected =
       !faces.isEmpty
       || subject.map {
@@ -147,7 +161,7 @@ struct Composition {
     let tooBusy = (detail?.texture ?? 1) > 0.14
     let traced = edge != nil && abs(result.minY + 222 * k - ideal) < 2 * k && !busy && !protected
     var pool: [Motif] = [.glint]
-    if let sample, !protected && !dramatic && !needsBacking {
+    if let sample, !protected && !dramatic && !strongContrast {
       if traced {
         pool = [.sun, .arc, .glint]
       } else if !city && !water && night && light < 0.46 && clean && !hot {
@@ -165,7 +179,7 @@ struct Composition {
       }
     }
     // The agent can name a favorite, never force it across a face, existing light source or busy crop.
-    if sample != nil && !protected && !dramatic && !needsBacking && !hot && !city && !busy && clean && !tooBusy
+    if sample != nil && !protected && !dramatic && !strongContrast && !hot && !city && !busy && clean && !tooBusy
     {
       let extra: Motif?
       if night && !water && light < 0.46 && !hints.contains("moon") {
@@ -187,6 +201,70 @@ struct Composition {
         if prefers { pool.insert(extra, at: 0) } else { pool.append(extra) }
       }
     }
+    // A mark can independently look for a surface away from the clock. Keep the
+    // calibrated ridge, protected photos and older profiles on their original axes.
+    var fields = [Motif: SkyField]()
+    if let sample, plan.version == 2, !traced, !dramatic, faces.isEmpty, !strongContrast {
+      var cache = [SkyField.Zone: SkyField]()
+      var tried = Set<SkyField.Zone>()
+      func find(_ zone: SkyField.Zone) -> SkyField? {
+        if tried.insert(zone).inserted {
+          cache[zone] = SkyField.find(
+            zone, in: sample, size: size, clock: result, safe: bounds,
+            avoiding: obstacles, lines: nil)
+        }
+        return cache[zone]
+      }
+      func offer(_ mark: Motif, in zone: SkyField.Zone, prefer: Bool = false) {
+        guard var field = find(zone) else { return }
+        if mark == .trace || mark == .ink { field.lines = plan.skyLines }
+        fields[mark] = field
+        if prefer { pool.removeAll { $0 == mark }; pool.insert(mark, at: 0) }
+        else if !pool.contains(mark) { pool.append(mark) }
+      }
+      let falls = hints.contains("waterfall")
+      let forest = !hints.isDisjoint(with: ["forest","woodland","tree","foliage"])
+      let bloom = !hints.isDisjoint(with: ["flower","blossom","cherry_blossom"])
+      for mark in pool {
+        switch mark {
+        case .ripple, .sail: offer(mark, in: .water)
+        case .moon, .planet, .flight, .constellation, .sun: offer(mark, in: .air)
+        case .sprig: offer(mark, in: .grove)
+        default: offer(mark, in: .accent)
+        }
+      }
+      if !hot && !city {
+        if falls {
+          // Mist is the surface. A floating sail or drop up in the sky is misleading.
+          pool.removeAll { $0 == .ripple || $0 == .sail }
+          offer(.mistbow, in: .mist, prefer: true)
+        } else if water && !night {
+          offer(.tide, in: .water, prefer: plan.action != .reflection && plan.action != .water)
+          offer(.ripple, in: .water, prefer: plan.action == .water)
+        }
+        if !water && !night && sample.reflectsSky { offer(.tide, in: .water, prefer: true) }
+        if night && light < 0.46 {
+          offer(.meteor, in: .air, prefer: plan.action == .unfold)
+          offer(.aurora, in: .curtain, prefer: plan.action == .focus)
+        }
+        if forest && !water && !night {
+          offer(.fireflies, in: .grove, prefer: plan.action != .habit && find(.grove)?.lightInk == true)
+          if light > 0.39 { offer(.petals, in: .grove) }
+        }
+        if bloom { offer(.petals, in: .grove, prefer: true) }
+        if !night && !water && !forest && !sample.reflectsSky && clearSky && !protected && !busy && light > 0.52 {
+          offer(.flight, in: .air, prefer: pool[0] == .arc && plan.action != nil && plan.action != .plan)
+        }
+      }
+      if !hot && !busy && !protected {
+        offer(.trace, in: .accent, prefer: plan.skyLines != nil && wanted == .auto)
+        if plan.skyLines != nil { offer(.ink, in: .accent) }
+      }
+      pool.removeAll { mark in
+        fields[mark] == nil && [.tide, .ripple, .sail, .mistbow, .petals, .fireflies, .aurora, .meteor, .trace, .ink].contains(mark)
+      }
+    }
+    if !pool.contains(.glint) { pool.append(.glint) }
     let recommended = pool[0]
     let picked = pool.contains(wanted) ? wanted : recommended
     let localEdge = picked == .sun && traced ? edge?.heights.map { ($0 - result.minY) / k } : nil
@@ -206,6 +284,6 @@ struct Composition {
       frame: result, motif: picked, dark: dark, analyzed: sample != nil, ridge: false,
       palette: palette, choices: pool, recommended: recommended,
       adjusted: oldOffset || wanted != .auto && picked != wanted, contour: localEdge,
-      busy: busy, needsBacking: needsBacking, markY: markY, quietMark: subtle)
+      busy: busy, strongContrast: strongContrast, markY: markY, quietMark: subtle, field: fields[picked], leftInkIsLight: split)
   }
 }

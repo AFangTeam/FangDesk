@@ -5,10 +5,12 @@ enum Route: String, Codable { case classic, create, gift }
 enum WallpaperChoice: String, Codable { case mountain, keep, image }
 enum Motif: String, Codable, CaseIterable {
   case auto, sun, moon, constellation, ripple, arc, glint, flight, planet, sprig, sail
+  case aurora, meteor, fireflies, mistbow, tide, petals, trace, ink
   // Decode historical profiles so their actions and wishes survive. These objects never render.
   case drawing, kite, lantern
   static let publicSet: [Motif] = [
     .auto, .sun, .moon, .constellation, .ripple, .arc, .glint, .flight, .planet, .sprig, .sail,
+    .aurora, .meteor, .fireflies, .mistbow, .tide, .petals, .trace, .ink,
   ]
   var name: String {
     switch self {
@@ -23,6 +25,14 @@ enum Motif: String, Codable, CaseIterable {
     case .planet: return "星环"
     case .sprig: return "新芽"
     case .sail: return "远帆"
+    case .aurora: return "极光"
+    case .meteor: return "流星"
+    case .fireflies: return "林间萤火"
+    case .mistbow: return "雾虹"
+    case .tide: return "浮光"
+    case .petals: return "花信"
+    case .trace: return "手绘星迹"
+    case .ink: return "剪影"
     case .drawing: return "个人线稿"
     }
   }
@@ -39,6 +49,7 @@ struct DeskPlan: Codable {
   let mode: Route
   var wallpaper: WallpaperChoice
   var motif: Motif?
+  var skyLines: [[[Double]]]?
   var message: String?
   var words: [String]?
   var colors: [String]?
@@ -95,6 +106,11 @@ struct DeskPlan: Codable {
       throw SetupIssue("需要三项有效目标，请检查目标值和完成数。")
     }
     if let minutes, ![5, 15, 25, 45, 60, 90].contains(minutes) { throw SetupIssue("专注时长无效。") }
+    if let skyLines {
+      guard version == 2 && showSky && SkyField.valid(skyLines) else {
+        throw SetupIssue("请检查壁纸星迹的点数、坐标和章节。")
+      }
+    }
     try validateDesign()
     if let placement,
       placement.count != 2 || !(0.33...0.67).contains(placement[0]) || !(0.30...0.48).contains(placement[1])

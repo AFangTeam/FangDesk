@@ -1,7 +1,6 @@
 import AppKit
 
-/// The clock, the click target and all ten marks share a 344-point optical axis.
-/// Ink, scale and motion stay in the host. A remote agent only names a preference.
+/// Optical primitives shared by the calibrated summit and the independent artwork.
 extension Summit {
   var skyTitle: String {
     return scene?.motif.name ?? "日落"
@@ -28,18 +27,18 @@ extension Summit {
       path.stroke()
     }
   }
-  private func point(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ ink: NSColor) {
+  func point(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ ink: NSColor) {
     ink.setFill()
     NSBezierPath(ovalIn: Box(x: x - r, y: y - r, width: r * 2, height: r * 2)).fill()
   }
-  private func glow(_ center: Pt, _ radius: CGFloat, _ ink: NSColor) {
+  func glow(_ center: Pt, _ radius: CGFloat, _ ink: NSColor) {
     let c = ink.usingColorSpace(.sRGB) ?? ink
     let wash = NSGradient(
       colors: [c, c.withAlphaComponent(c.alphaComponent * 0.30), c.withAlphaComponent(0)],
       atLocations: [0, 0.47, 1], colorSpace: .sRGB)!
     wash.draw(fromCenter: center, radius: 0, toCenter: center, radius: radius, options: [])
   }
-  private func littleStar(_ p: Pt, _ r: CGFloat, _ tone: NSColor) {
+  func littleStar(_ p: Pt, _ r: CGFloat, _ tone: NSColor) {
     let path = NSBezierPath()
     path.move(to: Pt(x: p.x, y: p.y - r))
     for (x, y, u, v) in [(1.0, 0.0, 0.0, -1.0), (0, 1, 1, 0), (-1, 0, 0, 1), (0, -1, -1, 0)] {
@@ -261,23 +260,7 @@ extension Summit {
     NSGradient(starting: a, ending: b)!.draw(in: disc, angle: 90)
   }
 
-  // Only the most difficult crops get a quiet translucent backing. Keep
-  // ordinary skies untouched. Match the aperture and ink of the same clock.
-  func clockBacking() {
-    guard scene?.needsBacking == true, !sceneVisible, !quiet else { return }
-    let letter = demo && plan?.message != nil
-    let height: CGFloat = letter ? 274 : demo || finished != nil ? 207 : scene?.quietMark == true ? 146 : 193
-    let bounds = Box(x: 12, y: 1, width: 320, height: height)
-    let path = NSBezierPath(roundedRect: bounds, xRadius: 32, yRadius: 32)
-    let start = lightInk ? color(0x17202c, 0.95) : color(0xfffcf6, 0.96)
-    let end = lightInk ? color(0x1c2230, 0.90) : color(0xeceff1, 0.91)
-    NSGradient(starting: start, ending: end)!.draw(in: path, angle: 90)
-    color(0xffffff, lightInk ? 0.16 : 0.46).setStroke()
-    path.lineWidth = 0.72
-    path.stroke()
-  }
-
-  func design(_ scene: Composition, _ fraction: Double, focus: Bool) {
+  func design(_ scene: Composition, _ fraction: Double, focus: Bool, fieldInk: NSColor? = nil) {
     let t = min(1.0, max(0.0, fraction))
     let ctx = NSGraphicsContext.current!.cgContext
     ctx.saveGState()
@@ -291,8 +274,8 @@ extension Summit {
     }
     if scene.quietMark && !focus && !over && !lit { return }
     ctx.translateBy(x: 172, y: scene.markY)
-    let ink = focus ? color(0xfff4d9) : headline
-    if focus || (scene.busy && !scene.needsBacking) {
+    let ink = fieldInk ?? (focus ? color(0xfff4d9) : headline)
+    if focus || (scene.busy && !scene.strongContrast) {
       let shade = NSShadow()
       shade.shadowOffset = CGSize(width: 0, height: -1)
       shade.shadowBlurRadius = 4

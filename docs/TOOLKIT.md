@@ -69,7 +69,11 @@ Use the action and motif only with the surprise chapter. Use tools and fill only
 | `rest` | Long screen sessions | Start or end a 60-second break |
 | `milestone` | A date the viewer cares about | Edit title and day. Defaults to Saturday |
 
-A known date can use `"milestone":{"title":"第一次展览","date":"2027-04-10"}`. Avoid invented dates. Retain `hour`, `year`, `calendar` or `photo` when they already fit. Use [HTML or approved integrations](AUTHORING.md) for a missing behavior. If you use the clock chapter, choose a [compatible center mark](SKY.md) and keep the clock centered.
+A known date can use `"milestone":{"title":"第一次展览","date":"2027-04-10"}`. Avoid invented dates. Retain `hour`, `year`, `calendar` or `photo` when they already fit. Use [HTML or approved integrations](AUTHORING.md) for a missing behavior. If you use the clock chapter, choose a [compatible detail in the picture](SKY.md) and keep the clock centered.
+
+## Personal interactions
+
+Ask what a tap would do for this person. When the answer is clear, pair a useful action with an appropriate part of the wallpaper. A train departure can live on a side card with birds as the way to compare the next departure. A small paper plane can open a letter. Check [short recipes](CARDS.md) and [the 18 visual choices](SKY.md). The host also accepts original numeric paths. Keep an unhelpful slot empty.
 
 ## Photos and leftovers
 

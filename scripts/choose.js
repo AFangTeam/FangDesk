@@ -85,16 +85,16 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
     const routes=en?[
         "AFang's complete desktop · low · ~3–8k tokens",
         "Adapt my desktop · medium · ~5–15k+ tokens",
-        "Let my agent create · high · ~12–40k+ tokens"
+        "Let my agent surprise me · high · ~12–40k+ tokens"
     ]:[
         "阿方同款 · 整套配齐 · 较低 · 约 3 千–8 千 Token",
         "改造我的桌面 · 中等 · 约 5 千–1.5 万以上 Token",
-        "让 Agent 自由创作 · 较高 · 约 1.2 万–4 万以上 Token"
+        "让 Agent 自由创作，给我惊喜 · 较高 · 约 1.2 万–4 万+ Token"
     ]
     const all=scope==="all"
     const mode=all?ask(en?"How much should your agent design?":"你想要怎样的桌面？",
-      en?"AFang’s mountains, sun and widget design in one go. Keep existing widgets. Review whole folders and files locally before sorting into 3–5 categories. Token estimates only.":
-      "同款配齐原版山景、太阳和组件。改造会重新搭配现有工具，自由创作会加入新工具。保留原生组件，原文件夹和散文件会一起归入 3–5 类，整理前可核对。用量为估算。",routes):["folders","widgets","surprise"].indexOf(scope)
+      en?"Get AFang’s mountains and widgets, adapt yours, or let your agent draw on what it knows about you. For option 3 this project is just a reference. Keep your widgets and review file moves first. Token estimates only.":
+      "同款配齐山景、太阳和组件。改造会重新搭配现有工具。第三项只把项目当参考，让 Agent 凭对你的了解，做能帮到你、打动你的组件。保留已有组件，整理前由你核对。用量为估算。",routes):["folders","widgets","surprise"].indexOf(scope)
     if(mode<0||mode>=3)return null
     const walls=["keep","image","mountain"]
     if(!all && existing && !walls.includes(existing))throw Error("Unknown saved wallpaper")
@@ -117,6 +117,10 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
     }
     const result={scope:scope,mode:["classic","create","gift"][mode],wallpaper:walls[wall],workspace}
     if(all||scope==="folders")result.organize="review"
+    // The stand-alone surprise chapter also uses gift. Only the full third choice hands off creative direction.
+    if(all && mode===2)result.agentBrief=en?
+        "Use what you know about me to make widgets that genuinely help me and might surprise or move me. FangDesk2027 is just a reference. Choose what to build and how. Use only permitted context. Never invent memories or expose private details.":
+        "从你对我的了解和我们之间的记忆出发，自由做出真正能帮到我、让我惊喜甚至感动的小组件。FangDesk2027 只供参考，做什么、怎么做都交给你。只用我允许使用的信息，不编造回忆，不展示隐私。"
     return result
 }
 function run(argv) {

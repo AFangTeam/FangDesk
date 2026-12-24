@@ -362,9 +362,9 @@ prepare(){
   mkdir -m 700 "$dst" "$dst/Widgets"
   if [[ "$wall" == image ]];then cp -X "$img" "$dst/Wallpaper.image";check_image "$dst/Wallpaper.image";fi
   print -r -- "$data" > "$dst/setup.json"
+  local request=$(plutil -extract scope raw "$intent" 2>/dev/null || print -r -- all)
   if [[ -n "$base" ]];then
     print -r -- "$current" > "$dst/BasedOn"
-    local request=$(plutil -extract scope raw "$intent" 2>/dev/null || print -r -- all)
     if [[ "$request" == all || "$request" == folders ]];then print -r -- review > "$dst/ReviewFolders";fi
     copy_look "$(effective_look "$base")" "$dst"
     for f in "$base"/Widgets/*.html(N); do cp -X "$f" "$dst/Widgets/";done
@@ -374,7 +374,7 @@ prepare(){
     look=$(osascript -l JavaScript "$here/plan.js" palette "$intent")
     if [[ -n "$look" ]];then show "$look" > "$dst/Theme.json";fi
   fi
-  osascript -l JavaScript "$here/plan.js" summary "$dst/setup.json"
+  osascript -l JavaScript "$here/plan.js" summary "$dst/setup.json" "" "$request"
 }
 carry(){
   local src="$1" dst="$2"

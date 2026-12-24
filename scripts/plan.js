@@ -16,7 +16,8 @@ const skyActions = ["focus","progress","plan","unfold","reflection","card","wate
 function catalog() {
     const sizes={hour:["2x1"],calendar:["1x1","2x1"],wishes:["1x1","2x1"],photo:["1x1","2x1","4x4"],year:["4x4"]}
     for(const k of extraTools)sizes[k]=["1x1","2x1"]
-    return {folders:{min:3,max:5,groups,precedence:["longest keyword","extension","group","other"],omitFolders:"local adaptive",categoryNames:"group to personal label"},
+    return {reference:"Optional host features. For free creation start with the person. Reuse, adapt or build independently.",
+        folders:{min:3,max:5,groups,precedence:["longest keyword","extension","group","other"],omitFolders:"local adaptive",categoryNames:"group to personal label"},
         tools:Object.keys(sizes).filter(k=>k!=="wishes"),sizes,annual:"wishes",fill:["photo"].concat(extraTools),
         motifs:skyNames,actions:skyActions,links:{reflection:"resume",plan:"hour",progress:"wishes",habit:"habit",water:"water",rest:"rest"},
         scenes:{flight:"clear sky",planet:"night",sprig:"forest",sail:"calm water"},availability:"live skyChoices only"}
@@ -158,6 +159,13 @@ function paletteFor(input) {
     return JSON.stringify({version:1,widgets},null,2)
 }
 function compose(input,base) {
+    // Interview guidance is for the agent only. Never copy it into the app, echo it or evaluate it.
+    if(object(input) && "agentBrief" in input) {
+        check(input.mode==="gift" && (input.scope==="all" || input.scope==="widgets") && text(input.agentBrief,512),
+            "Only the creative interview can supply an agent brief")
+        input=Object.assign({},input)
+        delete input.agentBrief
+    }
     if("tone" in input) {
         check(input.mode!=="classic" && ["all","widgets",undefined].includes(input.scope),"Use tone on a custom widget plan")
         paletteFor(input)
@@ -352,7 +360,9 @@ function run(args) {
     }
     if(args[0]==="summary"){
         const p=read(args[1])
+        const creative=p.version===2 && p.mode==="gift" && ["all","widgets"].includes(args[3])
         return JSON.stringify({mode:p.mode,workspace:p.workspace||"merge",wallpaper:args[2]||p.wallpaper,chapters:p.chapters,tools:p.tools,
+            ...(creative?{agentNote:"Host setup only. Use permitted memories or present needs to build and test a useful personal interaction. Templates are optional. Setup alone cannot verify that work."}:{}),
             cards:(p.cards||[]).map(c=>[c.file,c.size]),hasFolderPlan:!!p.folders,folderMode:p.autoFolders?"local":(p.folders||[]).length,fill:p.fill,organize:p.organize,hasNote:!!p.message,hasGoals:!!p.goals,action:p.action})
     }
     if(args[0]==="retain-goals"){

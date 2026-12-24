@@ -13,6 +13,31 @@ design_plan catalog > "$HOME/catalog.json"
 [[ $(plutil -extract sizes.water.1 raw "$HOME/catalog.json") == 2x1 && $(plutil -extract links.reflection raw "$HOME/catalog.json") == resume ]]
 [[ $(plutil -extract scenes.flight raw "$HOME/catalog.json") == "clear sky" && $(plutil -extract scenes.sail raw "$HOME/catalog.json") == "calm water" ]]
 echo 'PASS small agent catalog includes sizes, actions, scenes and groups'
+
+# Exercise the actual handoff without displaying dialogs, reading a real desktop or installing an app.
+{
+  cat scripts/choose.js
+  cat <<'JXA'
+function run() {
+    const answers=[2,0]
+    return JSON.stringify(interview(()=>answers.shift(),false))
+}
+JXA
+} | /usr/bin/osascript -l JavaScript - > "$HOME/chosen.json"
+grep -q agentBrief "$HOME/chosen.json"
+design_plan fresh "$HOME/chosen.json" "$HOME/host" > "$HOME/host-summary"
+grep -q agentNote "$HOME/host-summary"
+if grep -qE 'agentBrief|只供参考' "$HOME/host/setup.json" "$HOME/host-summary" ||
+   grep -q agentNote "$HOME/host/setup.json";then exit 2;fi
+design_plan validate "$HOME/host"
+echo '{"mode":"gift","scope":"surprise","wallpaper":"keep"}' > "$HOME/input"
+design_plan fresh "$HOME/input" "$HOME/chapter" > "$HOME/chapter-summary"
+if grep -q agentNote "$HOME/chapter-summary";then exit 3;fi
+for other in classic create;do
+  sed "s/\"gift\"/\"$other\"/" "$HOME/chosen.json" > "$HOME/not-gift"
+  if design_plan fresh "$HOME/not-gift" "$HOME/wrong-$other" >"$HOME/reject.log" 2>&1;then exit 4;fi
+done
+echo 'PASS creative handoff is transient and separate from the surprise chapter'
 for route in Writer Classic Photographer Adaptive;do
   design_plan fresh "Example/$route.json" "$HOME/$route" >/dev/null
   design_plan validate "$HOME/$route"

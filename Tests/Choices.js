@@ -10,6 +10,7 @@ function run() {
                     const r=interview((title,copy,options)=>{
                         if(n>=expected.length || options.length!==3)throw Error("Extra interview step")
                         if(!n && (options.some(s=>!/\d/.test(s)) || !/mountain|山景/.test(copy)))throw Error("Missing budget or original style")
+                        if(!n && (!/surprise|惊喜/.test(options[2]) || !/reference|参考/.test(copy)))throw Error("No creative choice")
                         if(n && hasNative && n===expected.length-1 && !/recommended|推荐/.test(options[0]))throw Error("Missing default")
                         const i=n++
                         return cancel===i?-1:expected[i]
@@ -19,12 +20,15 @@ function run() {
                     } else if(n!==expected.length || r.mode!==["classic","create","gift"][mode]||
                         r.wallpaper!==["keep","image","mountain"][wall]||r.organize!=="review"||
                         r.workspace!==["merge","rearrange","new"][place] || "tone" in r)throw Error("Wrong setup")
+                    if(r && (mode===2
+                        ? !/know about me|记忆/.test(r.agentBrief) || !/just a reference|只供参考/.test(r.agentBrief)
+                        : "agentBrief" in r))throw Error("Creative handoff missing or on the wrong route")
                     count++
                 }
             }
         for (const scope of ["folders","widgets","surprise"]) {
             const r=interview(()=>{throw Error("Repeated a settled choice")},en,scope,"image",hasNative,"merge")
-            if(!r || r.workspace!=="merge" || r.wallpaper!=="image")throw Error("Lost prior chapter")
+            if(!r || "agentBrief" in r || r.workspace!=="merge" || r.wallpaper!=="image")throw Error("Lost prior chapter")
             count++
         }
     }

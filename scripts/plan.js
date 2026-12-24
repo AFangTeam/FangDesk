@@ -138,8 +138,11 @@ function compose(input,base) {
     check(keys(input,regular.concat(design,["scope"])) && !("chapters" in input),"Invalid answer field")
     if(base)check(base.version===2,"Use a fresh profile for a legacy plan")
     const requested=scope==="all"?stages:[scope]
-    const route=input.mode||(base&&base.mode)
-    check(modes.includes(route),"Choose how much to personalize")
+    const requestedRoute=input.mode||(base&&base.mode)
+    check(modes.includes(requestedRoute),"Choose how much to personalize")
+    // Reopening a chapter must not promote an installed design or drop its original prompter.
+    const revisiting=base && scope!=="all" && base.chapters.includes(scope)
+    const route=revisiting?base.mode:requestedRoute
     const mode=base && scope!=="all"?base.mode:route
     if(base && scope==="all" && route==="classic" && (base.mode!=="classic" || (base.cards||[]).length))
         throw Error("Use fresh for a separate classic profile, or extend selected chapters")

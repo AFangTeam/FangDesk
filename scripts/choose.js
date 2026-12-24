@@ -4,18 +4,23 @@ function classifyGeometry(windows, screen, includeIDs=false) {
     let uncertain=false
     for(const w of windows) {
         const b=w.bounds
-        if(!b || !(w.layer>=1 && w.layer<=3) || w.alpha<=0.01 ||
+        if(!b || !(w.layer>=1 && w.layer<=3) ||
             b.Width<72 || b.Height<72 || b.Width>=screen.width*.85 || b.Height>=screen.height*.96 ||
             b.X>=screen.width || b.Y>=screen.height || b.X+b.Width<=0 || b.Y+b.Height<=0) continue
         const id=w.bundle
         if(id==="com.afangteam.fangdesk.series6") continue
         const apple=id==="com.apple.notificationcenterui" || id.startsWith("com.apple.widgetkit")
         // Hidden windows can belong to a different Space or a cached preview. Never reserve or capture them.
-        if(!w.visible) { if(apple)uncertain=true; continue }
+        if(!w.visible || w.alpha<=0.01) {
+            if(apple && (w.layer===2 || w.alpha>0.01))uncertain=true
+            continue
+        }
         const x=Math.max(0,b.X), y=Math.max(0,b.Y)
         const r=[x,y,Math.min(screen.width,b.X+b.Width)-x,Math.min(screen.height,b.Y+b.Height)-y]
         if(apple) {
-            if(includeIDs)r.push(w.number)
+            // Reserve intersections, but never capture across a screen edge.
+            const whole=b.X>=0 && b.Y>=0 && b.X+b.Width<=screen.width && b.Y+b.Height<=screen.height
+            if(includeIDs)r.push(whole?w.number:null)
             native.push(r)
         } else other.push(r)
     }
@@ -29,7 +34,7 @@ function desktopGeometry(includeIDs=false, checkHidden=false) {
     const screen=$.NSScreen.screens.firstObject.frame.size
     const level=$.CGWindowLevelForKey($.kCGDesktopIconWindowLevelKey)
     // An inspection may report uncertainty. Crop eligibility always uses only on-screen windows.
-    const hint=checkHidden && !includeIDs
+    const hint=checkHidden
     const raw=ObjC.castRefToObject($.CGWindowListCopyWindowInfo(hint?0:1,0))
     if(!screen.width || !screen.height || !raw || !Number(raw.count))
         throw Error("Geometry unavailable. Use a viewer-supplied screenshot or reserved areas.")
@@ -52,10 +57,18 @@ function desktopGeometry(includeIDs=false, checkHidden=false) {
     return classifyGeometry(windows,screen,includeIDs)
 }
 
+function inspection(view) {
+    const ids=view.native.map(b=>b[4])
+    const summary={...view,native:view.native.map(b=>b.slice(0,4))}
+    // setup.zsh replaces the transient IDs with a fingerprint before handing the map to the agent.
+    if(ids.length && ids.length<=32 && ids.every(i=>Number.isInteger(i)&&i>0) && new Set(ids).size===ids.length)
+        summary.windowSet=ids.join(" ")
+    return summary
+}
 function checkedCropIDs(view, approved) {
     const list=view.native
     if(!approved || approved.nativeState!=="visible" || view.nativeState!=="visible" ||
-       !list.length || list.length>32 || list.some(b=>!(Number.isInteger(b[4])&&b[4]>0)) ||
+       !inspection(view).windowSet ||
        JSON.stringify(approved.basis)!==JSON.stringify(view.basis) ||
        JSON.stringify(approved.native)!==JSON.stringify(list.map(b=>b.slice(0,4))))
         throw Error("Native widget count or bounds changed. Do not capture. Use supplied crops or reserved areas.")
@@ -84,6 +97,8 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
       "阿方同款一次配齐原版山景壁纸、太阳、小组件和整套视觉排版。改造会按你的习惯重新搭配现有组件。自由创作会设计新工具和新年惊喜。用量仅为估算。",routes):["folders","widgets","surprise"].indexOf(scope)
     if(mode<0||mode>=3)return null
     const walls=["keep","image","mountain"]
+    if(!all && existing && !walls.includes(existing))throw Error("Unknown saved wallpaper")
+    if(!all && prior && !["new","merge","rearrange"].includes(prior))throw Error("Unknown saved desktop policy")
     const wall=all&&mode===0?2:existing&&!all?walls.indexOf(existing):ask(en?"Which wallpaper?":"你想用哪张壁纸？",
       en?"Color, layout and the centered interaction follow this choice. Your system wallpaper stays unchanged.":
       "配色、两侧卡片和中央互动都会跟着画面走。不改系统壁纸。",
@@ -105,7 +120,7 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
     return result
 }
 function run(argv) {
-    if(argv[0]==="inspect")return JSON.stringify(desktopGeometry(false,true))
+    if(argv[0]==="inspect")return JSON.stringify(inspection(desktopGeometry(true,true)))
     if(argv[0]==="crop-ids")return cropIDs(argv[1])
     const app=Application.currentApplication()
     app.includeStandardAdditions=true

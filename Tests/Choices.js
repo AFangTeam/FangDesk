@@ -50,7 +50,9 @@ function run() {
     const ghost=Object.assign({},sample,{visible:false,number:123})
     const other=Object.assign({},sample,{bundle:"another.host"})
     const uncertain=classifyGeometry([ghost,other],screen,true)
-    const empty=classifyGeometry([other,Object.assign({},ghost,{alpha:0})],screen)
+    const empty=classifyGeometry([other,{...ghost,alpha:0,layer:1}],screen)
+    const hidden=classifyGeometry([{...ghost,alpha:0}],screen)
+    if(hidden.nativeState!=="uncertain" || hidden.native.length)throw Error("Hidden Apple window counted as visible or absent")
     const visible=classifyGeometry([sample,ghost,other],screen)
     const ids=classifyGeometry([sample,ghost,other],screen,true)
     if(uncertain.nativeState!=="uncertain" || uncertain.native.length || uncertain.other.length!==1 ||
@@ -58,7 +60,21 @@ function run() {
        visible.native.length!==1 || visible.native[0].length!==4 || ids.native.length!==1 ||
        ids.native[0][4]!==99 || JSON.stringify([uncertain,visible,ids]).includes("123"))
         throw Error("A cached or hidden window must not be counted, disclosed or captured")
-    if(checkedCropIDs(ids,visible)!=="99")throw Error("Valid sample rejected")
+    if(checkedCropIDs(ids,visible)!=="99" || inspection(ids).windowSet!=="99")throw Error("Valid sample rejected")
+    for(const x of [-360,1920,-1,1700]) {
+        const view=classifyGeometry([{...sample,bounds:{...sample.bounds,X:x}}],screen,true)
+        if(inspection(view).windowSet || view.native.length!==(x===-1||x===1700?1:0))
+            throw Error("Cross-screen window entered capture or did not reserve the intersection")
+    }
+    for(const bad of [[0],[-1],[4.5],[77,77],Array.from({length:33},(_,i)=>i+1)]) {
+        if(inspection({...visible,native:bad.map(n=>[9,71,360,180,n])}).windowSet)
+            throw Error("Unexpected capture ID or count accepted")
+    }
+    for(const [wall,policy] of [["broken","merge"],["keep","invalid"]]) {
+        let failed=false
+        try{interview(()=>0,false,"widgets",wall,true,policy)}catch(e){failed=true}
+        if(!failed)throw Error("Corrupt saved settings are not cancellation")
+    }
     for(const changed of [empty,uncertain,{...visible,native:[]},{...visible,basis:[1440,900]},
         {...visible,native:[[10,71,360,180]]},{...visible,native:visible.native.concat(visible.native)}]) {
         let blocked=false

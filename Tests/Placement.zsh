@@ -15,6 +15,40 @@ refuse desk crops --approved "$HOME"
 refuse desk crops --approved "$HOME/unapproved"
 [[ ! -e "$HOME/unapproved" ]]
 refuse desk ask zh all bad
+# Offline copy. Replace the image tool with a log sink. Zero screen or window access.
+fixture="$HOME/helper"
+mkdir "$fixture"
+sed 's|/usr/sbin/screencapture -xo -l "$w" "$2/$n.png"|echo "$w" >> "$HOME/calls"|' scripts/setup.zsh > "$fixture/setup.zsh"
+if grep -q 'screencapture' "$fixture/setup.zsh";then exit 4;fi
+sed '/^function run(argv)/,$d' scripts/choose.js >"$fixture/choose.js"
+cat >>"$fixture/choose.js" <<'JS'
+function run(argv){
+    const sample={bundle:"com.apple.notificationcenterui",layer:2,visible:true,alpha:1,
+        number:7123456,bounds:{X:15,Y:20,Width:344,Height:164}}
+    const view=classifyGeometry([sample,{...sample,number:7123457,bounds:{...sample.bounds,Y:200}}],
+        {width:1920,height:1080},true)
+    if(argv[0]==="inspect")return JSON.stringify(inspection(view))
+    if(argv[0]==="crop-ids")return checkedCropIDs(view,JSON.parse(argv[1]))
+    throw Error("Unexpected command")
+}
+JS
+function simulated { /bin/zsh -f "$fixture/setup.zsh" "$@" }
+simulated inspect > "$HOME/map.json"
+if grep -q '712345[67]' "$HOME/map.json";then exit 5;fi
+[[ $(plutil -extract windowSet raw -o - "$HOME/map.json" | tr -d '\n' | wc -c) -eq 64 ]]
+ln -s "$HOME/map.json" "$HOME/map-link"
+dd if=/dev/zero of="$HOME/oversize" bs=1024 count=65 2>/dev/null
+refuse simulated crops --approved "$HOME/test" "$HOME/map-link"
+refuse simulated crops --approved "$HOME/test" "$HOME/oversize"
+refuse simulated crops --approved "$fixture" "$HOME/map.json"
+sed -i '' 's/7123456/7123458/' "$fixture/choose.js"
+refuse simulated crops --approved "$HOME/test" "$HOME/map.json"
+grep -q 'Window identities changed' "$HOME/negative"
+[[ ! -e "$HOME/calls" && ! -e "$HOME/test" ]]
+simulated inspect > "$HOME/map2.json"
+simulated crops --approved "$HOME/test" "$HOME/map2.json" >/dev/null
+[[ "$(<"$HOME/calls")" == $'7123458\n7123457' ]]
+echo 'PASS offline consent, same-position replacement rejection and simulated per-window scope'
 for mode in classic create gift;do
   for policy in merge rearrange new;do
     dir="$HOME/$mode-$policy"
@@ -76,3 +110,21 @@ for pair in '"workspace":"delete"' '"layout":{"shell":"rm"}' '"organize":"review
   refuse desk fresh "$HOME/err" "$HOME/rejected"
 done
 echo 'PASS unknown operations, unsafe folders, dead sessions, duplicate cards, malformed coordinates and stale wallpaper inputs refused'
+
+# The chapter helper chooses its default creative level. Existing full designs keep their own.
+for starting in classic create gift; do
+  id=$(uuidgen)
+  cp -R "$HOME/$starting-merge" "$base/Profiles/$id"
+  echo "$id" > "$base/Current"
+  for item in folders:classic widgets:create surprise:gift; do
+    section=${item%:*}
+    next=${item#*:}
+    printf '{"scope":"%s","mode":"%s"}\n' "$section" "$next" > "$HOME/again.json"
+    dest="$HOME/revisit-$starting-$section"
+    desk prepare "$HOME/again.json" "$dest" >/dev/null
+    desk validate "$dest" >/dev/null
+    cmp "$base/Profiles/$id/setup.json" "$dest/setup.json"
+    if [[ "$starting" == gift ]];then cmp "$base/Profiles/$id/Wallpaper.image" "$dest/Wallpaper.image";fi
+  done
+done
+echo 'PASS revisiting all three chapters of each complete route preserves mode, wallpaper, actions and workspace'

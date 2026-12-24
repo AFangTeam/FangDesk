@@ -483,13 +483,28 @@ choose_sky(){
   fi
   preview_look "$src" "$1" "$current"
 }
+window_fingerprint(){
+  printf '%s' "$1" | shasum -a 256 | awk '{ print $1 }'
+}
+inspect_desktop(){
+  local result ids
+  result=$(osascript -l JavaScript "$here/choose.js" inspect) || fail 'Cannot inspect visible geometry.'
+  if ids=$(plutil -extract windowSet raw -o - - <<<"$result" 2>/dev/null);then
+    plutil -replace windowSet -string "$(window_fingerprint "$ids")" -o - - <<<"$result" | plutil -convert json -o - -
+    echo
+  else
+    show "$result"
+  fi
+}
 widget_crops(){
   [[ "$1" == --approved && -n "$2" && ! -e "$2" && ! -L "$2" ]] || fail 'Specific viewer permission and a new private local directory required.'
   [[ -n "$3" && -f "$3" && ! -L "$3" && -s "$3" && $(stat -f %z "$3") -le 65536 ]] || fail 'Supply the relevant pre-consent inspection file.'
-  local ids now n=0 w snapshot
+  local ids now n=0 w snapshot expected
   snapshot=$(<"$3")
+  expected=$(plutil -extract windowSet raw -o - - <<<"$snapshot") || fail 'No whole visible widget set in this inspection.'
+  [[ "$expected" =~ '^[a-f0-9]{64}$' ]] || fail 'Invalid window set.'
   ids=$(osascript -l JavaScript "$here/choose.js" crop-ids "$snapshot") || fail 'No capture. Request supplied crops or protected areas instead.'
-  [[ -n "$ids" ]] || fail 'No windows.'
+  [[ -n "$ids" && "$(window_fingerprint "$ids")" == "$expected" ]] || fail 'Window identities changed since approval. No capture.'
   mkdir -m 700 "$2"
   for w in ${=ids}; do
     [[ "$w" == <-> && "$w" -gt 0 ]] || fail 'Unexpected window.'
@@ -518,7 +533,7 @@ system_check
 case "${1:-}" in
  summary) summary;;
  ask) interview "${2:-zh}" "${3:-all}" "${4:-auto}";;
- inspect) osascript -l JavaScript "$here/choose.js" inspect;;
+ inspect) inspect_desktop;;
  crops) widget_crops "${2:-}" "${3:-}" "${4:-}";;
  layout) layout_request "${2:-}";;
  scene) [[ "$#" == 2 && "$2" == --landscape-only ]] || fail 'Ask before sharing landscape words with the agent.'

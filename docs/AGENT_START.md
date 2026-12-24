@@ -15,7 +15,7 @@ A single chapter adds only its scope. Widgets and surprise share one set of 2027
 
 ## Fetch only the helpers
 
-Run in one fresh shell. Keep the printed working directory for later steps. Check all three pinned hashes first.
+Run in one fresh shell. Keep the printed working directory private for later steps. Use `umask 077` in each new shell. Check all three pinned hashes first.
 
 ```sh
 set -eu
@@ -29,9 +29,9 @@ for name in setup.zsh plan.js choose.js; do
     "$src/scripts/$name" -o "scripts/$name"
 done
 /usr/bin/shasum -a 256 -c - <<'SUMS'
-0962584858dce2380dee43a95baa6c9829d21e812c4bf6818b8b2649ea421a27  scripts/setup.zsh
-b4923b284c1ccf1a037f492fb5e33cfe0f902ffeb7168ac7ce28cbb9330ed870  scripts/plan.js
-88a8fa3892fa976bb0ac093b3d5274cac259bd02ef509c3b0a25bf3867fddce5  scripts/choose.js
+583fccae0ff831116c03100bf10ca157e8c37a5adce204b71d7ad83d94638820  scripts/setup.zsh
+eaf67130687d892930c74384101f53afd8443022833b304e34b05d97eb4e95ac  scripts/plan.js
+40087bbfef4bff51af8aa55d67ec7a7e576283b650b6e333bca1fada7b97a652  scripts/choose.js
 SUMS
 pwd
 /bin/zsh -f scripts/setup.zsh summary
@@ -41,7 +41,7 @@ In this directory `fd` below means `/bin/zsh -f scripts/setup.zsh`. Summary omit
 
 ## Make only the choices that matter
 
-Use the viewer’s language. Run `fd inspect > geometry.json` and read that file locally. This takes no screenshots. If `native` is empty, recheck once after route and wallpaper selection. The built-in interview does this automatically. `nativeState=uncertain` means there may be hidden or stale windows. Never count or capture them. Use your own question UI **or** `fd ask zh all` (or `en` and the chapter scope). Stop on cancellation. Save the selected values in a private `answers.json`. Never ask twice.
+Use the viewer’s language. Run `fd inspect > geometry.json` and read that file locally. This takes no screenshots. If `native` is empty, recheck once after route and wallpaper selection. The built-in interview does this automatically. `nativeState=uncertain` means there may be hidden or stale windows. Never count or capture them. Use your own question UI **or** `fd ask zh all` (or `en` and the chapter scope). Stop on cancellation. Save the selected values in a private `answers.json`. Never ask twice. Reopening an existing chapter preserves the installed creative route. Reuse settled workspace and wallpaper choices.
 
 1. For a full setup offer **阿方同款** (`classic`, low, ~3–8k tokens), **改造我的桌面** (`create`, medium, ~5–15k+) or **让 Agent 自由创作** (`gift`, high, ~12–40k+). Full classic installs AFang’s original mountain wallpaper, sun, prompter, widget design and layout together. Existing widgets take priority in tight spaces. Skip the wallpaper question for full classic.
 2. Otherwise offer **保留当前壁纸** (`keep`), **从 Mac 选择一张图片** (`image`, opens a file picker when preparing) and **阿方同款山景** (`mountain`). Keep settled choices for later chapters.

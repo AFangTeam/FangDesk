@@ -67,6 +67,15 @@ import WebKit
         let args = CommandLine.arguments
         guard args.count == 5 else { exit(64) }
         let dest = URL(fileURLWithPath: args[2], isDirectory: true)
+        if args[4] == "--toolkit" {
+          try await checkToolkit(dest, examples: URL(fileURLWithPath: args[3]).deletingLastPathComponent())
+          exit(0)
+        }
+        if args[4] == "--desktop" {
+          try checkOrganizer(dest)
+          try checkNativeDesktop(dest)
+          exit(0)
+        }
         if args[4] == "--skies" {
           try await skyChecks(dest)
           exit(0)
@@ -150,6 +159,7 @@ import WebKit
         try await v4Checks(dest, examples: examples)
         try await checkSolo(dest, examples: examples)
         try await checkCoexistence(dest, examples: examples)
+        try await checkToolkit(dest, examples: examples)
         exit(0)
       } catch {
         print(error)

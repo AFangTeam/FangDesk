@@ -78,7 +78,8 @@ import WebKit
       let name = mode.rawValue + " " + wallpaper.rawValue
       assertDesk(name + " layer", !test.desktop.covered)
       assertDesk(
-        name + " loaded", test.ready && test.tiles.count == 6 && test.tiles[.summit]?.isVisible == true)
+        name + " loaded",
+        test.ready && test.tiles.count == Item.allCases.count && test.tiles[.summit]?.isVisible == true)
       if wallpaper == .mountain && mode != .gift && scene.ridge {
         assertDesk(name + " ridge placement", test.summit.horizon)
       }

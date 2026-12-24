@@ -1,0 +1,14 @@
+{
+  "scope":"all","mode":"classic","wallpaper":"mountain","organize":"review",
+  "categoryNames":{
+    "media":"剪辑台","audio":"声音日记","projects":"进行中的设计",
+    "images":"我的镜头","captures":"画面参考","documents":"下一期文稿",
+    "admin":"项目往来","archives":"交付备份","other":"待回看"
+  },
+  "goals":[
+    {"title":"完成短片","target":6,"count":0},
+    {"title":"周末徒步","target":12,"count":0},
+    {"title":"给家人拍照","target":12,"count":0}
+  ],
+  "words":["镜头","陪伴","远足","表达"]
+}

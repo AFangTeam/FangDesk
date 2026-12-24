@@ -2,7 +2,9 @@ import AppKit
 
 /// AFang's original layered landscape, rendered locally with System Symbols at each scale.
 @MainActor enum FolderArt {
-  static let symbols = ["movieclapper.fill", "shippingbox.fill", "paperplane.fill", "book.closed.fill"]
+  static let symbols = [
+    "movieclapper.fill", "shippingbox.fill", "paperplane.fill", "book.closed.fill", "archivebox.fill",
+  ]
   static func make(_ i: Int, folder: FolderSpec, theme: DeskTheme) -> NSImage {
     let colors = theme.icons
     func c(_ v: Int, _ a: CGFloat = 1) -> NSColor {
@@ -42,7 +44,7 @@ import AppKit
         cg.translateBy(x: 0, y: CGFloat(s))
         cg.scaleBy(x: 1, y: -1)
         cg.scaleBy(x: f, y: f)
-        let pal = colors[i]
+        let pal = colors[i % colors.count]
         let back = NSBezierPath()
         back.move(to: .init(x: 50, y: 272))
         back.curve(
@@ -129,13 +131,14 @@ import AppKit
         cg.scaleBy(x: 1, y: -1)
         let image =
           (NSImage(
-            systemSymbolName: theme == .original ? symbols[i] : (folder.symbol ?? symbols[i]),
+            systemSymbolName: theme == .original && folder.groups == nil
+              ? symbols[i] : (folder.symbol ?? symbols[i]),
             accessibilityDescription: nil) ?? NSImage(
             systemSymbolName: "folder.fill", accessibilityDescription: nil)!).withSymbolConfiguration(
             .init(pointSize: 275, weight: .semibold))!.withSymbolConfiguration(
             .init(paletteColors: [c(0xFFFEF7)]))!
         let size = image.size
-        let h: CGFloat = min([271, 275, 257, 265][i], 588 * size.height / max(size.width, 1))
+        let h: CGFloat = min([271, 275, 257, 265, 268][i], 588 * size.height / max(size.width, 1))
         let w = h * size.width / size.height
         let target = NSRect(x: 512 - w / 2 - (i == 2 ? 8 : 0), y: 1024 - 584 - h / 2, width: w, height: h)
         shade(9 * f, 10 * f, c(pal[3], 0.60)) {

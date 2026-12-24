@@ -35,12 +35,12 @@ final class Picture: NSView {
   static let types: [NSPasteboard.PasteboardType] = [
     .fileURL, .png, .tiff, .init("public.jpeg"), .init("public.heic"), .init("public.webp"),
   ]
-  let initial = (0..<5).map { NSImage(contentsOf: resource("album" + String($0), "jpg"))! }
+  private(set) var library = [NSImage]()
   static let promised = NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) }
   var transfers = [NSFilePromiseReceiver]()
   var transferID: UUID?
   var arrivals = [Int: [Data]]()
-  var images = [NSImage]()
+  var manuallySet = [NSImage?](repeating: nil, count: 5)
   var page = 4
   var album = Replacement()
   var location: URL!
@@ -58,7 +58,6 @@ final class Picture: NSView {
 
   override init(frame b: Box) {
     super.init(frame: b)
-    images = initial
     registerForDraggedTypes(Self.types + Self.promised)
     setAccessibilityLabel("作品相册，拖入照片替换，双击选择照片")
     toolTip = "拖入图片替换本页，双击选照片，点左右两侧翻页"
@@ -80,8 +79,24 @@ final class Picture: NSView {
     }
     refresh()
   }
+  func setLibrary(_ data: [Data]) {
+    library = data.prefix(5).compactMap { NSImage(data: $0) }
+    refresh()
+  }
+  var themedPictures: [NSImage] { Looks.style(.picture)?.pictures ?? [] }
+  var baseImages: [NSImage] { themedPictures.isEmpty ? library : themedPictures }
+  var indices: [Int] {
+    let count = baseImages.count
+    return (0..<5).filter { manuallySet[$0] != nil || $0 < count }
+  }
+  var hasContent: Bool { !indices.isEmpty }
+  var sourceKind: String {
+    if manuallySet.contains(where: { $0 != nil }) { return "manual" }
+    return !themedPictures.isEmpty ? "theme" : library.isEmpty ? "none" : "desktop"
+  }
   func refresh() {
-    images = initial.enumerated().map { i, img in album.slots[i].flatMap { NSImage(data: $0) } ?? img }
+    manuallySet = album.slots.map { $0.flatMap { NSImage(data: $0) } }
+    if !indices.contains(page) { page = indices.first ?? 0 }
     needsDisplay = true
   }
   func save(_ state: Replacement, to dest: Int, _ message: String) {
@@ -126,7 +141,7 @@ final class Picture: NSView {
     var next = album
     next.before = page
     next.previous = album.slots
-    if all { next.slots = initial.map { _ in nil } } else { next.slots[page] = nil }
+    if all { next.slots = Array(repeating: nil, count: 5) } else { next.slots[page] = nil }
     save(next, to: page, "已恢复原图")
   }
   func ingest(_ files: [URL], blob: Data? = nil, at dest: Int? = nil) {
@@ -187,7 +202,10 @@ final class Picture: NSView {
   }
   func step(_ n: Int) {
     guard !busy else { return }
-    page = (page + n + 10) % 5
+    let available = indices
+    guard available.count > 1 else { return }
+    let start = available.firstIndex(of: page) ?? 0
+    page = available[(start + (n % available.count) + available.count) % available.count]
     changed?()
     needsDisplay = true
   }
@@ -314,12 +332,21 @@ final class Picture: NSView {
       pick()
       return
     }
-    if abs(p.y - dotsY) < 23 && p.x > dotsX - dotStep && p.x < dotsX + dotStep * 5 {
-      step(max(0, min(4, Int(((p.x - dotsX) / dotStep).rounded()))) - page)
+    let pages = indices
+    if pages.isEmpty {
+      pick()
+      return
+    }
+    let first = dotsX + dotStep * Double(5 - pages.count)
+    if pages.count > 1 && abs(p.y - dotsY) < 23 && p.x > first - dotStep && p.x < dotsX + dotStep * 5 {
+      let index = max(0, min(pages.count - 1, Int(((p.x - first) / dotStep).rounded())))
+      step(index - (pages.firstIndex(of: page) ?? 0))
       return
     }
     if e.clickCount == 2 {
-      if let i = previousPage { step(i - page) }
+      if let i = previousPage, let next = pages.firstIndex(of: i), let now = pages.firstIndex(of: page) {
+        step(next - now)
+      }
       pick()
       return
     }
@@ -328,9 +355,18 @@ final class Picture: NSView {
   }
   override func draw(_ r: Box) {
     let skin = Looks.style(.picture)
-    let list = skin?.pictures ?? []
-    let themed = !list.isEmpty && album.slots[page] == nil
-    let im = themed ? list[page % list.count] : images[page]
+    let pages = indices
+    guard let active = pages.contains(page) ? page : pages.first else {
+      let paper = DeskTheme.current.paper
+      wash(bounds, color(paper[0]), color(paper[1]))
+      glyph("photo.badge.plus", bounds.midX, bounds.midY - 14, 29, color(DeskTheme.current.accent))
+      label(
+        "添加我的照片", bounds.midX, bounds.midY + 24, compact ? 24 : 16, color(DeskTheme.current.foreground),
+        .medium, 0.5)
+      return
+    }
+    let list = baseImages
+    let im = manuallySet[active] ?? list[active]
     let s = im.size
     let ratio = bounds.width / bounds.height
     let d = min(s.width / ratio, s.height)
@@ -346,13 +382,15 @@ final class Picture: NSView {
     }
     wash(Box(x: 0, y: bounds.height - 102, width: 344, height: 102), color(0x150F17, 0), color(0x150F17, 0.60))
     if !compact {
-      label(themed ? "我的收藏" : album.slots[page] == nil ? "山野与城市" : "我的照片", 20, dotsY, 15, white, .semibold)
+      label(
+        manuallySet[active] != nil ? "我的照片" : themedPictures.isEmpty ? "我的作品" : "我的收藏", 20, dotsY, 15, white,
+        .semibold)
     }
     let w: Double = compact ? 11 : 7
-    for i in 0..<5 {
+    for (i, index) in pages.enumerated() where pages.count > 1 {
       fill(
-        Box(x: dotsX + Double(i) * dotStep - w / 2, y: dotsY - w / 2, width: w, height: w),
-        i == page ? skin?.accent ?? .white : color(0xffffff, 0.50), w / 2)
+        Box(x: dotsX + Double(5 - pages.count + i) * dotStep - w / 2, y: dotsY - w / 2, width: w, height: w),
+        index == active ? skin?.accent ?? .white : color(0xffffff, 0.50), w / 2)
     }
     if over && !highlight {
       let e: Double = compact ? 45 : 32

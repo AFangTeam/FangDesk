@@ -265,7 +265,8 @@ struct SkySample {
     // A one-point, transparent Space anchor keeps placement observable even for folder-only plans.
     // It is never a background, icon, drop target or click surface.
     if layer == nil {
-      let panel = NSPanel(contentRect: Box(origin: screen.frame.origin, size: CGSize(width: 1, height: 1)),
+      let panel = NSPanel(
+        contentRect: Box(origin: screen.frame.origin, size: CGSize(width: 1, height: 1)),
         styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
       panel.level = DesktopLevel.backdrop
       panel.collectionBehavior = [.stationary, .ignoresCycle]
@@ -291,7 +292,8 @@ struct SkySample {
       plan.showSky && guide.safe.contains(scene.frame) && Place.fits(scene.frame, obstacles, 4)
       ? [scene.frame] : []
     let folders = plan.folders ?? []
-    shelfAnchors = folders.count == 4 ? guide.folderLine(avoiding: obstacles + axis, finder: finder.measured ? finder.metrics : nil) : []
+    shelfAnchors = guide.folderLine(
+      avoiding: obstacles + axis, finder: finder.measured ? finder.metrics : nil, count: folders.count)
     return current
   }
 

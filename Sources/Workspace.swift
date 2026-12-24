@@ -94,7 +94,8 @@ extension Mountain {
       profile,
       rearrange: ReflowProposal(
         guide: g, map: deskMap,
-        reserved: profile.plan.layout?.clearances(g.screen) ?? []))
+        reserved: profile.plan.layout?.clearances(g.screen) ?? [],
+        categories: profile.plan.autoFolders == true ? 5 : (profile.plan.folders?.count ?? 0)))
   }
   func beginPlacement(_ profile: Profile, rearrange: ReflowProposal? = nil) {
     waiting = profile

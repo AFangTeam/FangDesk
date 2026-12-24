@@ -72,7 +72,9 @@ struct LayoutSpec: Codable, Equatable {
   var omit: [String]?
 
   func validate(for plan: DeskPlan) throws {
-    let names = Set(["hour", "calendar", "year", "photo", "wishes"] + (plan.cards ?? []).map(\.file))
+    let names = Set(
+      ["hour", "calendar", "year", "photo", "wishes"] + Item.extras.map(\.styleKey)
+        + (plan.cards ?? []).map(\.file))
     let hidden = Set(omit ?? [])
     let moved = Set(positions?.keys.map { $0 } ?? [])
     guard hidden.isSubset(of: names), hidden.count == (omit ?? []).count, moved.isSubset(of: names),
@@ -199,7 +201,7 @@ extension Mountain {
     var reasons = [String]()
     if compacted.contains(.summit) { reasons.append("center-occupied") }
     if compacted.contains(.wishes) { reasons.append("annual-needs-room") }
-    if plan.folders != nil && desktop.shelfCount != 4 { reasons.append("bottom-occupied") }
+    if let bins = plan.folders, desktop.shelfCount != bins.count { reasons.append("bottom-occupied") }
     for (i, box) in desktop.finder.own.enumerated() {
       if !Place.fits(box, others + Array(desktop.finder.own.prefix(i)), 0) {
         reasons.append("finder-position-conflict")
@@ -224,7 +226,8 @@ extension Mountain {
       "omit": policy.omit ?? [], "panels": panelFrames.mapValues(\.deskNumbers),
       "finderMeasured": desktop.finder.measured, "finderFolders": desktop.finder.own.map(\.deskNumbers),
       "otherIconCount": desktop.finder.other.count, "finderIconSize": desktop.finder.metrics.icon,
-      "finderAutoSort": desktop.finder.metrics.automatic, "finderRightLabels": desktop.finder.metrics.rightLabel,
+      "finderAutoSort": desktop.finder.metrics.automatic,
+      "finderRightLabels": desktop.finder.metrics.rightLabel,
       "folderTargets": desktop.shelfAnchors.map { [$0.x, $0.y] },
       "fullScreenDesktopLayer": false,
       "overlapCount": layoutClashes, "wallpaperPassThrough": desktop.layer?.ignoresMouseEvents == true,

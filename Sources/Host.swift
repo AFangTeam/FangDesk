@@ -196,10 +196,16 @@ extension Mountain {
         guard dialog.runModal() == .alertFirstButtonReturn, desktop.onTarget else { return }
       }
       applyingDesktop = true
-      defer { applyingDesktop = false; updateMenu(); report() }
+      defer {
+        applyingDesktop = false
+        updateMenu()
+        report()
+      }
       if choice == .keep {
-        do { _ = try pictureChange.restore() }
-        catch { notifyFolders("已保留当前壁纸", detail: error.localizedDescription); return }
+        do { _ = try pictureChange.restore() } catch {
+          notifyFolders("已保留当前壁纸", detail: error.localizedDescription)
+          return
+        }
       }
     #endif
     plan.wallpaper = choice
@@ -315,7 +321,7 @@ extension Mountain {
     guard ready, let active = FD.active, let scene = summit.scene else { return }
     let frame = tiles[.summit]?.isVisible == true ? (tiles[.summit]?.frameOnDesk ?? scene.frame) : scene.frame
     let fails = cardFailures + custom.filter { $0.state == .failed }.count
-    let loading = custom.contains { $0.state == .loading }
+    let loading = loadingAlbum || custom.contains { $0.state == .loading }
     let needsSpace = capacityIssues > 0
     let missingHTML = plan.version == 1 && plan.mode == .create && custom.isEmpty
     let required = !layoutIssues.isEmpty
@@ -347,7 +353,8 @@ extension Mountain {
     } else if folderState == "review" || nativeState.wallpaper == "review" {
       status = "review"
     } else if !nativeState.wallpaperOK || folderState == "deferred"
-      || (plan.folders != nil && (folderState != "positioned" || !nativeState.complete)) {
+      || (plan.folders != nil && (folderState != "positioned" || !nativeState.complete))
+    {
       status = "attention"
     } else {
       status = visual
@@ -358,6 +365,10 @@ extension Mountain {
       "layout": layoutReport(),
       "workspace": desktop.isolated ? "single-space" : "legacy",
       "onSelectedDesktop": desktop.onTarget && !stopped,
+      "supplements": supplements.map(\.styleKey).sorted(),
+      "albumSource": picture.sourceKind, "albumCount": picture.indices.count,
+      "albumUnavailable": albumUnavailable,
+      "albumVisible": tiles[.picture]?.isVisible == true && !stopped,
       "folderShortcuts": 0, "nativeDesktop": nativeState.report, "desktopReady": status == "ready",
       "theme": activeLook, "themeState": styleStatus, "cardReload": cardReload,
       "styledWidgets": Looks.current.spec.widgets.keys.sorted(),

@@ -8,16 +8,16 @@
 
 | 路线 | 观察点 |
 |---|---|
-| 阿方同款 | 检查山景、太阳、侧边原版卡片和四个分类。拖入无隐私的文字或文稿，试试提词器。 |
+| 阿方同款 | 检查山景、太阳、侧边原版卡片和 3～5 个分类。拖入无隐私的文字或文稿，试试提词器。 |
 | 改造 · 保留壁纸 | 请 Agent 把日历改成海绿月亮，再把愿望卡换到另一侧。单独改外观时只保留一个预览。试试翻月、加一、撤销和「切回上次的外观与排版」，刚记录的心愿应保留。 |
-| 改造 · 山景 | 确认分类沿用四个原图案。用自己选的本机照片改一张卡，试试还原。 |
+| 改造 · 山景 | 确认分类按数量居中，图案与山景风格一致。用自己选的本机照片改一张卡，试试还原。 |
 | 自由创作 | 确认工具能解决一个真实问题。试一下实际点击，关掉 Agent，重开 App 查询状态。检查互动小物件、生活目标和四个关键词是否像你自己。 |
 
 ### 先验证真正的桌面
 
-1. 在单独测试账户准备四份没有隐私和引用关系的样本，如视频、压缩包、图片和文档。原有目录和原生组件留在原位。首次点「取消」核对文件和壁纸未变。重新激活候选方案或重做配置。请勿拿重要工程、同步中的文件或公司资料做测试。
-2. 再次打开，检查四个名称和去向。只勾选样本，可改一项去向。确认后在访达按「显示简介」核对实际目录和位置。跳过权限时应说明受限，不应伪造完成。不要改全局排列设置。试一次双击、拖入一份新样本，再正常退出。文件夹、内容和已应用的系统壁纸应保留。
-3. 重新打开，选「还原原桌面并退出…」。未变动样本应回到桌面，空目录应被收回，放入新样本的目录应保留。检查静态原图是否恢复。另一轮可修改一份测试文件或在桌面新建同名样本，确认两边都在，例外在本机列明。若自己换过壁纸，不应覆盖你的选择。
+1. 在单独测试账户放几份没有隐私和引用关系的文件、一个带子目录的旧工程、一个有照片的原文件夹。试用 3 类写作、5 类摄影或本机自动分类。先取消一次，核对文件和壁纸未变，再重新激活或重新配置。请勿拿重要工程或同步中的文件试验。
+2. 核对本机清单、自定义去向和预计剩余数，只勾选样本。确认后用访达「显示简介」核对真实目录，检查原文件夹内部结构和散文件的去向。全部可移动时应只留 3～5 个分类。另放一个未下载文件或取消勾选一项，应用应报告还有遗留。拒绝访达权限时应停止移动。不要改全局设置。
+3. 确认相册默认关闭。打开预览，确认新图未勾选，点一张和整理一起确认。只应出现选过的样本照。退出后换入一张同名测试图，再开应跳过并显示数量，新增的照片也不应出现。看空位有没有被其他合适工具接替。往旧工程里加一份样本，选「还原原桌面并退出…」，新内容应随旧工程归位。另试直接往新分类加文件、编辑散文件或在桌面新建同名项目，检查保留提示。自己换过的壁纸不应被覆盖。
 4. 在另一台 Mac 测试时，截图请自行打码。只反馈版本、屏幕大小、文件数量、实际行为和必要错误信息。
 
 ### 已有小组件的测试
@@ -26,6 +26,8 @@
 - 只在主动请求时选择重新排版或新建普通桌面。重排先看编号方案。切到其他桌面，卡片应报告 `away` 且不显示，切回后恢复。原生组件可能跨桌面显示，桌面文件夹在各空间共享。空间不足时核对 `attention` 和具体原因。测试无需删除原件。
 
 ### 已有验证边界
+
+0.8 用临时目录中的文件和嵌套文件夹验证分类、重名保护、旧记录接续、相册筛选和撤销。主流程使用模拟访达和壁纸接口，示例图为 App 绘制。真实桌面能否仅剩目标分类，仍需在另一台 Mac 按上述步骤确认。
 
 0.7 开发时，在一台 Apple 芯片 Mac 的 macOS 27.2.1 主屏上，经许可只用四份自建样本和四个测试目录。访达按目标坐标放置了四个目录，四个自定义图标均有实际数据。撤销后四份样本的文件身份、内容和坐标一致，测试项已收回，其他可见图标与原生组件的边界未改变。随后补充了适配图标尺寸、标签方向和拥挤环境的规则。新版几何分支用模拟屏幕验证。
 
@@ -61,11 +63,11 @@ Agent 名称，是否已有开发工具
 Use the [setup guide](AGENT_START.md). Confirm the uploader, release tag, archive checksum and macOS prompts. `install` does not launch the app. `start` requests a normal launch. `status` checks the live PID, profile, version and receipt age (≤35 seconds). Check for the requested chapters, `annualVisible`, `elementVisible`, expected `visibleCards`, `failedCards`, `noRoom` and `omitted`. A visual check and real click are still needed.
 
 - `choose-desktop` needs an ordinary Space. `rearrange` waits for the prior proposal and manual adjustment. `away` means switch back there. `preview` waits for the viewer. Inspect `workspace`, `folderShortcuts`, `styledWidgets` and `themeState`. A nonzero status exit is intentional until fully ready. `loading` is temporary. `review` means a local decision is pending. `attention` requires a closer look. `stopped` or a stale report never proves a running app. `visualReady` is tracked separately from file work.
-- `folderState` can be `off`, `review`, `applying`, `deferred`, `positioned`, `partial`, `attention`, `cancelled`, `restoring` or `restored`. Require `desktopReady=true`, `layout.fullScreenDesktopLayer=false` and, for folders, `positioned`, `folderShortcuts=0`, four real folders, verified icon and position fields, and no skipped selections. Check `nativeDesktop.wallpaper`. Do not treat `preserved`, `changed`, `review` or `analysis=fallback` as a matched system image. Folder names and file paths stay out of the status packet.
+- `folderState` can be `off`, `review`, `applying`, `deferred`, `positioned`, `partial`, `attention`, `cancelled`, `restoring` or `restored`. Require `desktopReady=true`, `layout.fullScreenDesktopLayer=false` and, for folders, `positioned`, `folderShortcuts=0`, 3–5 real folders with `folderCount=targetFolders`, `onlyCategories=true`, `remaining=0`, `remainingFolders=0`, `otherIcons=0`, verified icon and position fields, and no skipped selections. Compare `groupedFolders`, `recorded`, `albumSource`, `albumCount`, `albumUnavailable`, `albumVisible` and `supplements` with the local result. Check `nativeDesktop.wallpaper`. Do not treat `preserved`, `changed`, `review` or `analysis=fallback` as a matched system image. Folder names and file paths stay out of the status packet.
 - For `surprise`, check `clockCentered` and compare `clockCenterX` with `screenCenterX` (tolerance 0.5 pt). The current `motif` must be listed in `skyChoices`. Test `fd sky auto` in a live preview. A request outside the list should fail without changing the theme. [Visual rules](SKY.md)
-- The app lives at `~/Applications/FangDesk 0.7.app`. Local files live under `~/Library/Application Support/FangDesk/Series7/`. Profiles use separate UUIDs. `Current` selects one profile. `Ports` and the file journal are shared within this series. Card state, settings and notes also use macOS preferences. The journal contains local filenames. Keep it private and available for recovery.
-- Ordinary quit leaves Finder changes in place. For a requested undo from the original desktop, `/bin/zsh -f scripts/setup.zsh restore` opens the local confirmation. This works even after quitting. Only eligible unchanged files are returned. User additions or collisions stay put. Folder names, paths and original image backups are private. Keep the recovery data. Do not remove a profile, folder or journal to undo changes.
-- To switch the active profile only, quit from the menu, run `/bin/zsh -f scripts/setup.zsh activate PREVIOUS_UUID` and start again. The app and data are separate from the previous series. After `fresh` the optional viewer-approved `retain-goals 0.6 DRAFT` (or 0.2–0.5) copies wishes and progress only. Use the matching older app for any moves made by that older series.
+- The app lives at `~/Applications/FangDesk 0.8.app`. Local files live under `~/Library/Application Support/FangDesk/Series7/`. Profiles use separate UUIDs. `Current` selects one profile. `Ports` and the file journal are shared within this series. Card state, settings and notes also use macOS preferences. The journal contains local filenames. Keep it private and available for recovery.
+- Ordinary quit leaves Finder changes in place. For a requested undo from the original desktop, `/bin/zsh -f scripts/setup.zsh restore` opens the local confirmation. This works even after quitting. Unchanged loose files and the original folders with their current contents are returned. Additions directly inside a category or collisions stay put. Folder names, paths and original image backups are private. Keep the recovery data. Do not remove a profile, folder or journal to undo changes.
+- To switch the active profile only, quit from the menu, run `/bin/zsh -f scripts/setup.zsh activate PREVIOUS_UUID` and start again. 0.8 keeps 0.7 profiles and recovery records in Series7. Do not run both builds together. After 0.8 updates a journal, continue restoring with 0.8. To change existing physical categories, first complete recovery. After `fresh` the optional viewer-approved `retain-goals 0.6 DRAFT` (or 0.2–0.5) copies wishes and progress only. For 0.2 through 0.6, use that older series for its own moves.
 
 ## Maintainer verification
 

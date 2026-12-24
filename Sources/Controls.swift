@@ -56,7 +56,7 @@ extension Mountain {
     if compacted.contains(.summit) {
       m.heading("中间已有组件，已保留原件。腾出中上方即可恢复时钟")
     }
-    if desktop.shelfCount != 4 && plan.folders != nil { m.heading("下方空间不足，已保留原有组件") }
+    if let bins = plan.folders, desktop.shelfCount != bins.count { m.heading("下方空间不足，已保留原有组件") }
     if compacted.contains(.wishes) { m.heading("两侧较满，腾出一个小格后心愿卡会重新出现") }
     let sun = summit
     if session.running && !spot(.summit).hidden {
@@ -93,10 +93,13 @@ extension Mountain {
         if nativeState.realFolders > 0 {
           m.heading("访达 · \(nativeState.realFolders) 个文件夹 · 已整理 \(nativeState.recorded) 项")
         }
-        m.row(nativeState.realFolders > 0 ? "整理新增文件…" : "核对并整理桌面文件…", "folder") { [weak self] in
+        if nativeState.remaining > 0 {
+          m.heading("另留 \(nativeState.remaining) 项 · 含 \(nativeState.remainingFolders) 个目录")
+        }
+        m.row(nativeState.realFolders > 0 ? "整理新增文件与文件夹…" : "核对并整理桌面…", "folder") { [weak self] in
           DispatchQueue.main.async { self?.reviewDesktop() }
         }
-        if nativeState.realFolders == 4 {
+        if (3...5).contains(nativeState.realFolders) {
           m.row("匹配壁纸并排好文件夹", "paintpalette") { [weak self] in
             DispatchQueue.main.async { self?.refreshFolders() }
           }
@@ -112,7 +115,8 @@ extension Mountain {
         self?.chooseWallpaper(.mountain)
       }
       let restoring = Organizer.exists(pictureChange.ledger)
-      m.row(restoring ? "恢复原系统壁纸…" : "保留当前系统壁纸", "photo.on.rectangle", on: plan.wallpaper == .keep) { [weak self] in
+      m.row(restoring ? "恢复原系统壁纸…" : "保留当前系统壁纸", "photo.on.rectangle", on: plan.wallpaper == .keep) {
+        [weak self] in
         self?.chooseWallpaper(.keep)
       }
       if FD.active?.plan.wallpaper == .image {
@@ -139,10 +143,25 @@ extension Mountain {
     }
     m.row("打开自定义组件目录", "folder") { NSWorkspace.shared.open(FD.widgets) }
     m.row("重新载入 HTML 组件", "arrow.clockwise") { [weak self] in self?.reloadCards() }
+    if plan.stages.contains(.widgets) {
+      if albumUnavailable > 0 { m.heading("\(albumUnavailable) 张作品已变动或无法读取，已跳过") }
+      m.row("添加我的照片…", "photo.badge.plus") { [weak self] in
+        DispatchQueue.main.async { self?.picture.pick() }
+      }
+      if prefs.bool(forKey: "albumOptIn") {
+        m.row("停止展示桌面作品", "eye.slash") { [weak self] in self?.hideDesktopPhotos() }
+      }
+    }
     m.heading("FangDesk  ·  勾选要显示的小组件")
     for k in Item.allCases {
-      let hidden = spot(k).hidden
-      m.row(k.title, k.symbol, on: !hidden) { [weak self] in self?.visible(k, hidden) }
+      let hidden = tiles[k]?.isVisible != true && (spot(k).hidden || (k == .picture && !picture.hasContent))
+      m.row(k.title, k.symbol, on: !hidden) { [weak self] in
+        guard let self else { return }
+        self.visible(k, hidden)
+        if hidden && k == .picture && !self.picture.hasContent {
+          DispatchQueue.main.async { self.picture.pick() }
+        }
+      }
     }
     if Item.allCases.contains(where: { spot($0).hidden }) {
       m.row("全部显示", "square.grid.2x2") { [weak self] in self?.showAll() }
@@ -225,6 +244,22 @@ extension Mountain {
         }
       }
       m.group("钟面", "clock", menu: styles)
+    case .resume:
+      m.row("给明天留一句…", "pencil") { [weak self] in DispatchQueue.main.async { self?.noteForTomorrow() } }
+    case .habit, .milestone:
+      m.row(k == .habit ? "修改习惯…" : "修改日子…", "pencil") { [weak self] in
+        DispatchQueue.main.async { self?.everyday[k]?.edit() }
+      }
+    case .rest:
+      m.row((everyday[k]?.restEnd ?? .distantPast) > Date() ? "提前结束" : "休息一分钟", "wind") { [weak self] in
+        _ = self?.everyday[k]?.toggleRest(Date())
+      }
+    case .water:
+      m.row("撤销一杯", "minus.circle", enabled: (everyday[k]?.cups(Date()) ?? 0) > 0) { [weak self] in
+        self?.everyday[k]?.addCup(-1, at: Date())
+      }
+    case .palette:
+      m.heading("点选色块复制色值")
     case .picture:
       let free = !picture.busy && !picture.broken && picture.picker == nil
       let index = picture.page
@@ -303,6 +338,10 @@ extension Mountain {
     if k.sizes.count > 1 { m.group("调整大小", "arrow.up.left.and.arrow.down.right", menu: sizes) }
     if k != .summit {
       m.row(s.pinned ? "解锁位置" : "锁定位置", s.pinned ? "lock.open" : "lock") { [weak self] in
+        if let self, self.supplements.contains(k), let frame = self.tiles[k]?.frameOnDesk {
+          self.saved.spots[k.rawValue] = Spot(
+            x: frame.minX, y: frame.minY, width: frame.width, hidden: false, banner: frame.height == 164)
+        }
         self?.saved.spots[k.rawValue]?.pinned.toggle()
         self?.tiles[k]?.locked = !s.pinned
         self?.beforeReset = nil

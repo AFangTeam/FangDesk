@@ -8,7 +8,9 @@ extension Mountain {
     }
     // A later profile can restore an older journal without guessing its category names.
     let specs = plan.folders ?? ["影音创作", "项目文件", "灵感图片", "文档资料"].map { FolderSpec(name: $0) }
-    return Organizer(desktop: desk, storage: FD.home, specs: specs)
+    return Organizer(
+      desktop: desk, storage: FD.home, specs: specs, adaptive: plan.autoFolders == true,
+      categoryNames: plan.categoryNames ?? [:])
   }
   var hasRecovery: Bool {
     (folderEngine.map { Organizer.exists($0.ledger) } ?? false) || Organizer.exists(pictureChange.ledger)
@@ -37,11 +39,14 @@ extension Mountain {
         nativeState.wallpaper = "kept"
         return
       }
-      let activated = prefs.bool(forKey: "nativeAccepted")
-      let extending = Organizer.exists(FD.directory.appendingPathComponent("BasedOn"))
+      let activated = prefs.bool(forKey: "nativeAccepted8")
+      let extending =
+        Organizer.exists(FD.directory.appendingPathComponent("BasedOn"))
+        && !Organizer.exists(FD.directory.appendingPathComponent("ReviewFolders"))
       let hasFolders = folderEngine.map { Organizer.exists($0.ledger) } ?? false
       let pictureMatches = plan.wallpaper == .keep || desktop.source.map(pictureChange.matches) == true
-      if activated || (extending && pictureMatches && (plan.folders == nil || hasFolders)) {
+      let priorReview = hasFolders && (try? folderEngine?.resolved().saved()?.schema) == 3
+      if activated || (extending && pictureMatches && (plan.folders == nil || (hasFolders && priorReview))) {
         nativeState.wallpaper = pictureMatches ? (plan.wallpaper == .keep ? "kept" : "applied") : "changed"
         if !pictureMatches { plan.wallpaper = .keep }
         if hasFolders {
@@ -49,9 +54,24 @@ extension Mountain {
             guard let engine = try folderEngine?.resolved(), let log = try engine.saved() else {
               throw SetupIssue("无法核对原整理记录。")
             }
+            if plan.folders != nil { plan.folders = engine.specs }
+            nativeState.expectedFolders = log.names.count
             finderNames = log.names
             nativeState.realFolders = log.directories.count
             nativeState.recorded = log.moved.count
+            nativeState.groupedFolders = log.moved.filter(\.isFolder).count
+            try countDesktop(engine)
+            if plan.stages.contains(.widgets), plan.requestsAlbum, prefs.bool(forKey: "albumOptIn"),
+              !(policy.omit ?? []).contains("photo")
+            {
+              loadingAlbum = true
+              Task { @MainActor [weak self] in
+                guard let self else { return }
+                await self.populateAlbum(engine)
+                self.loadingAlbum = false
+                self.report()
+              }
+            }
             nativeState.icons = engine.folders.allSatisfy { $0.hasCustomIcon }
             let map = FinderDesktop.query(log.names)
             adoptFinder(map)
@@ -63,7 +83,7 @@ extension Mountain {
         } else if plan.folders != nil {
           folderState = "deferred"
         }
-        prefs.set(true, forKey: "nativeAccepted")
+        prefs.set(true, forKey: "nativeAccepted8")
         refreshComposition(reset: true)
         return
       }
@@ -74,7 +94,7 @@ extension Mountain {
         DispatchQueue.main.async { [weak self] in self?.confirmPictureOnly() }
       } else {
         folderState = plan.folders == nil ? "off" : "deferred"
-        prefs.set(true, forKey: "nativeAccepted")
+        prefs.set(true, forKey: "nativeAccepted8")
       }
     #endif
   }
@@ -83,6 +103,10 @@ extension Mountain {
     let alert = NSAlert()
     alert.messageText = message
     alert.informativeText = detail
+    addLocalDetails(entries, to: alert)
+    alert.runModal()
+  }
+  func addLocalDetails(_ entries: [String], to alert: NSAlert) {
     if !entries.isEmpty {
       // File names are only ever shown in this local view, never the agent's status receipt.
       let scroll = NSScrollView(frame: Box(x: 0, y: 0, width: 460, height: 172))
@@ -98,7 +122,6 @@ extension Mountain {
       scroll.documentView = list
       alert.accessoryView = scroll
     }
-    alert.runModal()
   }
   func folderError(_ error: Error, reason: String = "check-local-dialog") {
     applyingDesktop = false
@@ -112,7 +135,7 @@ extension Mountain {
   }
   func cancelDesktopReview() {
     applyingDesktop = false
-    if prefs.bool(forKey: "nativeAccepted") {
+    if prefs.bool(forKey: "nativeAccepted8") {
       folderState = nativeState.placed ? "positioned" : plan.folders == nil ? "off" : "deferred"
       report()
       return
@@ -138,7 +161,7 @@ extension Mountain {
       return
     }
     applySystemPicture()
-    prefs.set(true, forKey: "nativeAccepted")
+    prefs.set(true, forKey: "nativeAccepted8")
     updateMenu()
     report()
   }
@@ -171,6 +194,14 @@ extension Mountain {
         FolderArt.make($0, folder: engine.specs[$0], theme: DeskTheme.current)
       }
       let dialog = FolderReview(list: list, spec: engine.specs, icons: icons)
+      let foldersFirst = plan.stages == [.folders]
+      dialog.offerAlbum =
+        !Set(policy.omit ?? []).contains("photo")
+        && (foldersFirst || (plan.stages.contains(.widgets) && plan.requestsAlbum))
+      dialog.previewEngine = engine
+      dialog.previouslyApproved = approvedPhotos
+      dialog.albumPrompt = foldersFirst ? "为之后的桌面相册挑选照片 · 本次勾选项及原文件夹第一层" : "预览并勾选我的作品 · 本次勾选项及原文件夹第一层，最多 5 张"
+      if !dialog.previouslyApproved.isEmpty { dialog.albumPrompt = "重新选作品 · 最多 5 张，不打开预览则沿用上次选择" }
       folderReview = dialog
       folderState = "review"
       report()
@@ -183,19 +214,20 @@ extension Mountain {
       guard selected.count <= 2000 else { throw SetupIssue("一次最多整理 2000 项，请减少勾选数量。") }
       applyingDesktop = true
       folderState = "applying"
+      nativeState.expectedFolders = engine.specs.count
       nativeState.selected = selected.count
       nativeState.moved = 0
       nativeState.excluded = list.excluded
       report()
       updateMenu()
-      let snapshot = FinderDesktop.settled(selected.map(\.name), folders: false)
-      guard snapshot.measured, snapshot.positions.count == selected.count else {
+      let approved = dialog.approved
+      let points = FinderDesktop.snapshot(selected)
+      guard let points, points.count == selected.count else {
         folderError(
           SetupIssue("无法记录原图标位置。本次未移动文件或更换壁纸。请核对访达自动化权限、桌面显示与叠放设置。"),
           reason: "finder-access-or-positions")
         return
       }
-      let points = snapshot.positions
       guard desktop.onTarget else { throw SetupIssue("已切换桌面，请在原桌面继续。") }
       applySystemPicture()
       guard desktop.onTarget else { throw SetupIssue("已切换桌面，请在原桌面继续。") }
@@ -206,8 +238,11 @@ extension Mountain {
             try engine.apply(selected, positions: points)
           }.value
           self.nativeState.moved = moved
-          self.prefs.set(true, forKey: "nativeAccepted")
-          try self.placeFolders(engine)
+          if dialog.offerAlbum {
+            await self.populateAlbum(engine, selection: approved)
+          }
+          self.prefs.set(true, forKey: "nativeAccepted8")
+          try self.placeFolders(engine, reviewed: list.files, selected: selected)
         } catch { self.folderError(error) }
       }
     } catch { folderError(error) }
@@ -220,19 +255,32 @@ extension Mountain {
     refreshComposition(reset: true)
   }
 
+  func countDesktop(_ engine: Organizer) throws {
+    let left = try engine.remaining()
+    nativeState.remaining = left.count
+    nativeState.remainingFolders = left.filter { EntryStamp($0, directory: true) != nil }.count
+  }
+
   func verifyFolderPositions() {
+    nativeState.extraIcons = desktop.finder.measured ? desktop.finder.other.count : -1
     nativeState.placed = desktop.finder.accepts(finderNames, at: desktop.shelfAnchors)
     let complete = nativeState.complete
     folderState = complete ? "positioned" : "partial"
-    folderDetail = complete ? "finder-verified" : "check-counts-and-finder"
+    folderDetail =
+      complete
+      ? "finder-verified" : nativeState.onlyCategories ? "check-counts-and-finder" : "desktop-items-remain"
   }
 
-  func placeFolders(_ engine: Organizer) throws {
-    guard let log = try engine.saved(), log.directories.count == 4 else {
+  func placeFolders(_ engine: Organizer, reviewed: [MoveItem] = [], selected: [MoveItem] = []) throws {
+    guard let log = try engine.saved(), log.directories.count == engine.specs.count else {
       throw SetupIssue("原目录不完整，请从菜单栏核对整理记录。")
     }
     nativeState.realFolders = log.directories.count
+    plan.folders = engine.specs
+    nativeState.expectedFolders = engine.specs.count
     nativeState.recorded = log.moved.count
+    nativeState.groupedFolders = log.moved.filter(\.isFolder).count
+    try countDesktop(engine)
     finderNames = log.names
     guard desktop.onTarget else { throw SetupIssue("文件已整理，请回到原桌面再排列。") }
     let map = FinderDesktop.settled(log.names)
@@ -247,7 +295,7 @@ extension Mountain {
     }
     nativeState.icons = good
     let targets = desktop.shelfAnchors
-    if map.measured, !map.metrics.automatic, targets.count == 4, desktop.onTarget {
+    if map.measured, !map.metrics.automatic, targets.count == log.names.count, desktop.onTarget {
       try engine.validate(log)
       adoptFinder(FinderDesktop.query(log.names, movingTo: targets))
     }
@@ -257,9 +305,15 @@ extension Mountain {
     report()
     if folderState != "positioned" {
       var note = "已移入 \(nativeState.moved) 项，跳过 \(max(0,nativeState.selected-nativeState.moved)) 项。"
+      if nativeState.remaining > 0 {
+        note += " 桌面另留 \(nativeState.remaining) 项，含 \(nativeState.remainingFolders) 个目录。未选、占用或受保护的项目未移动。"
+      } else if nativeState.extraIcons > 0 {
+        note += " 访达仍显示 \(nativeState.extraIcons) 个其他图标，可能包含磁盘。"
+      }
       if !nativeState.icons { note += " 有文件夹图标未能核实。" }
       if !nativeState.placed { note += " 未能核实中下方位置。请检查访达权限、叠放或自动排序。不会代改系统设置。" }
-      notifyFolders("文件夹已建立，部分结果需核对", detail: note + " 菜单栏可重新排列或还原。")
+      let entries = (try? engine.leftovers(reviewed: reviewed, selected: selected)) ?? []
+      notifyFolders("文件夹已建立，部分结果需核对", detail: note + " 菜单栏可重新整理或还原。", entries: entries)
     }
   }
 
@@ -278,7 +332,19 @@ extension Mountain {
         previewPanel == nil, folderReview == nil
       else { return }
       let map = FinderDesktop.query(finderNames)
-      guard map != desktop.finder else { return }
+      let prior = nativeState.remaining
+      let previousFolders = nativeState.remainingFolders
+      do {
+        guard let engine = try folderEngine?.resolved() else { throw SetupIssue("整理记录不可用。") }
+        try countDesktop(engine)
+      } catch {
+        nativeState.remaining = -1
+        nativeState.remainingFolders = -1
+      }
+      guard
+        map != desktop.finder || prior != nativeState.remaining
+          || previousFolders != nativeState.remainingFolders
+      else { return }
       if map.measured { adoptFinder(map) } else { desktop.finder.measured = false }
       verifyFolderPositions()
       updateMenu()
@@ -296,9 +362,19 @@ extension Mountain {
     let dialog = NSAlert()
     dialog.messageText = "还原原桌面并退出 FangDesk？"
     dialog.informativeText =
-      "将本版历次整理中未变动的文件移回桌面，尽量还原图标位置。只收回本软件创建的空目录。桌面有同名文件时两边都保留。已修改文件和新增内容留在原处。壁纸若已被你更换，将保留新选择。"
+      "移回未变动的文件。原文件夹会带着现在的全部内容一起归位，尽量还原图标位置。只收回本软件创建的空目录。桌面有同名文件时两边都保留。单独改过的文件和直接放进分类的新内容留在原处。壁纸若已被你更换，将保留新选择。"
     dialog.addButton(withTitle: "取消")
     dialog.addButton(withTitle: "还原原桌面")
+    if let raw = folderEngine, Organizer.exists(raw.ledger) {
+      do {
+        let entries = try raw.resolved().recoveryPreview()
+        addLocalDetails(entries, to: dialog)
+      } catch {
+        notifyFolders("无法核对原整理记录", detail: "未开始还原。" + error.localizedDescription)
+        if restoreOnOpen { NSApp.terminate(nil) }
+        return
+      }
+    }
     NSApp.activate(ignoringOtherApps: true)
     guard dialog.runModal() == .alertSecondButtonReturn, desktop.onTarget else {
       if restoreOnOpen { NSApp.terminate(nil) }
@@ -322,21 +398,25 @@ extension Mountain {
             notes.append("保留 \(result.left) 个变化或重名文件、\(result.foldersLeft) 个含内容或无法核实的目录。")
           }
           if result.restored > 0 {
-            var names = result.eligibleNames(on: engine.desktop)
+            let names = result.eligibleNames(on: engine.desktop)
             var matched = 0
-            while self.desktop.onTarget, !names.isEmpty {
-              let group = Array(names.prefix(200))
-              names.removeFirst(group.count)
-              let known = FinderDesktop.settled(group, folders: false)
-              guard known.measured, self.desktop.onTarget else { break }
-              let safe = group.filter {
-                known.positions[$0] != nil
-                  && EntryStamp(engine.desktop.appendingPathComponent($0)) == result.identities[$0]
+            for isFolder in [false, true] {
+              var batch = names.filter { result.identities[$0]?.isFolder == isFolder }
+              while self.desktop.onTarget, !batch.isEmpty {
+                let group = Array(batch.prefix(200))
+                batch.removeFirst(group.count)
+                let known = FinderDesktop.settled(group, folders: isFolder)
+                guard known.measured, self.desktop.onTarget else { break }
+                let safe = group.filter {
+                  known.positions[$0] != nil
+                    && result.identities[$0]?.matches(engine.desktop.appendingPathComponent($0)) == true
+                }
+                let points = safe.compactMap { result.originals[$0]?.point }
+                let map =
+                  known.metrics.automatic
+                  ? known : FinderDesktop.query(safe, movingTo: points, folders: isFolder)
+                matched += safe.filter { map.positions[$0] == result.originals[$0] }.count
               }
-              let points = safe.compactMap { result.originals[$0]?.point }
-              let map =
-                known.metrics.automatic ? known : FinderDesktop.query(safe, movingTo: points, folders: false)
-              matched += safe.filter { map.positions[$0] == result.originals[$0] }.count
             }
             if matched < result.restored { notes.append("文件已回到桌面，有 \(result.restored - matched) 项的原图标位置未能核对。") }
           }
@@ -347,7 +427,14 @@ extension Mountain {
         if try self.pictureChange.restore() { self.nativeState.wallpaper = "restored" }
       } catch { notes.append(error.localizedDescription) }
       self.applyingDesktop = false
-      if self.ready || FD.active != nil { self.prefs.set(false, forKey: "nativeAccepted") }
+      if self.ready || FD.active != nil {
+        self.prefs.set(false, forKey: "nativeAccepted8")
+        self.albumRequest += 1
+        self.albumUnavailable = 0
+        self.prefs.set(false, forKey: "albumOptIn")
+        self.prefs.removeObject(forKey: "albumIndex")
+        self.picture.setLibrary([])
+      }
       self.nativeState.recorded = max(0, self.nativeState.recorded - restored)
       if !self.hasRecovery {
         self.nativeState.realFolders = 0

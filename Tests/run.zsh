@@ -11,6 +11,7 @@ echo "Results: $dest"
 zsh -n scripts/setup.zsh
 zsh -f Tests/Docs.zsh
 zsh -f Tests/Protocol.zsh
+zsh -f Tests/Personalize.zsh
 zsh -f Tests/Placement.zsh
 cat scripts/choose.js Tests/Choices.js | osascript -l JavaScript -
 cat scripts/plan.js Tests/Scene.js | osascript -l JavaScript - "$PWD"/Resources/*.jpg
@@ -53,6 +54,7 @@ plutil -convert xml1 -o - "$dest/rights.plist" | grep -F -A1 '<key>com.apple.sec
 [[ -n "$(plutil -extract NSCalendarsFullAccessUsageDescription raw "$app/Contents/Info.plist")" ]]
 echo 'PASS bundled calendar entitlement and full-access description'
 # The test process itself has no developer tool search path. This does not emulate a clean Mac.
-/usr/bin/env -i HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" PATH=/nonexistent DEVELOPER_DIR=/absent SDKROOT=/absent \
+mkdir "$dest/TestHome"
+/usr/bin/env -i HOME="$dest/TestHome" CFFIXED_USER_HOME="$dest/TestHome" TMPDIR="${TMPDIR:-/tmp}" PATH=/nonexistent DEVELOPER_DIR=/absent SDKROOT=/absent \
   "$app/Contents/MacOS/FangDesk" --check "$dest" "$PWD/Example/Reading.html" 每天读十页书 2>&1 | tee "$dest/results.log"
 echo "Application checks passed: $(grep -c '^PASS ' "$dest/results.log")"

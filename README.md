@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Cross-Mac test build](https://github.com/AFangTeam/FangDesk/releases/latest) · [中文提示词](docs/PROMPTS.zh-CN.md) · [Setup for agents](docs/AGENT_START.md)
 
-Put screenshots, archives and documents into real Finder folders. Quit FangDesk and you can still open the folders, drag files into them and search them.
+Aim for just **3–5 real Finder folders** on your Mac desktop. Keep whole projects together and give loose files a home. The folders stay searchable after you quit. FangDesk reports protected or unchecked items that remain.
 
 Click the sun to focus. Drop a draft on it to rehearse. Finish a session and four words your agent picked for you appear over the mountains.
 
@@ -13,7 +13,7 @@ Click the sun to focus. Drop a draft on it to rehearse. Finish a session and fou
 Use an agent with GitHub access, local file editing and shell execution on macOS 14 or later. The prebuilt Apple silicon and Intel app needs no Computer Use, Xcode, Command Line Tools, Git, Node, Python or model key for ordinary setup. Daily use works offline after you close your agent. Most app controls are in Chinese.
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to keep my existing widgets, sort loose files into real Finder folders with an undo option, and set up my 2027 Mac desktop in the style I choose.
+Use AFangTeam’s FangDesk on GitHub to sort my existing desktop folders and loose files into 3–5 real Finder folders with undo, keep my widgets and build my 2027 Mac desktop around my work, the photos I choose and my habits.
 ```
 
 | Choose once | What you get | Estimated setup tokens |
@@ -28,16 +28,32 @@ These are unmeasured planning estimates. Context, revisions and integrations cha
 
 **One design choice for classic.** The other two routes ask which wallpaper to use. Keep your current one, select a local picture or use AFang’s mountains. Your agent handles colors, layout and personal details. A new Mac can start with neutral defaults.
 
+## Same request, different desktops
+
+A writer gets three categories for drafts, visual references and correspondence. A note and a short break fit the right side when there’s no photo to show.
+
+![Writer example with three Finder categories and a note for tomorrow](docs/writer.jpg)
+
+A photographer separates shots, edits, references, client paperwork and backups. Their own work gets a place beside a one-click palette.
+
+![Photographer example with five categories and a sample local photo](docs/photographer.jpg)
+
+These are app renders from fictional profiles. The photos stand in for local work. Finder sizes and labels are illustrative. The mountain wallpaper is the only photo shipped in the app.
+
 ## Review once, then use Finder
 
 1. Start on the regular Mac desktop you use. macOS may ask for Desktop folder access and permission to automate Finder. You control those prompts.
-2. Review the local **file → destination** list. Change a destination or uncheck any file. Common project sources start unchecked. One click excludes potential media assets. Moving changes paths and may affect iCloud sync or break project links. Only **整理并应用** applies the changes. Cancel leaves files and wallpaper alone.
-3. FangDesk moves eligible top-level files and leaves existing folders, links and incomplete downloads alone. A new directory gets an unused name before you review it. Finder controls icon size and sorting. Stacks, automatic sorting or occupied space may prevent lower-center placement. FangDesk reports this and leaves the settings alone.
+2. Review the local **folder or file → destination** list. Eligible items start checked, up to 2,000 per review. Folders move intact. Edit destinations, uncheck active projects or exclude folders and possible assets together. Moving changes paths and may affect iCloud sync or break project links. Only **整理并应用** applies the changes. Cancel leaves files and wallpaper alone.
+3. Check the expected leftovers before accepting. Apps, links, incomplete downloads and unavailable cloud items stay in place. A name collision gets an unused label before review. Finder controls icon size and sorting. Stacks, automatic sorting or occupied space may prevent lower-center placement. FangDesk reports this and leaves the settings alone.
 4. Your selected photo or the mountains can become the system wallpaper on this desktop’s main display after a verified local backup. If the current image cannot be backed up, FangDesk leaves it in place. Choose **Keep** for dynamic, shuffled or multi-display arrangements.
+
+**Desktop photos are off by default.** Choose **预览并勾选我的作品** for a local preview of up to five images from checked files and the first level of checked folders. New photos start unchecked. Select each one you want to show and confirm with the moves. Screen recordings and screen sharing can show those pictures too. An empty album makes room for another tool.
+
+Leaving the preview closed on later runs keeps your previous choices. When reloading, FangDesk skips changed or unavailable images and reports the count in its menu. Choose **停止展示桌面作品** to stop displaying desktop picks or **添加我的照片…** to choose a different image, including one organized in a previous version.
 
 **Quit** hides FangDesk’s own tools. The folders and system wallpaper remain. All Spaces share the same Desktop files.
 
-**Undo** from the original desktop with the menu bar’s **还原原桌面并退出…**, or ask your agent to request restoration and confirm locally. It returns unchanged files moved in this series when their previous names are free, attempts to restore icon positions and retires its own empty folders. Edits, new content and both sides of any name conflict are preserved. Inspect exceptions locally. A wallpaper you chose later wins. Keep the app and its local recovery data until you finish.
+**Undo** from the original desktop with the menu bar’s **还原原桌面并退出…**, or ask your agent to request restoration and confirm locally. It moves original directories back with current contents, returns unchanged loose files, attempts to restore icon positions and retires its own empty folders. Changed loose files, additions directly inside a category and both sides of any name conflict stay safe. Inspect exceptions locally. A wallpaper you chose later wins. Keep the app and its local recovery data until you finish.
 
 ### Already have Mac widgets?
 
@@ -66,16 +82,20 @@ Each prompt works alone. Continue in the same conversation to add another chapte
 ### 1 · Organize real files
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to sort loose desktop files into four real Finder folders styled to match the wallpaper. Center them near the bottom, let me check the moves first and keep an undo record.
+Use AFangTeam’s FangDesk on GitHub to group my existing desktop folders and loose files into 3–5 real Finder folders based on what I do and what’s there. Center them near the bottom, let me check the moves and keep an undo record.
 ```
 
-Your agent proposes four short names and sorting rules. Review new files later with **整理新增文件…** in the menu bar. No background watcher moves incoming files.
+Your agent supplies terms and rules you use. The Mac groups top-level names and types locally. For an ambiguous directory like “20261201” it can sample a few first-level file extensions without reading contents. No list of file names needs to reach a model. Use **整理新增文件与文件夹…** in the menu bar for a later batch. No background watcher moves incoming files.
 
 ### 2 · Put a useful action on each side
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to design a daily shortcut and a habit I can keep on the sides of my desktop, using my wallpaper, existing widgets and routine.
+Use AFangTeam’s FangDesk on GitHub to fit tools around my wallpaper and existing widgets. Save me a step, help me stick to a goal and show the pieces I pick where they fit.
 ```
+
+![Six built-in tools for a note, water log, habit, palette, break and event](docs/utilities.jpg)
+
+[Choose from six more built-ins](docs/TOOLKIT.md) for a handoff note, a water log, a seven-day habit, palette copying, a one-minute break or an important date. Your agent can rank optional tools to fill gaps. An empty album makes room for another useful tool.
 
 ![A color-matched wish counter, calendar, next-hour planner, year tracker and album](docs/native.jpg)
 
@@ -86,10 +106,14 @@ The three Mac-style footprints are 164 × 164, 344 × 164 and 344 × 344 points.
 ### 3 · Make the wallpaper do something
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to keep my clock centered near the top, tuck a useful daily action into the light and space of my wallpaper and reveal 2027 with four words you chose for me when focus ends.
+Use AFangTeam’s FangDesk on GitHub to center the clock near the top, give one detail in my wallpaper a daily action, and reveal 2027 and four words chosen for me when focus ends.
 ```
 
 **The clock stays centered near the top of the main display.** Tools sit at the sides. Your agent chooses one detail that fits the wallpaper and gives it a daily use.
+
+![Four possible interactions with birds, a sprig, a sailboat or a ringed planet](docs/marks.jpg)
+
+A sprig can check off a habit. A boat can save a note for tomorrow. Start a one-minute break with birds in open sky or a ringed planet at night. A busy scene gets a quieter mark.
 
 ![Clock details in order, sunset, crescent, ripples, arc, stars and glint](docs/elements.jpg)
 
@@ -105,6 +129,6 @@ Let the timer reach zero. **2027 and four personal words appear directly** for a
 
 ## Upgrading and testing
 
-Quit the older app first. Version 0.7 uses a separate app and profiles. With your permission your agent can carry over wishes and counts from versions 0.2 through 0.6. Your original setup stays available. [Try another Mac or recover a setup](docs/TESTING.md).
+Quit the older app first. Version 0.8 reuses the local 0.7 categories and recovery record. The next review can collect folders left behind by 0.7. To change those categories, finish recovery first. Continue organizing and restoring with 0.8 after upgrading. With your permission your agent can carry over wishes and counts from versions 0.2 through 0.6. Your original setup stays available. [Try another Mac or recover a setup](docs/TESTING.md).
 
-Gallery images use sample inputs and illustrate Finder icon sizes and labels. The two night skies in the six-detail grid are illustrated test images evaluated by the same local selector. The other four use bundled photographs. Screen size, scene recognition and typefaces affect the result. AFang’s private workbench, live studio and 3D desk are excluded. The source and test build are available for evaluation. No separate open-source license has been selected. [Credits and terms](NOTICE.md)
+Gallery images use sample inputs and illustrate Finder icon sizes and labels. The two night skies in the six-detail grid are illustrated test images evaluated by the same local selector. The other four use repository test photos. The four extra scenes use illustrated test inputs. Screen size, scene recognition and typefaces affect the result. AFang’s private workbench, live studio and 3D desk are excluded. The source and test build are available for evaluation. No separate open-source license has been selected. [Credits and terms](NOTICE.md)

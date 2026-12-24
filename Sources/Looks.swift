@@ -25,12 +25,18 @@ extension Item {
     case .hour: return "hour"
     case .progress: return "year"
     case .summit: return "sky"
+    case .resume: return "resume"
+    case .rest: return "rest"
+    case .water: return "water"
+    case .palette: return "palette"
+    case .habit: return "habit"
+    case .milestone: return "milestone"
     }
   }
   var styleSizes: [CardSize] {
     switch self {
     case .picture: return [.small, .medium, .large]
-    case .months, .wishes: return [.small, .medium]
+    case .months, .wishes, .resume, .rest, .water, .palette, .habit, .milestone: return [.small, .medium]
     case .progress: return [.large]
     case .hour: return [.medium]
     case .summit: return []
@@ -261,6 +267,7 @@ extension FocusArt {
     let palette = DeskTheme.current
     var spec = current.spec.widgets[item.styleKey]
     if spec == nil && palette != .original && item != .picture && item != .summit {
+      if item.utility { return WidgetLook(StyleSpec(pattern: .plain), images: [], palette: palette) }
       spec = StyleSpec(pattern: item == .progress ? .ridges : item == .months ? .orbit : .waves)
     }
     guard let spec else { return nil }

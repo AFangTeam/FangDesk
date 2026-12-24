@@ -31,11 +31,12 @@ struct FolderSpec: Codable, Equatable {
   var symbol: String?
   var extensions: [String]?
   var keywords: [String]?
+  var groups: [Category]?
   // Explicitly reject old shortcut fields even in a manually supplied setup.json.
   var shortcut: String?
 }
 enum SkyAction: String, Codable, CaseIterable {
-  case focus, plan, progress, reflection, unfold, card
+  case focus, plan, progress, reflection, unfold, card, rest, water, habit
   func title(_ minutes: Int) -> String {
     switch self {
     case .focus: return "专注 \(minutes) 分钟"
@@ -44,6 +45,9 @@ enum SkyAction: String, Codable, CaseIterable {
     case .reflection: return "给明天留一句"
     case .unfold: return "拆开新年信"
     case .card: return "轻触联动卡片"
+    case .rest: return "休息一分钟"
+    case .water: return "记一杯水"
+    case .habit: return "今天打个卡"
     }
   }
 }
@@ -54,6 +58,23 @@ extension DeskPlan {
   var needsLetter: Bool { version == 1 ? mode == .gift : showSky && action == .unfold }
   var hasLetter: Bool { showSky && message != nil && words?.count == 4 }
   var enablesReading: Bool { rehearse ?? (version == 1 || mode == .classic) }
+  var fillers: [Item] {
+    if !stages.contains(.widgets) { return [] }
+    if let fill { return fill.compactMap(Item.named) }
+    var order: [Item] = [.picture]
+    if milestone != nil { order.append(.milestone) }
+    if habit != nil || action == .habit { order.append(.habit) }
+    if action == .water { order.append(.water) }
+    if action == .rest { order.append(.rest) }
+    switch mode {
+    case .classic: order += [.resume, .rest, .water, .palette]
+    case .create: order += [.palette, .rest, .resume, .water]
+    case .gift: order += [.resume, .rest, .habit, .water]
+    }
+    var seen = Set<Item>()
+    return order.filter { seen.insert($0).inserted }
+  }
+  var requestsAlbum: Bool { toolsToShow.contains("photo") || (fill ?? ["photo"]).contains("photo") }
   var toolsToShow: Set<String> {
     if !stages.contains(.widgets) { return [] }
     return Set(tools ?? (mode == .classic ? ["hour", "calendar", "photo", "year"] : ["hour"]))
@@ -63,6 +84,7 @@ extension DeskPlan {
     if version == 1 {
       try require(
         chapters == nil && cards == nil && action == nil && folders == nil && tools == nil && organize == nil
+          && fill == nil && autoFolders == nil && categoryNames == nil && habit == nil && milestone == nil
           && target == nil && rehearse == nil && workspace == nil && layout == nil && wallpaper != .image,
         "新选项需要 version 2。")
       return
@@ -71,11 +93,41 @@ extension DeskPlan {
     try layout?.validate(for: self)
     let names = tools ?? []
     try require(
-      Set(names).isSubset(of: ["hour", "calendar", "photo", "year"]) && names.count == Set(names).count,
+      Set(names).isSubset(of: ["hour", "calendar", "photo", "year"] + Item.extras.map(\.styleKey))
+        && names.count == Set(names).count,
       "系统卡片名称不正确。")
-    try require(stages.contains(.widgets) || (names.isEmpty && (cards ?? []).isEmpty), "先启用组件章节。")
+    try require(
+      stages.contains(.widgets)
+        || (names.isEmpty && (cards ?? []).isEmpty && fill == nil && milestone == nil && habit == nil),
+      "先启用组件章节。")
+    let optional = fill ?? []
+    try require(
+      Set(optional).count == optional.count
+        && Set(optional).isSubset(of: ["photo"] + Item.extras.map(\.styleKey)), "补位清单只能包含相册或不同的实用工具。")
+    for value in [habit, milestone?.title].compactMap({ $0 }) {
+      try require(
+        (1...12).contains(value.count) && value.rangeOfCharacter(from: .controlCharacters) == nil
+          && !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "习惯与重要日子名称限 1–12 个字。")
+    }
+    if let milestone { try require(milestone.value != nil, "请检查重要日子的年月日。") }
     if stages.contains(.folders) {
-      guard let folders, folders.count == 4, organize != nil else { throw SetupIssue("请配置四个文件夹和整理选项。") }
+      guard let folders, (3...5).contains(folders.count), organize != nil else {
+        throw SetupIssue("请配置 3 至 5 个分类和整理选项。")
+      }
+      if let categoryNames {
+        var labels = Set<String>()
+        try require(
+          autoFolders == true && !categoryNames.isEmpty
+            && categoryNames.allSatisfy { key, n in
+              Category(rawValue: key) != nil
+                && n.range(of: #"^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} _-]{0,15}$"#, options: .regularExpression)
+                  != nil
+                && n == n.trimmingCharacters(in: .whitespacesAndNewlines)
+                && labels.insert(n.precomposedStringWithCanonicalMapping.lowercased()).inserted
+            }, "请给自动分类提供不同的简短名称。")
+      }
+      let roles = folders.flatMap { $0.groups ?? [] }
+      try require(roles.count == Set(roles).count, "同一类内容只能指定一个去向。")
       try require(folders.allSatisfy { $0.shortcut == nil }, "请使用真实文件夹名称，移除 shortcut 字段。")
       var unique = Set<String>()
       for folder in folders {
@@ -84,7 +136,7 @@ extension DeskPlan {
           n.range(of: #"^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} _-]{0,15}$"#, options: .regularExpression) != nil
             && n == n.trimmingCharacters(in: .whitespacesAndNewlines)
             && unique.insert(n.precomposedStringWithCanonicalMapping.lowercased()).inserted,
-          "四个名字须简短、互不重复且不能包含路径。")
+          "分类名字须简短、互不重复且不能包含路径。")
         if let symbol = folder.symbol {
           try require(symbol.range(of: #"^[a-z0-9.]{1,64}$"#, options: .regularExpression) != nil, "无效的文件夹符号。")
         }
@@ -99,7 +151,8 @@ extension DeskPlan {
             }, "请检查分类规则。")
       }
     } else {
-      try require(folders == nil && organize == nil, "整理需要启用文件夹章节。")
+      try require(
+        folders == nil && organize == nil && autoFolders == nil && categoryNames == nil, "整理需要启用文件夹章节。")
     }
     let list = cards ?? []
     try require(
@@ -159,10 +212,10 @@ extension Profile {
     let domain = "com.afangteam.FangDesk.series7.profile." + parent
     let keep: Set<String> = [
       "lifeBirth", "lifeYears", "lifeMode", "currentHourV9", "cueSpeed", "cueSize", "sunTypography",
-      "sunDuration", "reflections",
+      "sunDuration", "reflections", "albumOptIn", "albumIndex",
     ]
     for (key, value) in UserDefaults.standard.persistentDomain(forName: domain) ?? [:]
-    where keep.contains(key) || key.hasPrefix("card.") {
+    where keep.contains(key) || ["card.", "cups.", "rest.", "daily.", "day."].contains(where: key.hasPrefix) {
       prefs.set(value, forKey: key)
     }
     if let duration = plan.minutes { prefs.set(duration, forKey: "sunDuration") }

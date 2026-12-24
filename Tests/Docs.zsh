@@ -19,10 +19,11 @@ grep -Fqx "src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v$(cat VERSI
 digests=$(grep -E '^[0-9a-f]{64}  scripts/' "$guide")
 [[ "$digests" == "$(shasum -a 256 scripts/{setup.zsh,plan.js,choose.js})" ]]
 for doc in README.md README.zh-CN.md; do
-  for name in fangdesk native focus finale elements blend; do
+  for name in fangdesk native focus finale elements blend writer photographer utilities marks; do
     [[ -s "docs/$name.jpg" ]] && grep -Fq "(docs/$name.jpg)" "$doc" || exit 1
   done
   [[ -s docs/reflow.png ]] && grep -Fq "(docs/reflow.png)" "$doc" || exit 1
+  grep -Fq "(docs/TOOLKIT.md)" "$doc"
   grep -Fq "(docs/LAYOUT.md)" "$doc"
   grep -Fq "(docs/SKY.md)" "$doc"
   grep -Fq "(docs/THEMES.md)" "$doc"
@@ -39,6 +40,9 @@ grep -Fq 'workspace=single-space' "$guide"
 grep -Fq 'fd restore' "$guide"
 grep -Fq 'desktopReady=true' "$guide"
 grep -Fq 'folderShortcuts=0' "$guide"
+for token in 'onlyCategories=true' 'remaining=0' 'otherIcons=0' 'remainingFolders=0' 'fd catalog' 'categoryNames' 'groupedFolders' 'albumVisible' 'supplements';do
+  grep -Fq "$token" "$guide"
+done
 for page in README.md README.zh-CN.md "$guide" docs/PROMPTS.zh-CN.md AGENTS.md;do
   if grep -Eq 'four visual shortcuts|four illustrated shortcuts|四个分类入口|原文件留在原位|退出即还原|organize\W+later' "$page";then exit 1;fi
 done

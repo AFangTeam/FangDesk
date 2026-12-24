@@ -29,6 +29,16 @@ extension Mountain {
       } else {
         summit.message("还未保存，请再试一次")
       }
+    case .rest:
+      if let view = everyday[.rest] {
+        summit.message(view.toggleRest(Date()) ? "休息 60 秒 · 点按结束" : "已结束休息")
+      }
+    case .water:
+      if let view = everyday[.water] { summit.message("今天已记录 \(view.addCup(1,at:Date())) 杯") }
+    case .habit:
+      if let view = everyday[.habit] {
+        summit.message(view.toggleHabit(Date()) ? "\(view.habit) · 已打卡" : "已撤销今日打卡")
+      }
     case .reflection:
       DispatchQueue.main.async { [weak self] in self?.noteForTomorrow() }
     case .card:
@@ -82,6 +92,7 @@ extension Mountain {
     }
     let date = DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .none)
     prefs.set(Array((lines + [date + " · " + value]).suffix(30)), forKey: "reflections")
+    everyday[.resume]?.needsDisplay = true
     summit.message("已经收好")
   }
 }

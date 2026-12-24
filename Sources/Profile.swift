@@ -4,10 +4,12 @@ import Foundation
 enum Route: String, Codable { case classic, create, gift }
 enum WallpaperChoice: String, Codable { case mountain, keep, image }
 enum Motif: String, Codable, CaseIterable {
-  case auto, sun, moon, constellation, ripple, arc, glint
+  case auto, sun, moon, constellation, ripple, arc, glint, flight, planet, sprig, sail
   // Decode historical profiles so their actions and wishes survive. These objects never render.
   case drawing, kite, lantern
-  static let publicSet: [Motif] = [.auto, .sun, .moon, .constellation, .ripple, .arc, .glint]
+  static let publicSet: [Motif] = [
+    .auto, .sun, .moon, .constellation, .ripple, .arc, .glint, .flight, .planet, .sprig, .sail,
+  ]
   var name: String {
     switch self {
     case .auto, .kite, .lantern: return "跟随壁纸"
@@ -17,6 +19,10 @@ enum Motif: String, Codable, CaseIterable {
     case .ripple: return "涟漪"
     case .arc: return "弧光"
     case .glint: return "微光"
+    case .flight: return "归鸟"
+    case .planet: return "星环"
+    case .sprig: return "新芽"
+    case .sail: return "远帆"
     case .drawing: return "个人线稿"
     }
   }
@@ -44,8 +50,13 @@ struct DeskPlan: Codable {
 
   var chapters: [Chapter]?
   var folders: [FolderSpec]?
+  var autoFolders: Bool?
+  var categoryNames: [String: String]?
   var organize: FolderChoice?
   var tools: [String]?
+  var fill: [String]?
+  var habit: String?
+  var milestone: Milestone?
   var cards: [CardSpec]?
   var action: SkyAction?
   var target: String?

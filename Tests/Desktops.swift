@@ -105,7 +105,8 @@ import WebKit
           with: Data(contentsOf: profile.folder.appendingPathComponent("status.json"))) as! [String: Any]
       assertDesk(
         name + " unified plan",
-        rec["status"] as? String == "review" && rec["visualReady"] as? Bool == true && rec["annualVisible"] as? Bool == true
+        rec["status"] as? String == "review" && rec["visualReady"] as? Bool == true
+          && rec["annualVisible"] as? Bool == true
           && rec["elementVisible"] as? Bool == true)
       assertDesk(
         name + " folder reservation", host.shelf.count == 4 && rec["folderState"] as? String == "review")
@@ -238,6 +239,7 @@ import WebKit
       plan.organize = .review
     case .widgets:
       plan.tools = ["hour"]
+      plan.fill = []  // An exact selection is an explicit request to keep the other slots open.
       plan.goals = studyGoals
     case .surprise:
       plan.motif = .kite
@@ -261,7 +263,8 @@ import WebKit
     let name = chapter.rawValue
     assertDesk(
       name + " alone has correct visibility",
-      r["status"] as? String == (chapter == .folders ? "review" : "ready") && r["annualVisible"] as? Bool == (chapter != .folders)
+      r["status"] as? String == (chapter == .folders ? "review" : "ready")
+        && r["annualVisible"] as? Bool == (chapter != .folders)
         && r["elementVisible"] as? Bool == (chapter == .surprise)
         && r["folderState"] as? String == (chapter == .folders ? "review" : "off"))
     assertDesk(
@@ -281,10 +284,13 @@ import WebKit
       host.folderState = "attention"
       host.nativeState.wallpaper = "review"
       let denied = try status()
-      assertDesk("failed Finder access takes precedence over pending wallpaper",
-                 denied["status"] as? String == "attention" && denied["desktopReady"] as? Bool == false)
+      assertDesk(
+        "failed Finder access takes precedence over pending wallpaper",
+        denied["status"] as? String == "attention" && denied["desktopReady"] as? Bool == false)
       host.folderState = "positioned"
-      host.nativeState = NativeState(realFolders: 4, selected: 3, moved: 3, recorded: 3, icons: true, placed: true)
+      host.nativeState = NativeState(
+        realFolders: 4, selected: 3, moved: 3, recorded: 3, icons: true, placed: true, remaining: 0,
+        remainingFolders: 0, extraIcons: 0, expectedFolders: 4)
       let proof = try status()
       assertDesk("complete receipt requires all native results", proof["desktopReady"] as? Bool == true)
       host.nativeState.moved = 2

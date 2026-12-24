@@ -190,7 +190,8 @@ import SwiftUI
   host.previewPanel?.keep.performClick(nil)
   let accepted = try status()
   assertDesk(
-    "accepting only a style does not approve moving files", host.previewPanel == nil && accepted["status"] as? String == "review")
+    "accepting only a style does not approve moving files",
+    host.previewPanel == nil && accepted["status"] as? String == "review")
   let options = accepted["skyChoices"] as? [String] ?? []
   let actual = accepted["motif"] as? String ?? ""
   let summitFrame = host.tiles[.summit]!.frameOnDesk
@@ -299,7 +300,7 @@ import SwiftUI
       && Looks.current.assets.count == 2 && host.custom.isEmpty)
   assertDesk(
     "side rails and all native tools",
-    Item.allCases.allSatisfy({ host.tiles[$0]?.isVisible == true })
+    Item.allCases.filter { !$0.utility }.allSatisfy({ host.tiles[$0]?.isVisible == true })
       && host.tiles[.progress]!.frameOnDesk.midX > Guides.current.screen.width / 2)
   host.wishes.change(0)
   host.hour.save("带上相机去散步")

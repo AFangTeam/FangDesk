@@ -35,11 +35,13 @@ Use [layout controls](LAYOUT.md) when only moving a card. Initial styling needs 
 | `hour` | `2x1` | Local task editor and today’s Calendar picker |
 | `year` | `4x4` | Year or life progress |
 | `wishes` | `1x1` or `2x1` | Annual goals, count and undo |
-| `photo` | All three | Five slots, paging, local replacement and undo |
+| `photo` | All three | Up to five local images, paging, replacement and undo |
+| `resume`, `rest`, `water` | `1x1` or `2x1` | Last note, short break, water log |
+| `palette`, `habit`, `milestone` | `1x1` or `2x1` | Copy a color, check today, count days |
 
 - Sizes are 164 × 164, 344 × 164 and 344 × 344 points. Use `side` of `auto`, `left` or `right`. Pins, available room and the central object take priority. Only enabled cards are shown. Keep text away from strong photo details.
 - All fields are optional. `paper` is a pair of `#RRGGBB` colors. `ink` and `accent` are individual colors. The renderer can increase contrast. `pattern` accepts `plain`, `waves`, `ridges`, `orbit` or `stars`. Choose a system `symbol` available on the viewer’s Mac. The album displays photography and uses the accent for its page indicator. Use patterns and symbols on the other cards.
-- `images` takes a list of up to five filenames on the album, one elsewhere. `crop` is a horizontal and vertical fraction between 0 and 1. Default `[0.5,0.5]`. `opacity` is image strength from 0 to 1. Album photos replaced by the viewer take precedence over theme photos.
+- `images` takes a list of up to five filenames on the album, one elsewhere. `crop` is a horizontal and vertical fraction between 0 and 1. Default `[0.5,0.5]`. `opacity` is image strength from 0 to 1. Manual replacements take precedence over theme photos, then the photos the viewer individually approved in the local desktop review. Leave `photo.images` unset unless the viewer supplied specific pictures. An empty album gives its space to a [useful tool](TOOLKIT.md).
 - Put only referenced photos in `Backgrounds/` beside `Theme.json`. Each must be a real local image, at most 12 MiB, 48 MP and 16,000 px per side. Use 1–64 ASCII letters, digits, hyphens or underscores followed by `.jpg`, `.jpeg`, `.heic`, `.png` or `.webp`. No URLs, links, subpaths or other files. Only use images the viewer explicitly chooses. Copies may include metadata. Do not upload or publish the draft.
 - The optional top-level `motif` changes only the native clock mark. Merge it next to `version` and `widgets`. Choose `auto` or a name from `skyChoices`. Use [the shared composition rules](SKY.md) and `fd sky NAME` for a single adjustment. The host always controls placement and contrast.
 - Theme files have a 64 KiB limit. They cannot run code or grant access. New tools, folder rules and the primary click belong in the [design plan](AUTHORING.md). Built-in presets are also available by right-clicking a card.

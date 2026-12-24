@@ -6,7 +6,7 @@ struct AppearanceState: Codable {
   var layout: Arrangement
   var flags: [String: Bool]
   var wall: WallpaperChoice
-  static let keys = ["hideHTML"] + Item.allCases.map { "moved.\($0.rawValue)" }
+  static let keys = ["hideHTML"] + Item.allCases.flatMap { ["moved.\($0.rawValue)", "exclude.\($0.styleKey)"] }
 }
 
 @MainActor final class PreviewPanel: NSPanel {
@@ -207,7 +207,8 @@ extension Mountain {
   }
   func pollRequests() {
     guard desktop.onTarget, !applyingDesktop, folderReview == nil, !restoreOnOpen else { return }
-    if previewPanel == nil, let id = try? requestID("RestoreRequest"), id != prefs.string(forKey: "seenRestore") {
+    if previewPanel == nil, let id = try? requestID("RestoreRequest"), id != prefs.string(forKey: "seenRestore")
+    {
       prefs.set(id, forKey: "seenRestore")
       if opening {
         restoreOnOpen = true

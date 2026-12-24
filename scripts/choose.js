@@ -93,8 +93,8 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
     ]
     const all=scope==="all"
     const mode=all?ask(en?"How much should your agent design?":"你想要怎样的桌面？",
-      en?"AFang’s mountains, sun and widget design in one go. Keep existing widgets. Review real Finder moves locally before applying. Token estimates only.":
-      "同款配齐原版山景、太阳和组件。改造会重新搭配现有工具，自由创作会加入新工具。保留原生组件，移动真实文件前会显示清单。用量为估算。",routes):["folders","widgets","surprise"].indexOf(scope)
+      en?"AFang’s mountains, sun and widget design in one go. Keep existing widgets. Review whole folders and files locally before sorting into 3–5 categories. Token estimates only.":
+      "同款配齐原版山景、太阳和组件。改造会重新搭配现有工具，自由创作会加入新工具。保留原生组件，原文件夹和散文件会一起归入 3–5 类，整理前可核对。用量为估算。",routes):["folders","widgets","surprise"].indexOf(scope)
     if(mode<0||mode>=3)return null
     const walls=["keep","image","mountain"]
     if(!all && existing && !walls.includes(existing))throw Error("Unknown saved wallpaper")

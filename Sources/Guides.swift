@@ -19,14 +19,17 @@ struct Guides {
     return Guides(screen: size, safe: Place.screens.first ?? Box(origin: .zero, size: size))
   }
   /// Keep the group centered even with a side Dock. Honor the actual Finder icon and label sizes.
-  func folderLine(avoiding blocked: [Box], finder: FinderMetrics? = nil) -> [Pt] {
+  func folderLine(avoiding blocked: [Box], finder: FinderMetrics? = nil, count: Int = 4) -> [Pt] {
+    guard (3...5).contains(count) else { return [] }
     guard screen.width > 0, safe.height > 0 else { return [] }
     let base = anchors
     let center = screen.width / 2 - (finder?.labelShift ?? 0)
     let minimum = finder?.minimumStep ?? 94
     let spacing = max(base[1].x - base[0].x, minimum)
     let origin = min(safe.maxY - 75, base[0].y)
-    let offsets: [CGFloat] = [0,-16,16,-32,32,-48,48,-64,64,-80,80,-96,96,-112,112,-128,128,-144,-160,-176,-192]
+    let offsets: [CGFloat] = [
+      0, -16, 16, -32, 32, -48, 48, -64, 64, -80, 80, -96, 96, -112, 112, -128, 128, -144, -160, -176, -192,
+    ]
     let steps = [spacing, min(spacing, 148), min(spacing, 132), min(spacing, 112), minimum]
     func fits(_ line: [Pt]) -> Bool {
       let boxes = line.indices.map { finder?.box(line[$0]) ?? FolderSlot.box(line, $0) }
@@ -36,17 +39,22 @@ struct Guides {
       for change in offsets {
         let y = origin + change
         guard y >= screen.height * 0.62, y <= screen.height * 0.90 else { continue }
-        let line = (0..<4).map { Pt(x: center + (CGFloat($0) - 1.5) * step, y: y) }
+        let span = CGFloat(count - 1) / 2
+        let line = (0..<count).map { Pt(x: center + (CGFloat($0) - span) * step, y: y) }
         if fits(line) { return line }
       }
     }
-    // Wide labels can make a single row impossible. Try two equal rows before giving up.
+    // Wide labels can make a single row impossible. Center each row independently before giving up.
     if let finder {
       let dy = finder.box(.zero).height + 10
       for change in offsets {
         let y = origin + change - dy / 2
         guard y >= screen.height * 0.58, y + dy <= screen.height * 0.91 else { continue }
-        let line = [y, y + dy].flatMap { [Pt(x: center - spacing / 2, y: $0), Pt(x: center + spacing / 2, y: $0)] }
+        func row(_ n: Int, at y: CGFloat) -> [Pt] {
+          let span = CGFloat(n - 1) / 2
+          return (0..<n).map { Pt(x: center + (CGFloat($0) - span) * spacing, y: y) }
+        }
+        let line = row((count + 1) / 2, at: y) + row(count / 2, at: y + dy)
         if fits(line) { return line }
       }
     }
@@ -63,7 +71,8 @@ struct Guides {
     let live = icons.filter { $0.minY < upper && $0.maxY > top && safe.intersects($0) }
     let west = live.filter { $0.minX < safe.minX + 185 && $0.maxX <= safe.minX + 268 }
     let east = live.filter { $0.maxX > safe.maxX - 185 && $0.minX >= safe.maxX - 268 }
-    var a = safe.minX, b = safe.maxX
+    var a = safe.minX
+    var b = safe.maxX
     if let x = west.map(\.maxX).max(), x + 16 + 344 <= mid - gap { a = ceil(x + 5) }
     if let x = east.map(\.minX).min(), x - 16 - 344 >= mid + gap { b = floor(x - 5) }
     return Guides(screen: screen, safe: Box(x: a, y: safe.minY, width: b - a, height: safe.height))
@@ -94,7 +103,8 @@ struct Guides {
       let gridCount = rows.count
       for item in protected {
         // Native widget bounds include an 8 pt shadow. Keep the same 16 pt visible gutter.
-        let shadow = (abs(item.width - 360) <= 3 || abs(item.width - 180) <= 3)
+        let shadow =
+          (abs(item.width - 360) <= 3 || abs(item.width - 180) <= 3)
           && (abs(item.height - 360) <= 3 || abs(item.height - 180) <= 3)
         let gap: CGFloat = shadow ? 8 : 16
         rows.append(item.maxY + gap)
@@ -130,6 +140,7 @@ struct DeskTheme: Equatable {
     icons: [
       [0xFFE3A1, 0xFFB34C, 0xE98436, 0xB64B20], [0xFFC5AF, 0xFC8972, 0xDE6258, 0xAC3F42],
       [0xC6EAFF, 0x80BDE7, 0x5097C6, 0x396DAD], [0xD9EBB8, 0x93C7A3, 0x58A18E, 0x357F75],
+      [0xE8DCF9, 0xC6A3DD, 0x9573BF, 0x674B96],
     ],
     paper: [0xfffcf2, 0xffedd6], foreground: 0x352425, accent: 0x963f23)
   let icons: [[Int]]
@@ -160,7 +171,7 @@ struct DeskTheme: Equatable {
     let hue = primary.1 < 0.05 ? 0.59 : primary.0
     let strength = min(0.68, max(0.42, 0.25 + primary.1 * 0.86))
     let secondary = hues.first(where: { abs($0.0 - hue) > 0.12 && $0.1 > 0.11 })?.0 ?? (hue + 0.19)
-    let centers = [hue, hue - 0.075, secondary, secondary + 0.11]
+    let centers = [hue, hue - 0.075, secondary, secondary + 0.11, hue + 0.39]
     let sets = centers.map { u in
       [
         colorInt(u, strength * 0.36, 0.99), colorInt(u, strength * 0.78, 0.90),

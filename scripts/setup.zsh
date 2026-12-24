@@ -6,13 +6,13 @@ setopt pipefail
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 readonly here=${0:A:h}
-readonly version=0.7.0
+readonly version=0.8.0
 readonly owner=AFangTeam
 readonly repository="https://github.com/$owner/FangDesk"
 readonly asset="FangDesk-$version-macOS.zip"
 readonly base="$repository/releases/download/v$version"
 readonly root="$HOME/Library/Application Support/FangDesk/Series7"
-readonly app="$HOME/Applications/FangDesk 0.7.app"
+readonly app="$HOME/Applications/FangDesk 0.8.app"
 fail(){ print -ru2 -- "$*";exit 1; }
 show(){ print -r -- "$*"; }
 system_check(){
@@ -266,8 +266,8 @@ activate(){
 verify_installed(){
   safe_root
   verify_app "$app"
-  [[ -f "$root/verified.bin.sha256" && ! -L "$root/verified.bin.sha256" ]] || fail 'Existing installation has no verification record. No changes made.'
-  [[ $(<"$root/verified.bin.sha256") == "$(shasum -a 256 "$app/Contents/MacOS/FangDesk" | awk '{print $1}')" ]] || fail 'Installed binary changed. No replacement made.'
+  [[ -f "$root/verified.0.8.bin.sha256" && ! -L "$root/verified.0.8.bin.sha256" ]] || fail 'Existing installation has no verification record. No changes made.'
+  [[ $(<"$root/verified.0.8.bin.sha256") == "$(shasum -a 256 "$app/Contents/MacOS/FangDesk" | awk '{print $1}')" ]] || fail 'Installed binary changed. No replacement made.'
 }
 # A viewer can switch the wallpaper in the app after the profile was installed.
 # Only this small preference is inherited from a same-profile receipt, never its liveness.
@@ -307,7 +307,14 @@ survey(){
   local desk="$HOME/Desktop" f
   [[ -d "$desk" && ! -L "$desk" && -r "$desk" ]] || fail 'No readable local Desktop.'
   /bin/ls -A "$desk" >/dev/null || fail 'Desktop unavailable. Do not request additional access.'
-  integer media=0 work=0 photos=0 docs=0
+  integer media=0 work=0 photos=0 docs=0 directories=0
+  for f in "$desk"/*(N/);do
+    [[ ! -L "$f" && "${f:t}" != '~'* ]] || continue
+    case "${f:e:l}" in
+      app|download|bundle|framework|plugin|pkg|fcpbundle|photoslibrary|xcodeproj|xcworkspace|appdownload|sparsebundle|partial|icloud) continue;;
+    esac
+    ((++directories))
+  done
   for f in "$desk"/*(N.);do
     [[ ! -x "$f" && ! -L "$f" && "${f:t}" != '~'* ]] || continue
     case "${f:e:l}" in
@@ -318,7 +325,7 @@ survey(){
       *) ((++docs));;
     esac
   done
-  show "{\"media\":$media,\"projects\":$work,\"images\":$photos,\"other\":$docs}"
+  show "{\"media\":$media,\"projects\":$work,\"images\":$photos,\"other\":$docs,\"folders\":$directories}"
 }
 prepare(){
   safe_root
@@ -355,6 +362,8 @@ prepare(){
   print -r -- "$data" > "$dst/setup.json"
   if [[ -n "$base" ]];then
     print -r -- "$current" > "$dst/BasedOn"
+    local request=$(plutil -extract scope raw "$intent" 2>/dev/null || print -r -- all)
+    if [[ "$request" == all || "$request" == folders ]];then print -r -- review > "$dst/ReviewFolders";fi
     copy_look "$(effective_look "$base")" "$dst"
     for f in "$base"/Widgets/*.html(N); do cp -X "$f" "$dst/Widgets/";done
   fi
@@ -435,7 +444,7 @@ install_config(){
   if [[ -e "$app" || -L "$app" ]];then
     verify_installed
     show 'Existing matching build found. No application replacement.'
-    if [[ -n "$prior" && ! -e "$draft/Wallpaper.image" && "$(latest_wall)" == "$(plutil -extract wallpaper raw "$draft/setup.json")" ]] && same_look "$draft" "$(effective_look "$prior")" && cmp -s "$draft/setup.json" "$prior/setup.json" && diff -qr "$draft/Widgets" "$prior/Widgets" >/dev/null;then
+    if [[ -n "$prior" && ! -e "$draft/ReviewFolders" && ! -e "$draft/Wallpaper.image" && "$(latest_wall)" == "$(plutil -extract wallpaper raw "$draft/setup.json")" ]] && same_look "$draft" "$(effective_look "$prior")" && cmp -s "$draft/setup.json" "$prior/setup.json" && diff -qr "$draft/Widgets" "$prior/Widgets" >/dev/null;then
       show "Unchanged. Active profile: $current";return
     fi
   else
@@ -448,10 +457,10 @@ install_config(){
     xattr -p com.apple.quarantine "$app" >/dev/null || fail 'Missing download metadata.'
     mkdir -p "$root"
     local receipt
-    [[ ! -L "$root/verified.bin.sha256" && ! -d "$root/verified.bin.sha256" ]] || fail 'Unexpected verification record.'
+    [[ ! -L "$root/verified.0.8.bin.sha256" && ! -d "$root/verified.0.8.bin.sha256" ]] || fail 'Unexpected verification record.'
     receipt=$(mktemp "$root/verified.XXXXXXXX")
     shasum -a 256 "$app/Contents/MacOS/FangDesk" | awk '{print $1}' > "$receipt"
-    mv -f "$receipt" "$root/verified.bin.sha256"
+    mv -f "$receipt" "$root/verified.0.8.bin.sha256"
   fi
   local id
   id=$(uuidgen)
@@ -465,7 +474,10 @@ install_config(){
   if [[ -f "$root/Current" ]];then current_id;show "$current" > "$dst/Previous";else show none > "$dst/Previous";fi
   local f
   for f in "$draft"/Widgets/*.html(N);do cp "$f" "$dst/Widgets/";done
-  if [[ -n "$prior" ]];then carry "$prior" "$dst";fi
+  if [[ -n "$prior" ]];then
+    carry "$prior" "$dst"
+    if [[ -f "$draft/ReviewFolders" && ! -L "$draft/ReviewFolders" ]];then print -r -- review > "$dst/ReviewFolders";fi
+  fi
   if [[ -n "$keep" ]];then show "$keep" > "$dst/goals.json";fi
   activate "$id"
 }
@@ -552,6 +564,7 @@ layout_request(){
 system_check
 case "${1:-}" in
  summary) summary;;
+ catalog) osascript -l JavaScript "$here/plan.js" catalog;;
  ask) interview "${2:-zh}" "${3:-all}" "${4:-auto}";;
  inspect) inspect_desktop;;
  crops) widget_crops "${2:-}" "${3:-}" "${4:-}";;
@@ -579,5 +592,5 @@ case "${1:-}" in
  style) preview_look "${2:-}";;
  export-style) export_look "${2:-}";;
  validate-style) check_look "${2:-}" required;show 'Theme OK';;
- *) fail 'summary | inspect | ask zh|en [all|folders|widgets|surprise] [auto|present|clear] | crops --approved NEW_DIR INSPECTION_JSON | layout [FILE|reset|undo] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT [IMAGE] | validate DRAFT | retain-goals 0.2|0.3|0.4|0.5|0.6 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | restore | sky MOTIF | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
+ *) fail 'summary | catalog | inspect | ask zh|en [all|folders|widgets|surprise] [auto|present|clear] | crops --approved NEW_DIR INSPECTION_JSON | layout [FILE|reset|undo] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT [IMAGE] | validate DRAFT | retain-goals 0.2|0.3|0.4|0.5|0.6 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | restore | sky MOTIF | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
 esac

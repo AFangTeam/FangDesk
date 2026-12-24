@@ -5,9 +5,11 @@ extension Mountain {
   func applyRails() {
     guard !ready || desktop.onTarget else { return }
     let original = Guides.current
-    let guide = original.clearingEdgeIcons(desktop.finder.other,
+    let guide = original.clearingEdgeIcons(
+      desktop.finder.other,
       centerWidth: plan.showSky ? Ridge.target.width : 0)
     compacted.removeAll()
+    supplements.removeAll()
     capacityIssues = 0
     omittedHTML.removeAll()
     constrainClock()
@@ -37,7 +39,9 @@ extension Mountain {
     for item in Item.allCases where item != .summit {
       let s = spot(item)
       tiles[item]?.locked = s.pinned
-      if s.hidden || hidden.contains(item.styleKey) {
+      let requested = hint(item.styleKey) != nil && !prefs.bool(forKey: "exclude.\(item.styleKey)")
+      if (s.hidden && !requested) || hidden.contains(item.styleKey) || (item == .picture && !picture.hasContent)
+      {
         tiles[item]?.orderOut(nil)
         done.insert(item)
       } else if s.pinned || (hint(item.styleKey) == nil && prefs.bool(forKey: "moved.\(item.rawValue)")) {
@@ -49,7 +53,8 @@ extension Mountain {
         }
       }
     }
-    let template = plan.toolsToShow.count == 4 && custom.isEmpty && hidden.isEmpty
+    let template =
+      plan.toolsToShow == Set(["hour", "calendar", "photo", "year"]) && custom.isEmpty && hidden.isEmpty
       && others == desktop.finder.other
     func dock(_ item: Item) {
       if done.contains(item) { return }
@@ -113,20 +118,63 @@ extension Mountain {
     for card in custom where hint(card.spec.file) != nil { dockCard(card) }
     dock(.wishes)
     for card in custom { dockCard(card) }
+    for name in plan.tools ?? [] {
+      if let item = Item.named(name), item.utility { dock(item) }
+    }
+    for item in Item.extras { dock(item) }
     let order: [Item] =
       template ? [.progress, .months, .hour, .picture] : [.hour, .months, .progress, .picture]
     for type in order { dock(type) }
     rebalanceSides(guide)
     balancePhotoHeight(guide)
+    fillVacancies(guide)
     if ready { report() }
   }
 
+  /// Complete existing rows first. Do not build another column, or waterfall into the Finder row.
+  private func fillVacancies(_ g: Guides) {
+    guard plan.stages.contains(.widgets), !plan.fillers.isEmpty else { return }
+    let absent = Set(policy.omit ?? [])
+    let files = Set(custom.map { String($0.spec.file.dropLast(5)).lowercased() })
+    let before = panelFrames
+    let slots = g.supplementSlots(
+      protected: others + shelf + Array(before.values), native: deskMap.occupied,
+      cards: Array(before.filter { $0.key != "sky" }.values))
+    var pool = plan.fillers.filter { item in
+      guard !absent.contains(item.styleKey), !files.contains(item.styleKey),
+        !prefs.bool(forKey: "exclude.\(item.styleKey)"),
+        !compacted.contains(item), !spot(item).pinned, tiles[item]?.isVisible != true
+      else { return false }
+      if item == .picture { return picture.hasContent }
+      return item.utility
+    }
+    for slot in slots {
+      guard !pool.isEmpty else { break }
+      let left = slot.midX < g.screen.width / 2
+      let tiny = slot.width < 300
+      let candidates = pool.filter { item in
+        let style = Looks.current.spec.widgets[item.styleKey]
+        if let side = style?.side, side != .auto && (side == .left) != left { return false }
+        if let size = style?.size, size.points != slot.size { return false }
+        return !tiny || item.sizes.contains(.small)
+      }
+      if let selected = candidates.first {
+        guard let panel = tiles[selected] else { continue }
+        pool.removeAll { $0 == selected }
+        panel.setBox(slot)
+        panel.orderFrontRegardless()
+        supplements.insert(selected)
+      }
+    }
+  }
+
   /// In a mixed column, use the existing photo's second supported height to align the bottoms.
-  /// Never add a filler widget, resize a viewer pin, or fill the space reserved for Finder.
+  /// Never resize a viewer pin or fill the space reserved for Finder.
   private func balancePhotoHeight(_ guide: Guides) {
     guard !deskMap.occupied.isEmpty, let photo = tiles[.picture], photo.isVisible,
       !spot(.picture).pinned, !prefs.bool(forKey: "moved.\(Item.picture.rawValue)"),
-      Looks.current.spec.widgets["photo"]?.size == nil, policy.positions?["photo"] == nil else { return }
+      Looks.current.spec.widgets["photo"]?.size == nil, policy.positions?["photo"] == nil
+    else { return }
     let box = photo.frameOnDesk
     guard box.size == CardSize.medium.points else { return }
     let left = box.midX < guide.screen.width / 2

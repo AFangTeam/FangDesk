@@ -14,7 +14,8 @@ mkdir -p .build/cache
 stage=$(mktemp -d "$PWD/.build/build.XXXXXXXX")
 app="$stage/FangDesk.app"
 mkdir -p "$app/Contents/"{MacOS,Resources}
-cp -X Resources/{album[0-4].jpg,Mountain.icns,simon-berger-twukN12EN7c-unsplash.jpg} "$app/Contents/Resources/"
+if [[ ${1:-release} == test ]]; then cp -X Resources/album[0-4].jpg "$app/Contents/Resources/"; fi
+cp -X Resources/{Mountain.icns,simon-berger-twukN12EN7c-unsplash.jpg} "$app/Contents/Resources/"
 sed -e "s/>VERSION</>$version</" -e "s/>REVISION</>$revision</" Info.plist > "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 flags=(-swift-version 5 -j 5 -module-cache-path "$PWD/.build/cache" -file-prefix-map "$PWD=FangDesk" -debug-prefix-map "$PWD=FangDesk")

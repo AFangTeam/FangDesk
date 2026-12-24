@@ -4,7 +4,7 @@ FangDesk is by AFangTeam. This repository makes the source and a macOS test buil
 
 ## Photography
 
-The following photos are used in the app, gallery or rendered examples under the [Unsplash License](https://unsplash.com/license). Rights in these photos remain with the respective photographers.
+Only the mountain wallpaper ships in the app. Files named `album0.jpg` through `album4.jpg` are test fixtures for gallery renders and integration checks. The following photos are used under the [Unsplash License](https://unsplash.com/license). Rights in these photos remain with the respective photographers.
 
 | File | Photographer and original |
 |---|---|

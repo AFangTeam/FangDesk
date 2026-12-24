@@ -1,0 +1,14 @@
+{
+  "scope":"all", "mode":"create", "wallpaper":"keep",
+  "folders":[
+    {"name":"研究与写作","groups":["documents","projects"],"keywords":["提纲","论文","访谈"],"symbol":"book.closed.fill"},
+    {"name":"图像参考","groups":["images","media","audio","captures"],"symbol":"photo.fill"},
+    {"name":"往来与归档","groups":["other","archives","admin"],"symbol":"archivebox.fill"}
+  ],
+  "tools":["resume","hour","calendar","habit","photo"],
+  "fill":["rest","palette"],"habit":"每天写一段",
+  "organize":"review","rehearse":false,
+  "goals":[{"title":"写完初稿","count":0,"target":8},{"title":"多读一本书","count":0,"target":12},{"title":"走条新路线","count":0,"target":5}],
+  "words":["下笔","散步","重读","寄出"],
+  "motif":"auto","action":"reflection"
+}

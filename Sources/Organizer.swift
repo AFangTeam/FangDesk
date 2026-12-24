@@ -4,12 +4,27 @@ import Darwin
 /// The journal is separate from a visual profile. Switching widgets cannot undo a Finder move.
 struct EntryStamp: Codable, Equatable {
   let device: Int64, node: UInt64, bytes: Int64, seconds: Int, fraction: Int
-  init?(_ url: URL, directory: Bool = false) {
+  // v2 stamps for files and owned bins stay byte-compatible. Only movable folders carry a birth date.
+  var folderBirth: [Int]?
+  var isFolder: Bool { folderBirth != nil }
+  func matches(_ url: URL) -> Bool { EntryStamp(url, directory: isFolder, movingFolder: isFolder) == self }
+  init?(_ url: URL, directory: Bool = false, movingFolder: Bool = false) {
     var s = stat()
     guard lstat(url.path, &s) == 0 else { return nil }
     let mode = s.st_mode & S_IFMT
     guard directory ? mode == S_IFDIR : (mode == S_IFREG && s.st_nlink == 1) else { return nil }
-    if !directory && (s.st_flags & UInt32(UF_IMMUTABLE | UF_APPEND | UF_HIDDEN)) != 0 { return nil }
+    if (!directory || movingFolder)
+      && (s.st_flags
+        & UInt32(
+          UF_IMMUTABLE | UF_APPEND | UF_HIDDEN | SF_IMMUTABLE | SF_APPEND | SF_DATALESS | SF_RESTRICTED
+            | SF_NOUNLINK | UF_DATAVAULT)) != 0
+    {
+      return nil
+    }
+    if movingFolder {
+      guard directory else { return nil }
+      folderBirth = [s.st_birthtimespec.tv_sec, s.st_birthtimespec.tv_nsec]
+    }
     device = Int64(s.st_dev)
     node = UInt64(s.st_ino)
     bytes = directory ? 0 : Int64(s.st_size)
@@ -21,6 +36,7 @@ struct MoveItem: Codable, Equatable {
   let name: String
   let bin: Int
   let stamp: EntryStamp
+  var isFolder: Bool { stamp.isFolder }
   var kind: String { (name as NSString).pathExtension.lowercased() }
   var projectSource: Bool {
     [
@@ -29,7 +45,7 @@ struct MoveItem: Codable, Equatable {
     ].contains(kind)
   }
   var possibleAsset: Bool {
-    projectSource
+    isFolder || projectSource
       || [
         "mov", "m4v", "mp4", "mkv", "avi", "aac", "mp3", "m4a", "wav", "aiff", "flac", "jpg", "jpeg", "heic",
         "png", "gif", "svg", "webp", "avif", "tif", "tiff", "obj", "stl", "step", "3mf", "stp",
@@ -39,6 +55,7 @@ struct MoveItem: Codable, Equatable {
 struct DeskList {
   let files: [MoveItem]
   let excluded: Int
+  var folders: Int { files.filter(\.isFolder).count }
 }
 struct DesktopPoint: Codable, Equatable {
   let x: Int, y: Int
@@ -59,12 +76,12 @@ struct RecoveryResult {
   func eligibleNames(on desktop: URL) -> [String] {
     originals.keys.filter { name in
       guard Organizer.safe(name), let identity = identities[name] else { return false }
-      return EntryStamp(desktop.appendingPathComponent(name)) == identity
+      return identity.matches(desktop.appendingPathComponent(name))
     }.sorted()
   }
 }
 struct MoveLog: Codable {
-  var schema = 2
+  var schema = 3
   var run = UUID().uuidString
   let desktop: EntryStamp
   let names: [String]
@@ -78,6 +95,8 @@ struct MoveLog: Codable {
 struct Organizer {
   let desktop: URL, storage: URL
   let specs: [FolderSpec]
+  var adaptive = false
+  var categoryNames = [String: String]()
   var ledger: URL { storage.appendingPathComponent("Organizer-v2.json") }
   var fm: FileManager { .default }
   var folders: [URL] { specs.map { desktop.appendingPathComponent($0.name, isDirectory: true) } }
@@ -94,7 +113,7 @@ struct Organizer {
       })
   }
   func rootID() throws -> EntryStamp {
-    guard specs.count == 4, Set(specs.map { $0.name.lowercased() }).count == 4,
+    guard (3...5).contains(specs.count), Set(specs.map { $0.name.lowercased() }).count == specs.count,
       specs.allSatisfy({ Self.safe($0.name) }), let stamp = EntryStamp(desktop, directory: true),
       FD.isFolder(storage)
     else { throw SetupIssue("桌面或分类目录不可用，没有继续整理。") }
@@ -106,12 +125,15 @@ struct Organizer {
     let root = try rootID()
     if Self.exists(ledger) {
       let log = try JSONDecoder().decode(MoveLog.self, from: FD.read(ledger, maxBytes: 8 * 1024 * 1024))
-      guard log.schema == 2, log.desktop == root, log.categories.count == 4,
+      guard [2, 3].contains(log.schema), log.desktop == root, (3...5).contains(log.categories.count),
         log.categories.map(\.name) == log.names, log.categories.allSatisfy({ $0.shortcut == nil })
       else { throw SetupIssue("原整理记录与当前桌面不一致。请检查后再继续。") }
       let engine = Organizer(desktop: desktop, storage: storage, specs: log.categories)
       try engine.validate(log, recovery: true)
       return engine
+    }
+    if adaptive {
+      return try Organizer(desktop: desktop, storage: storage, specs: suggested()).resolved()
     }
     var used = Set<String>()
     var result = specs
@@ -133,32 +155,6 @@ struct Organizer {
     }
     return Organizer(desktop: desktop, storage: storage, specs: result)
   }
-  func bucket(for name: String) -> Int {
-    let suffix = (name as NSString).pathExtension.lowercased()
-    for (i, rule) in specs.enumerated() {
-      if rule.keywords?.contains(where: { name.localizedCaseInsensitiveContains($0) }) == true { return i }
-    }
-    for (i, rule) in specs.enumerated() {
-      if rule.extensions?.contains(suffix) == true { return i }
-    }
-    if ["mov", "m4v", "mp4", "mxf", "mkv", "avi", "mp3", "aac", "m4a", "wav", "aiff", "flac", "braw", "fcpxml"]
-      .contains(suffix)
-    {
-      return 0
-    }
-    if [
-      "stl", "stp", "step", "obj", "3mf", "blend", "sketch", "psd", "ai", "swift", "py", "js", "tsx", "html",
-      "css", "zip", "dwg",
-    ].contains(suffix) {
-      return 1
-    }
-    if ["png", "jpg", "jpeg", "heic", "gif", "svg", "tif", "tiff", "webp", "avif", "webloc", "dng", "cr3"]
-      .contains(suffix)
-    {
-      return 2
-    }
-    return 3
-  }
   func candidate(_ url: URL) -> EntryStamp? {
     let n = url.lastPathComponent
     guard Self.safe(n),
@@ -166,43 +162,93 @@ struct Organizer {
         "download", "partial", "icloud", "crdownload", "filepart", "part", "tmp", "app", "alias", "dmg", "pkg",
         "command", "sh", "zsh", "p12", "pem", "keychain-db", "keychain", "lock", "exe", "pkgpart",
         "p8", "pfx", "mobileprovision", "cer", "crt", "kdbx", "ovpn", "keyfile", "torrent", "opdownload",
+        "bundle", "framework", "plugin", "photolibrary", "photoslibrary", "fcpbundle", "sparsebundle",
+        "xcodeproj", "xcworkspace", "rtfd", "backupbundle", "appdownload", "appex", "kext", "wdgt",
       ].contains(url.pathExtension.lowercased()),
-      let stamp = EntryStamp(url),
-      !n.hasPrefix("~$"), !n.hasSuffix(".download"), !n.hasSuffix(".icloud"),
+      let stamp = EntryStamp(url) ?? EntryStamp(url, directory: true, movingFolder: true),
+      stamp.device == EntryStamp(desktop, directory: true)?.device,
       let meta = try? url.resourceValues(forKeys: [
-        .isRegularFileKey, .isAliasFileKey, .isHiddenKey, .isExecutableKey, .isUbiquitousItemKey,
-        .ubiquitousItemDownloadingStatusKey, .isPackageKey, .isSymbolicLinkKey,
+        .isRegularFileKey, .isDirectoryKey, .isAliasFileKey, .isHiddenKey, .isExecutableKey,
+        .isUbiquitousItemKey,
+        .ubiquitousItemDownloadingStatusKey, .isPackageKey, .isSymbolicLinkKey, .isVolumeKey,
       ]),
-      meta.isRegularFile == true, meta.isAliasFile != true, meta.isHidden != true, meta.isExecutable != true,
-      meta.isPackage != true, meta.isSymbolicLink != true,
+      meta.isAliasFile != true, meta.isHidden != true, meta.isPackage != true, meta.isSymbolicLink != true,
+      meta.isVolume != true,
       meta.isUbiquitousItem != true || meta.ubiquitousItemDownloadingStatus == .current
     else { return nil }
+    if stamp.isFolder {
+      // A directory's POSIX execute bit means traversal. A regular executable is still protected.
+      guard meta.isDirectory == true,
+        !storage.standardizedFileURL.path.hasPrefix(url.standardizedFileURL.path + "/")
+      else { return nil }
+    } else if meta.isRegularFile != true || meta.isExecutable == true {
+      return nil
+    }
     return stamp
+  }
+
+  // Only top-level entries. Validate by identity as well as label. Never wrap a category in itself.
+  func remaining() throws -> [URL] {
+    let log = try saved()
+    let urls = try fm.contentsOfDirectory(
+      at: desktop, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+    guard let log else { return urls }
+    return urls.filter { url in
+      guard let index = log.names.firstIndex(of: url.lastPathComponent), log.directories.indices.contains(index)
+      else { return true }
+      return EntryStamp(url, directory: true) != log.directories[index]
+    }
+  }
+  func leftovers(reviewed: [MoveItem], selected: [MoveItem]) throws -> [String] {
+    let choices = Set(selected.map(\.name))
+    let shown = Set(reviewed.map(\.name))
+    let left = try remaining().sorted {
+      $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
+    }
+    var details = left.prefix(50).map { url -> String in
+      let n = url.lastPathComponent
+      let reason: String
+      if candidate(url) == nil {
+        reason = "受保护或不可用"
+      } else if choices.contains(n) {
+        reason = "同名、已变化或被占用"
+      } else if shown.contains(n) {
+        reason = "已取消勾选"
+      } else {
+        reason = "待下次整理"
+      }
+      return reason + "　" + (Self.safe(n) ? n : "特殊名称项目")
+    }
+    if left.count > 50 { details.append("另有 \(left.count - 50) 项，请在访达查看。") }
+    return details
   }
   func preview() throws -> DeskList {
     _ = try rootID()
-    let urls = try fm.contentsOfDirectory(
-      at: desktop, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+    let urls = try remaining()
     var list = [MoveItem]()
-    for url in urls {
+    var budget = 48
+    for url in urls.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
       if let stamp = candidate(url) {
         let n = url.lastPathComponent
-        list.append(MoveItem(name: n, bin: bucket(for: n), stamp: stamp))
+        let hint = category(url, stamp: stamp, budget: &budget)
+        list.append(MoveItem(name: n, bin: bucket(for: n, directory: stamp.isFolder, hint: hint), stamp: stamp))
       }
     }
     list.sort {
-      $0.bin == $1.bin ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : $0.bin < $1.bin
+      if $0.isFolder != $1.isFolder { return $0.isFolder }
+      return $0.bin == $1.bin ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : $0.bin < $1.bin
     }
     return DeskList(files: list, excluded: urls.count - list.count)
   }
   func validate(_ log: MoveLog, recovery: Bool = false) throws {
     let root = try rootID()
-    guard log.schema == 2, UUID(uuidString: log.run)?.uuidString == log.run, root == log.desktop,
-      log.names == specs.map({ $0.name }), log.categories == specs, log.directories.count <= 4,
+    guard [2, 3].contains(log.schema), UUID(uuidString: log.run)?.uuidString == log.run, root == log.desktop,
+      log.names == specs.map({ $0.name }), log.categories == specs, log.directories.count <= specs.count,
       log.retired.allSatisfy({ log.directories.indices.contains($0) }),
       Set(log.retired).count == log.retired.count,
       log.moved.allSatisfy({
-        Self.safe($0.name) && log.directories.indices.contains($0.bin) && !log.retired.contains($0.bin)
+        Self.safe($0.name) && !log.names.contains($0.name) && log.directories.indices.contains($0.bin)
+          && !log.retired.contains($0.bin)
       })
     else { throw SetupIssue("整理记录与这组目录不一致。已保留原件。") }
     if !recovery {
@@ -217,16 +263,16 @@ struct Organizer {
     var log = try JSONDecoder().decode(MoveLog.self, from: FD.read(ledger, maxBytes: 8 * 1024 * 1024))
     try validate(log, recovery: recovery)
     if let move = log.pending {
-      guard Self.safe(move.name), log.directories.indices.contains(move.bin),
+      guard Self.safe(move.name), !log.names.contains(move.name), log.directories.indices.contains(move.bin),
         EntryStamp(folders[move.bin], directory: true) == log.directories[move.bin]
       else {
         throw SetupIssue("本次整理曾被打断，请检查分类目录。")
       }
       let old = desktop.appendingPathComponent(move.name)
       let new = folders[move.bin].appendingPathComponent(move.name)
-      if EntryStamp(new) == move.stamp && EntryStamp(old) != move.stamp {
+      if move.stamp.matches(new) && !move.stamp.matches(old) {
         if !log.moved.contains(move) { log.moved.append(move) }
-      } else if EntryStamp(old) == move.stamp && EntryStamp(new) != move.stamp {
+      } else if move.stamp.matches(old) && !move.stamp.matches(new) {
         log.moved.removeAll { $0 == move }
       } else {
         // An edited pending file still belongs to the unresolved list. Never guess its new identity.
@@ -238,7 +284,10 @@ struct Organizer {
     return log
   }
   func save(_ log: MoveLog) throws {
-    let bytes = try JSONEncoder().encode(log)
+    var snapshot = log
+    // Old clients must not rewrite a journal containing whole directories as a file-only journal.
+    snapshot.schema = 3
+    let bytes = try JSONEncoder().encode(snapshot)
     guard bytes.count < 8 * 1024 * 1024 else { throw SetupIssue("整理记录已满。") }
     try bytes.write(to: ledger, options: .atomic)
     _ = chmod(ledger.path, 0o600)
@@ -261,7 +310,11 @@ struct Organizer {
     let b = folders[file.bin].appendingPathComponent(file.name)
     let src = reverse ? b : a
     let dst = reverse ? a : b
-    guard candidate(src) == file.stamp, !Self.exists(dst) else { return false }
+    guard !log.names.contains(where: { $0.localizedCaseInsensitiveCompare(file.name) == .orderedSame }),
+      candidate(src) == file.stamp, !Self.exists(dst),
+      !file.isFolder
+        || !log.directories.contains(where: { $0.device == file.stamp.device && $0.node == file.stamp.node })
+    else { return false }
     let input = open(src.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
     guard input >= 0 else { return false }
     defer { close(input) }
@@ -278,13 +331,13 @@ struct Organizer {
       return fstat(fd, &info) == 0 && id.device == Int64(info.st_dev) && id.node == UInt64(info.st_ino)
     }
     guard same(root, log.desktop), same(target, log.directories[file.bin]), same(input, file.stamp),
-      EntryStamp(src) == file.stamp
+      file.stamp.matches(src)
     else { return false }
     let from = reverse ? target : root
     let to = reverse ? root : target
     guard renameatx_np(from, file.name, to, file.name, UInt32(RENAME_EXCL)) == 0 else { return false }
     // Keep the pending journal intact if a provider or another process replaced a path during the rename.
-    guard EntryStamp(dst) == file.stamp, EntryStamp(src) != file.stamp,
+    guard file.stamp.matches(dst), !file.stamp.matches(src),
       EntryStamp(desktop, directory: true) == log.desktop,
       EntryStamp(folders[file.bin], directory: true) == log.directories[file.bin]
     else { throw SetupIssue("移动后无法核实文件位置。已暂停后续操作，请按本机记录核对。") }
@@ -295,7 +348,11 @@ struct Organizer {
       let root = try rootID()
       var log = try saved() ?? MoveLog(desktop: root, names: specs.map { $0.name }, categories: specs)
       guard selected.count <= 2000 && Set(selected.map { $0.name }).count == selected.count else {
-        throw SetupIssue("每次最多整理 2000 个不同的普通文件。")
+        throw SetupIssue("每次最多整理 2000 个不同的文件或文件夹。")
+      }
+      if log.schema == 2 {
+        log.schema = 3
+        try save(log)
       }
       let remaining = Array(folders.dropFirst(log.directories.count))
       guard !remaining.contains(where: Self.exists) else { throw SetupIssue("桌面已有同名项目，请换一个分类名。已保留原文件。") }
@@ -307,7 +364,8 @@ struct Organizer {
       }
       var count = 0
       for file in selected {
-        guard Self.safe(file.name), log.directories.indices.contains(file.bin), !log.moved.contains(file),
+        guard Self.safe(file.name), !log.names.contains(file.name), log.directories.indices.contains(file.bin),
+          !log.moved.contains(file),
           candidate(desktop.appendingPathComponent(file.name)) == file.stamp
         else { continue }
         guard !log.moved.contains(where: { $0.name == file.name }) else { continue }
@@ -337,6 +395,27 @@ struct Organizer {
       EntryStamp(original, directory: true) == id
     else { return false }
     return renamex_np(original.path, destination.path, UInt32(RENAME_EXCL)) == 0
+  }
+  /// Preview the exact parents that would move. Never enumerate the user's nested work.
+  func recoveryPreview() throws -> [String] {
+    guard let log = try saved(recovery: true) else { return [] }
+    var folders = [String]()
+    var conflicts = [String]()
+    for item in log.moved {
+      let source = self.folders[item.bin].appendingPathComponent(item.name)
+      let destination = desktop.appendingPathComponent(item.name)
+      let label = log.names[item.bin] + " / " + item.name
+      if Self.exists(destination) {
+        conflicts.append("同名，保留两边　" + label)
+      } else if EntryStamp(self.folders[item.bin], directory: true) != log.directories[item.bin]
+        || !item.stamp.matches(source)
+      {
+        conflicts.append("位置或内容有变，保留　" + label)
+      } else if item.isFolder {
+        folders.append("整夹移回（含新增内容）　" + label)
+      }
+    }
+    return conflicts + folders
   }
   func undo() throws -> RecoveryResult {
     try lock {
@@ -379,8 +458,8 @@ struct Organizer {
           why = "原分类目录已移动或被替换"
         } else if Self.exists(desktop.appendingPathComponent(file.name)) {
           why = "桌面已有同名项目"
-        } else if EntryStamp(url) != file.stamp {
-          why = "文件已变化、移动或不可用"
+        } else if !file.stamp.matches(url) {
+          why = "项目已变化、移动或不可用"
         } else {
           why = "文件被占用或暂不可移动"
         }

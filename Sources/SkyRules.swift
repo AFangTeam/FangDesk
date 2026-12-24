@@ -164,13 +164,36 @@ struct Composition {
         pool = city || sample.sceneHints.isEmpty ? [.glint, .arc] : [.arc, .glint]
       }
     }
+    // The agent can name a favorite, never force it across a face, existing light source or busy crop.
+    if sample != nil && !protected && !dramatic && !needsBacking && !hot && !city && !busy && clean && !tooBusy
+    {
+      let extra: Motif?
+      if night && !water && light < 0.46 && !hints.contains("moon") {
+        extra = .planet
+      } else if water && !night && !hints.contains("waterfall") {
+        extra = .sail
+      } else if hints.contains("forest") && !night {
+        extra = .sprig
+      } else if clearSky && !night && !water && light > 0.54 {
+        extra = .flight
+      } else {
+        extra = nil
+      }
+      if let extra {
+        let prefers =
+          (extra == .sprig && plan.action == .habit)
+          || (extra == .sail && plan.action == .reflection)
+          || ((extra == .flight || extra == .planet) && plan.action == .rest)
+        if prefers { pool.insert(extra, at: 0) } else { pool.append(extra) }
+      }
+    }
     let recommended = pool[0]
     let picked = pool.contains(wanted) ? wanted : recommended
     let localEdge = picked == .sun && traced ? edge?.heights.map { ($0 - result.minY) / k } : nil
     let markY: CGFloat
     switch picked {
     case .glint: markY = 168
-    case .arc, .ripple: markY = 195
+    case .arc, .ripple, .flight, .sail, .sprig: markY = 195
     default: markY = 222
     }
     let subtle = faces.contains { $0.intersects(small) }

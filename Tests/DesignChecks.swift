@@ -31,7 +31,9 @@ let studyGoals = [
   var error: NSDictionary?
   assertDesk("Finder geometry compiles without running", script?.compileAndReturnError(&error) == true)
   assertDesk("typed Finder parameters never enter the script", !FinderDesktop.source.contains("影像作品"))
-  assertDesk("scope excludes private keys, partial files, symlinks, folders and apps", preview.files.count == 8)
+  assertDesk(
+    "scope excludes private keys, partial files, symlinks, apps and protected folders",
+    preview.files.count == 9 && preview.folders == 1)
   assertDesk(
     "preview is read-only", !Organizer.exists(org.ledger) && org.folders.allSatisfy { !Organizer.exists($0) })
   assertDesk("keywords override default extensions", org.bucket(for: "原型.png") == 1)
@@ -45,7 +47,7 @@ let studyGoals = [
   let v = dialog.accessory()
   assertDesk(
     "four real icons and scrollable checkboxes",
-    v.subviews.filter { $0 is NSImageView }.count == 4 && dialog.chosen.count == 8)
+    v.subviews.filter { $0 is NSImageView }.count == 4 && dialog.chosen.count == 9)
   dialog.everyone()
   assertDesk("deselect all", dialog.chosen.isEmpty)
   dialog.everyone()
@@ -53,15 +55,17 @@ let studyGoals = [
   choice.tag = 0
   choice.state = .off
   dialog.pick(choice)
-  assertDesk("opt out a row", dialog.chosen.count == 7)
+  assertDesk("opt out a row", dialog.chosen.count == 8)
   let picker = NSPopUpButton()
   picker.addItems(withTitles: sampleFolders.map(\.name))
   picker.tag = 1
   let alternateBin = (preview.files[1].bin + 1) % 4
   picker.selectItem(at: alternateBin)
   dialog.changeFolder(picker)
-  assertDesk("change destination keeps opt-outs", dialog.selection.first?.bin == alternateBin && dialog.selection.count == 7)
-  let selected = preview.files.filter { $0.name != "e.zip" }
+  assertDesk(
+    "change destination keeps opt-outs",
+    dialog.selection.first?.bin == alternateBin && dialog.selection.count == 8)
+  let selected = preview.files.filter { !$0.isFolder && $0.name != "e.zip" }
   try Data("modified after review".utf8).write(to: desk.appendingPathComponent("late.txt"))
   let busy = open(desk.appendingPathComponent("busy.txt").path, O_RDONLY)
   defer { close(busy) }
@@ -101,7 +105,9 @@ let studyGoals = [
   try fm.moveItem(at: swap, to: desk.appendingPathComponent("Moved"))
   try fm.createSymbolicLink(at: swap, withDestinationURL: desk.appendingPathComponent("Library"))
   let skipped = try org.undo()
-  assertDesk("substituted folder left untouched", skipped.left == 2 && skipped.restored == 0 && FD.isFolder(desk.appendingPathComponent("Library")))
+  assertDesk(
+    "substituted folder left untouched",
+    skipped.left == 2 && skipped.restored == 0 && FD.isFolder(desk.appendingPathComponent("Library")))
 }
 
 @MainActor func checkPort(_ dest: URL, examples: URL) async throws {

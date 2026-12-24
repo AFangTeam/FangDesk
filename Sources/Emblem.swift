@@ -1,6 +1,6 @@
 import AppKit
 
-/// The clock, the click target and all six marks share a 344-point optical axis.
+/// The clock, the click target and all ten marks share a 344-point optical axis.
 /// Ink, scale and motion stay in the host. A remote agent only names a preference.
 extension Summit {
   var skyTitle: String {
@@ -50,6 +50,91 @@ extension Summit {
     }
     tone.setFill()
     path.fill()
+  }
+  private func flight(_ t: CGFloat, _ ink: NSColor) {
+    let ctx = NSGraphicsContext.current!.cgContext
+    let positions: [(CGFloat, CGFloat, CGFloat)] = [(-48, 14, 0.54), (0, -4, 1), (46, -18, 0.67)]
+    for (x, y, scale) in positions {
+      ctx.saveGState()
+      ctx.translateBy(x: x + 12 * t, y: y - 9 * sin(t * .pi))
+      ctx.rotate(by: -0.13 + 0.15 * cos(scale * 4))
+      ctx.scaleBy(x: scale, y: scale * (1 + 0.28 * sin(t * 12 + scale * 3)))
+      let wing = NSBezierPath()
+      wing.move(to: Pt(x: -28, y: -7))
+      wing.curve(to: .zero, controlPoint1: Pt(x: -15, y: -9), controlPoint2: Pt(x: -9, y: -6))
+      wing.curve(to: Pt(x: 26, y: -14), controlPoint1: Pt(x: 7, y: -11), controlPoint2: Pt(x: 13, y: -14))
+      wing.curve(to: Pt(x: 1, y: 4), controlPoint1: Pt(x: 12, y: -10), controlPoint2: Pt(x: 7, y: -6))
+      wing.curve(to: Pt(x: -28, y: -7), controlPoint1: Pt(x: -9, y: -3), controlPoint2: Pt(x: -14, y: -5))
+      wing.close()
+      ink.withAlphaComponent(0.5 + 0.42 * scale).setFill()
+      wing.fill()
+      ctx.restoreGState()
+    }
+  }
+  private func planet(_ t: CGFloat, _ ink: NSColor) {
+    let ctx = NSGraphicsContext.current!.cgContext
+    ctx.rotate(by: -0.37 + 0.15 * t)
+    glow(.zero, 65, ink.withAlphaComponent(0.19))
+    let orbit = Box(x: -58, y: -13, width: 116, height: 26)
+    let far = NSBezierPath(ovalIn: orbit)
+    far.lineWidth = 1.15
+    ink.withAlphaComponent(0.62).setStroke()
+    far.stroke()
+    let sphere = NSBezierPath(ovalIn: Box(x: -26, y: -26, width: 52, height: 52))
+    NSGradient(colors: [color(0xffefd0), color(0xc2d6dd), color(0x435673)])!.draw(in: sphere, angle: 58)
+    let front = NSBezierPath()
+    front.move(to: Pt(x: -58, y: 0))
+    front.curve(to: Pt(x: 58, y: 0), controlPoint1: Pt(x: -58, y: 17), controlPoint2: Pt(x: 58, y: 17))
+    front.lineWidth = 2.6
+    color(0xfff4db, 0.96).setStroke()
+    front.stroke()
+    let phase = t * 2 * .pi + 0.44
+    point(58 * cos(phase), 13 * sin(phase), 3.6, color(0xffdfab))
+    littleStar(Pt(x: -34, y: -30), 4.7, ink)
+  }
+  private func sprig(_ t: CGFloat, _ ink: NSColor) {
+    let branch = NSBezierPath()
+    branch.move(to: Pt(x: -39, y: 23))
+    branch.curve(to: Pt(x: 33, y: -25), controlPoint1: Pt(x: -2, y: 19), controlPoint2: Pt(x: 16, y: -6))
+    branch.lineCapStyle = .round
+    branch.lineWidth = 1.9
+    ink.setStroke()
+    branch.stroke()
+    let ctx = NSGraphicsContext.current!.cgContext
+    let leaves: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+      (-12, 15, -2.04, 1.02), (1, 9, 0.18, 1.05), (10, 2, -1.69, 0.82), (21, -11, 0.02, 0.84),
+      (30, -21, -0.80, 0.65),
+    ]
+    for (x, y, angle, k) in leaves {
+      ctx.saveGState()
+      ctx.translateBy(x: x, y: y)
+      ctx.rotate(by: angle + 0.08 * sin(.pi * t))
+      ctx.scaleBy(x: k, y: k)
+      let path = NSBezierPath()
+      path.move(to: .zero)
+      path.curve(to: Pt(x: 33, y: -4), controlPoint1: Pt(x: 8, y: -13), controlPoint2: Pt(x: 22, y: -10))
+      path.curve(to: .zero, controlPoint1: Pt(x: 23, y: 8), controlPoint2: Pt(x: 10, y: 8))
+      path.close()
+      ink.withAlphaComponent(0.48 + k * 0.36).setFill()
+      path.fill()
+      ctx.restoreGState()
+    }
+  }
+  private func sail(_ t: CGFloat, _ ink: NSColor) {
+    let ctx = NSGraphicsContext.current!.cgContext
+    for (a, b, y) in [(-76.0, -34.0, 19.0), (36, 76, 19), (-47, 22, 25), (-21, 37, 30)] {
+      stroke([Pt(x: a, y: y), Pt(x: b, y: y)], ink.withAlphaComponent(0.48), 1.1)
+    }
+    ctx.translateBy(x: -4 + t * 15, y: sin(t * .pi) * 2)
+    let canvas = NSBezierPath()
+    canvas.move(to: Pt(x: 0, y: -35))
+    canvas.curve(to: Pt(x: -22, y: 8), controlPoint1: Pt(x: -6, y: -18), controlPoint2: Pt(x: -17, y: -1))
+    canvas.line(to: Pt(x: 0, y: 8))
+    canvas.close()
+    ink.withAlphaComponent(0.91).setFill()
+    canvas.fill()
+    stroke([Pt(x: 4, y: -24), Pt(x: 23, y: 8), Pt(x: 4, y: 8)], ink.withAlphaComponent(0.65), 1, close: true)
+    stroke([Pt(x: -28, y: 12), Pt(x: 29, y: 12), Pt(x: 21, y: 19), Pt(x: -20, y: 19)], ink, 1, close: true)
   }
   private func glint(_ phase: CGFloat, _ ink: NSColor) {
     let gap: CGFloat = 13
@@ -216,6 +301,10 @@ extension Summit {
     }
     if focus { ctx.scaleBy(x: 1.12, y: 1.12) }
     switch scene.motif {
+    case .flight: flight(t, ink)
+    case .planet: planet(t, ink)
+    case .sprig: sprig(t, ink)
+    case .sail: sail(t, ink)
     case .arc: orbit(t, ink)
     case .ripple: ripple(t, ink)
     case .moon: night(t)

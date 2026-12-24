@@ -40,7 +40,7 @@ struct FinderFrames: Equatable {
   var positions = [String: DesktopPoint]()
 
   func accepts(_ names: [String], at target: [Pt], tolerance: Double = 12) -> Bool {
-    guard measured, names.count == 4, target.count == 4 else { return false }
+    guard measured, (3...5).contains(names.count), target.count == names.count else { return false }
     return names.enumerated().allSatisfy { index, name in
       guard let p = positions[name]?.point else { return false }
       return abs(p.x - target[index].x) <= tolerance && abs(p.y - target[index].y) <= tolerance
@@ -104,6 +104,23 @@ struct FinderFrames: Equatable {
       end timeout
     end readpoints
     """
+
+  // A typed file lookup in Finder does not return a directory. Record both before the first write.
+  static func snapshot(_ items: [MoveItem]) -> [String: DesktopPoint]? {
+    if items.isEmpty { return query([]).measured ? [:] : nil }
+    var all = [String: DesktopPoint]()
+    for folder in [true, false] {
+      var names = items.filter { $0.isFolder == folder }.map(\.name)
+      while !names.isEmpty {
+        let batch = Array(names.prefix(200))
+        names.removeFirst(batch.count)
+        let map = settled(batch, folders: folder)
+        guard map.measured, map.positions.count == batch.count else { return nil }
+        for (name, pt) in map.positions { all[name] = pt }
+      }
+    }
+    return all
+  }
 
   /// Finder updates its index asynchronously after renames. Wait briefly for newly created names.
   static func settled(_ names: [String], folders: Bool = true) -> FinderFrames {

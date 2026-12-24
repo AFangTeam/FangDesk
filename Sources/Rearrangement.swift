@@ -6,16 +6,19 @@ struct ReflowProposal {
   let before: [Box]
   let after: [Box]
   let fixed: [Box]
+  let categories: Int
   var changed: Bool { before != after }
   var moves: [[String: [CGFloat]]] {
     zip(before, after).map { ["from": $0.deskNumbers, "to": $1.deskNumbers] }
   }
-  init(guide: Guides, map: DesktopMap, reserved: [Box]) {
+  init(guide: Guides, map: DesktopMap, reserved: [Box], categories: Int = 4) {
+    self.categories = categories
     screen = guide.screen
     before = map.native
     fixed = map.other + reserved
     var planned = [Box]()
-    let keep = fixed + guide.shelf + [Ridge.frame(guide.screen)]
+    let row = guide.folderLine(avoiding: fixed, count: categories)
+    let keep = fixed + row.indices.map { FolderSlot.box(row, $0) } + [Ridge.frame(guide.screen)]
     for (index, original) in map.native.enumerated() {
       let rest = Array(map.native.dropFirst(index + 1))
       let taken = keep + planned + rest
@@ -72,8 +75,8 @@ struct ReflowProposal {
         let dot = Box(
           x: frame.midX - radius, y: frame.minY + frame.height * 0.35, width: radius * 2, height: radius * 2)
         fill(dot, color(0xffcd83), radius)
-        for j in 0...3 {
-          let cx = frame.midX + (CGFloat(j) - 1.5) * frame.width * 0.085
+        for j in 0..<proposal.categories {
+          let cx = frame.midX + (CGFloat(j) - CGFloat(proposal.categories - 1) / 2) * frame.width * 0.085
           fill(
             Box(x: cx - 4.5, y: frame.minY + frame.height * 0.77, width: 9, height: 7), color(0xf0ba7b, 0.84),
             1.4)

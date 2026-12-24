@@ -40,6 +40,11 @@ import AppKit
   let months = Months(frame: Box(origin: .zero, size: Item.months.base))
   let wishes = Wishes(frame: Box(origin: .zero, size: Item.wishes.base))
   var tiles = [Item: Tile]()
+  var supplements = Set<Item>()
+  var loadingAlbum = false
+  var albumRequest = 0
+  var albumUnavailable = 0
+  var everyday = [Item: EverydayCard]()
   var status: NSStatusItem!
   var saved = Arrangement()
   var others = [Box]()
@@ -110,7 +115,7 @@ import AppKit
     if plan.version == 2 {
       let guide = Guides.current
       let tools = plan.toolsToShow
-      let full = tools.count == 4
+      let full = tools == Set(["calendar", "hour", "photo", "year"])
       var arrangement: [Item: Spot] = [
         .wishes: Spot(x: guide.left, y: guide.top + (full ? 360 : 0), width: 344, hidden: !plan.showWishes),
         .months: Spot(
@@ -124,6 +129,11 @@ import AppKit
           banner: true),
         .summit: Spot(x: Ridge.target.minX, y: Ridge.target.minY, width: 344, hidden: !plan.showSky),
       ]
+      for (i, item) in Item.extras.enumerated() {
+        arrangement[item] = Spot(
+          x: i % 2 == 0 ? guide.left : guide.right, y: guide.top + CGFloat(i / 2) * 180, width: 344,
+          hidden: !tools.contains(item.styleKey))
+      }
       for item in Item.allCases {
         guard let size = Looks.current.spec.widgets[item.styleKey]?.size else { continue }
         arrangement[item]?.width = size.points.width
@@ -131,7 +141,7 @@ import AppKit
       }
       return arrangement
     }
-    return [
+    var old: [Item: Spot] = [
       .picture: Spot(x: 16, y: top + 360, width: 344, banner: true),
       .hour: Spot(x: 16, y: top + 180, width: 344),
       .progress: Spot(x: right, y: top, width: 344),
@@ -139,6 +149,8 @@ import AppKit
       .wishes: Spot(x: short ? right : 16, y: top + (short ? 360 : 540), width: 344),
       .summit: Spot(x: Ridge.target.minX, y: Ridge.target.minY, width: 344),
     ]
+    for i in Item.extras { old[i] = Spot(x: 16, y: top, width: 344, hidden: true) }
+    return old
   }
   func record() {
     guard previewState == nil else { return }
@@ -212,6 +224,7 @@ import AppKit
     let b = Place.locate(rect, resizing ? blocked + shelf : blocked, snap: saved.align && snap)
     if plan.version == 2 { prefs.set(true, forKey: "moved.\(kind.rawValue)") }
     var s = spot(kind)
+    s.hidden = false
     s.x = b.minX
     s.y = b.minY
     s.width = b.width
@@ -233,6 +246,7 @@ import AppKit
   func visible(_ k: Item, _ visible: Bool) {
     var s = spot(k)
     s.hidden = !visible
+    prefs.set(!visible, forKey: "exclude.\(k.styleKey)")
     saved.spots[k.rawValue] = s
     beforeReset = nil
     record()
@@ -241,7 +255,10 @@ import AppKit
     updateMenu()
   }
   func showAll() {
-    for k in Item.allCases { saved.spots[k.rawValue]?.hidden = false }
+    for k in Item.allCases {
+      saved.spots[k.rawValue]?.hidden = false
+      prefs.removeObject(forKey: "exclude.\(k.styleKey)")
+    }
     record()
     applyLayout()
     updateMenu()
@@ -391,7 +408,11 @@ import AppKit
     constrainClock()
     picture.page = (0..<5).contains(saved.page) ? saved.page : 4
     picture.load(root.appendingPathComponent("Album.plist"))
-    picture.changed = { [weak self] in self?.record() }
+    picture.changed = { [weak self] in
+      self?.record()
+      self?.applyLayout()
+      self?.updateMenu()
+    }
     wishes.refresh()
     func refreshWords() {
       if let words = wishes.goals?.words {
@@ -401,7 +422,12 @@ import AppKit
     refreshWords()
     months.toolTip = "滚动翻月，点日期回到本月"
     wishes.toolTip = "点 +1 记录进度，点关键词切换。右键可编辑或撤销。"
-    let views: [NSView] = [picture, months, wishes, summit, progress, hour]
+    var views: [NSView] = [picture, months, wishes, summit, progress, hour]
+    for k in Item.extras {
+      let view = EverydayCard(k, host: self)
+      everyday[k] = view
+      views.append(view)
+    }
     for k in Item.allCases {
       let tile = Tile(k, views[k.rawValue])
       tile.context = { [weak self] kind in self?.cardMenu(kind) ?? NSMenu() }
@@ -482,6 +508,13 @@ import AppKit
         refreshComposition(reset: true)
       }
       report()
+    }
+    let now = Date()
+    for (key, view) in everyday where tiles[key]?.isVisible == true { view.update(now) }
+    if plan.action == .rest, let card = everyday[.rest], !summit.timing, !summit.reading {
+      let seconds = Int(ceil(card.restEnd.timeIntervalSince(now)))
+      if seconds > 0 { summit.message("休息 \(seconds) 秒 · 点按结束") }
+      if seconds == 0 { summit.message("可以继续啦") }
     }
     summit.pulse()
     updateFocusStatus()

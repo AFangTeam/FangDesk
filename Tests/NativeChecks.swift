@@ -19,16 +19,18 @@ import AppKit
   try fm.linkItem(at: protected, to: link)
   let list = try org.preview()
   assertDesk(
-    "hard links excluded", list.files.count == 6 && list.files.allSatisfy { $0.name != "other-name.pdf" })
+    "hard links excluded",
+    list.files.count == 7 && list.folders == 1 && list.files.allSatisfy { $0.name != "other-name.pdf" })
   let ui = FolderReview(
     list: list, spec: org.specs,
     icons: org.specs.indices.map { FolderArt.make($0, folder: org.specs[$0], theme: .original) })
   let preview = ui.accessory()
   assertDesk(
-    "project types initially held back",
-    ui.selection.count == 4 && !ui.selection.contains(where: \.projectSource))
-  assertDesk("review has a destination column", ui.table.numberOfColumns == 2 && ui.table.numberOfRows == 6)
-  let chosen = ui.selection
+    "whole folders and files offered together for local approval",
+    ui.selection.count == 7 && ui.selection.filter(\.projectSource).count == 2
+      && ui.selection.filter(\.isFolder).count == 1)
+  assertDesk("review has a destination column", ui.table.numberOfColumns == 2 && ui.table.numberOfRows == 7)
+  let chosen = ui.selection.filter { !$0.isFolder && !$0.projectSource }
   ui.excludeAssets()
   assertDesk(
     "one click keeps potential project media in place",
@@ -139,6 +141,7 @@ import AppKit
   report.positions[names[1]] = DesktopPoint(anchors[0])
   assertDesk("auto-sorted positions do not pass", !report.accepts(names, at: anchors))
   try checkPictureJournal(dest)
+  try personalDesktop(dest)
 }
 
 @MainActor private func checkPictureJournal(_ dest: URL) throws {

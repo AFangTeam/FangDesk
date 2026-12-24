@@ -1,0 +1,16 @@
+{
+  "scope":"all", "mode":"create", "wallpaper":"keep",
+  "folders":[
+    {"name":"底片与成片","groups":["images","media"],"keywords":["底片","成片","胶卷","人像","相机"],"symbol":"camera.fill"},
+    {"name":"修图工程","groups":["projects"],"keywords":["调色","精修"],"extensions":["psd","afphoto","xmp"],"symbol":"slider.horizontal.3"},
+    {"name":"参考与截图","groups":["captures"],"keywords":["参考","灵感板"],"symbol":"viewfinder"},
+    {"name":"约拍资料","groups":["admin","documents"],"keywords":["约拍","报价","授权"],"symbol":"doc.text.fill"},
+    {"name":"备份归档","groups":["audio","archives","other"],"symbol":"archivebox.fill"}
+  ],
+  "tools":["photo","palette","resume","calendar"],
+  "fill":["rest","habit"],"habit":"拍一张照片",
+  "organize":"review","rehearse":false,
+  "goals":[{"title":"拍一卷胶片","count":0,"target":8},{"title":"整理旅行相册","count":0,"target":12},{"title":"办一次小展","count":0,"target":5}],
+  "words":["出发","光线","偶遇","冲印"],
+  "motif":"auto","action":"rest"
+}

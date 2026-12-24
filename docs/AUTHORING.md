@@ -10,13 +10,11 @@ Keep the separate workspace policy and [protected regions](LAYOUT.md). Use `scop
 
 ### 1 · Finding a file
 
-Use `"organize":"review"`. Each category becomes a real directory on the user’s Desktop. The four centers on an unobstructed 1920 × 1080 screen normally start at x = 690, 870, 1050 and 1230, y = 848. Positioning reads Finder icon size and label direction, avoids existing windows and Finder items, and tries two rows when a single row cannot fit. Do not change Finder or Space settings. Do not send `shortcut` fields. Directory aliases and fake folder windows are unsupported.
+Use `"organize":"review"`. For a personalized default, give `categoryNames` in the choices and omit `folders`. A [complete sample](../Example/Adaptive.json) combines words from a fictional editor with the on-device mix. The Mac chooses **3–5 real Finder directories** and matches their icons to the wallpaper. Alternatively supply [three explicit groups](../Example/Writer.json) or [five](../Example/Photographer.json). See the [toolkit](TOOLKIT.md) for keys and precedence. Keep names between 1 and 16 characters, with letters, digits, internal spaces, underscores or hyphens. An optional `symbol` names a system symbol.
 
-The app previews eligible ordinary top-level files locally. Only the viewer confirms moves and any system picture change. Existing directories remain untouched even when a name matches. A new category receives a visible suffix before review. Existing recovery records keep the four physical directories stable across visual profiles. The menu’s **整理新增文件…** reviews new files in a later batch. Nothing moves continuously.
+The viewer checks a single local list of whole top-level directories and loose files. Only the viewer confirms moves and a wallpaper change. Existing folders move intact, including nested content. Consider project dependencies before moving. A name conflict gets an unused label before review. The active recovery journal takes precedence over another profile’s rules. Select **整理新增文件与文件夹…** for a later batch. No background watcher moves files.
 
-The four fallback groups are video/audio, project files/archives, pictures and everything else, in that order. Keywords have priority over per-category extension rules, which have priority over fallback groups. If a name changes the group’s meaning, supply matching extensions and keywords. Only use previously permitted information. Use short, distinct names for Finder labels.
-
-Each folder has a 1–16 character `name` using letters, numbers, internal spaces, underscores or hyphens. Choose short names that tell the viewer where to look. A `symbol` string can name an available system symbol. Omit it for the original clapperboard, box, paper plane and book. Keep those drawings with the mountain preset. Use `extensions` and `keywords` only for exceptions. An example is `{"name":"课程","extensions":["pdf"],"keywords":["讲义","作业"]}`. Keep names unchanged once the viewer has confirmed moves. The active journal takes precedence until the viewer finishes recovery.
+FangDesk reads icon sizes and label direction, respects other windows and Finder icons, and can split a wide row in two. Do not change Finder or Space settings. Never supply `shortcut`, create a folder overlay or run a shell move.
 
 ### 2 · A useful click and a goal beyond work
 
@@ -28,7 +26,7 @@ Each folder has a 1–16 character `name` using letters, numbers, internal space
 
 Three distinct goals, titles ≤20 characters (shorter than eight reads best), integer target 1–99999, count from zero to target. Put the most meaningful one first. Include at least one life goal. Use truthful counts. This interactive wish card is supplied by the host. The optional `year` card tracks elapsed time separately.
 
-Select any of `hour`, `calendar`, `year`, `photo` as `tools`. Use `[]` to show only goals and new HTML. Creative widgets need at least one tool or card. Default to a single useful counterpart to the wish card, then add at most one or two if justified. Preserve negative space. The host balances left and right, keeping the center and real folders clear on the selected desktop. Use [the built-in theme interface](THEMES.md) to adapt native controls before considering new HTML. Optional `side` is `auto`, `left` or `right`. For specific positions use [layout hints](LAYOUT.md).
+Use `fd catalog` for built-in `tools` and sizes. For goals and HTML alone choose `"tools":[],"fill":[]`. Creative widgets need at least one tool or card. Default to a single useful counterpart to the wish card, then add at most one or two if justified. Preserve negative space. The host balances left and right, keeping the center and real folders clear on the selected desktop. Use [the built-in theme interface](THEMES.md) to adapt native controls before considering new HTML. Optional `side` is `auto`, `left` or `right`. For specific positions use [layout hints](LAYOUT.md).
 
 | FangDesk key | Actual window in points | Working example |
 |---|---|---|
@@ -60,7 +58,10 @@ Keep existing goals. When starting here use three goals from permitted context o
 | `focus` | Start a focus session. `minutes` may be 5, 15, 25, 45, 60 or 90. |
 | `plan` | Open the next-hour planner. Requires `hour`. |
 | `progress` | Add one to goal one. The wish card offers undo. |
-| `reflection` | Write a short note or revisit the last 30. |
+| `reflection` | Write a short note or revisit the last 30. The `resume` card shows the latest note. |
+| `habit` | Check today’s habit or undo the check. |
+| `water` | Log a cup. The card’s menu can subtract one. |
+| `rest` | Start or end a 60-second break. |
 | `unfold` | Open the personal New Year reveal. |
 | `card` | Send a local event to `target`, the exact filename of a visible card. |
 

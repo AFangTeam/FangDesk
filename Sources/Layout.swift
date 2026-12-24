@@ -12,10 +12,16 @@ enum DesktopLevel {
 }
 
 enum Item: Int, CaseIterable, Codable {
-  case picture, months, wishes, summit, progress, hour
-  var title: String { ["作品相册", "山景月历", "新年心愿", "互动时钟", "人生进度", "接下来一小时"][rawValue] }
+  case picture, months, wishes, summit, progress, hour, resume, rest, water, palette, habit, milestone
+  var title: String {
+    ["作品相册", "山景月历", "新年心愿", "互动时钟", "人生进度", "接下来一小时", "上次做到哪", "休息一下", "今天喝水", "桌面配色", "一周一件事", "重要日子"][
+      rawValue]
+  }
   var symbol: String {
-    ["photo", "calendar", "target", "sun.horizon", "circle.grid.3x3.fill", "pencil.line"][rawValue]
+    [
+      "photo", "calendar", "target", "sun.horizon", "circle.grid.3x3.fill", "pencil.line", "bookmark.fill",
+      "wind", "drop.fill", "paintpalette.fill", "checkmark.circle", "flag.fill",
+    ][rawValue]
   }
   var base: CGSize {
     CGSize(width: 344, height: self == .picture || self == .summit || self == .progress ? 344 : 164)
@@ -25,7 +31,7 @@ enum Item: Int, CaseIterable, Codable {
     case .hour: return [.medium]
     case .progress, .summit: return [.large]
     case .picture: return [.small, .medium, .large]
-    case .months, .wishes: return [.small, .medium]
+    case .months, .wishes, .resume, .rest, .water, .palette, .habit, .milestone: return [.small, .medium]
     }
   }
 }

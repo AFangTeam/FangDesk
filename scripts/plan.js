@@ -9,15 +9,26 @@ const id = a => text(a,40) && /^[a-z][a-z0-9_-]*$/.test(a)
 const unique = a => Array.isArray(a) && new Set(a).size===a.length
 const stages = ["folders","widgets","surprise"]
 const modes = ["classic","create","gift"]
-const skyNames = ["auto","sun","moon","constellation","ripple","arc","glint"]
+const extraTools=["resume","rest","water","palette","habit","milestone"]
+const skyNames = ["auto","sun","moon","constellation","ripple","arc","glint","flight","planet","sprig","sail"]
+const groups = ["media","audio","projects","images","captures","documents","admin","archives","other"]
+const skyActions = ["focus","progress","plan","unfold","reflection","card","water","rest","habit"]
+function catalog() {
+    const sizes={hour:["2x1"],calendar:["1x1","2x1"],wishes:["1x1","2x1"],photo:["1x1","2x1","4x4"],year:["4x4"]}
+    for(const k of extraTools)sizes[k]=["1x1","2x1"]
+    return {folders:{min:3,max:5,groups,precedence:["longest keyword","extension","group","other"],omitFolders:"local adaptive",categoryNames:"group to personal label"},
+        tools:Object.keys(sizes).filter(k=>k!=="wishes"),sizes,annual:"wishes",fill:["photo"].concat(extraTools),
+        motifs:skyNames,actions:skyActions,links:{reflection:"resume",plan:"hour",progress:"wishes",habit:"habit",water:"water",rest:"rest"},
+        scenes:{flight:"clear sky",planet:"night",sprig:"forest",sail:"calm water"},availability:"live skyChoices only"}
+}
 const sky = ["motif","caption","message","minutes","colors","placement","drawing","action","target","rehearse"]
-const design = ["workspace","layout","chapters","organize","folders","cards","tools","action","target","rehearse"]
+const design = ["workspace","layout","chapters","organize","folders","autoFolders","categoryNames","cards","tools","fill","habit","milestone","action","target","rehearse"]
 const regular = ["version","mode","wallpaper","motif","caption","message","words","minutes","colors","goals","placement","drawing"]
 function inspectLayout(spec,plan) {
     check(keys(spec,["basis","reserved","positions","omit"]),"Unknown layout key")
     const basis=spec.basis||[], avoid="reserved" in spec?spec.reserved:[], hide="omit" in spec?spec.omit:[]
     const pos="positions" in spec?spec.positions:{}
-    const names=["calendar","hour","photo","year","wishes"].concat((plan.cards||[]).map(c=>c.file))
+    const names=["calendar","hour","photo","year","wishes"].concat(extraTools).concat((plan.cards||[]).map(c=>c.file))
     check(keys(pos,names) && unique(hide) && hide.every(n=>names.includes(n)&&!(n in pos)&&n!==plan.target &&
         !(n==="hour"&&plan.action==="plan") && !(n==="wishes"&&plan.action==="progress")),"Check card names, duplicates or linked actions")
     if("basis" in spec || Object.keys(pos).length || avoid.length)
@@ -64,19 +75,32 @@ function inspect(plan,files) {
         if(!c.includes("surprise")) check(!sky.some(k=>k in plan),"Enable the surprise chapter first")
         if(c.includes("folders")) {
             check(["review","later"].includes(plan.organize),"Ask before reading the desktop")
-            check(Array.isArray(plan.folders) && plan.folders.length===4,"Give four folder definitions")
+            check(Array.isArray(plan.folders) && plan.folders.length>=3 && plan.folders.length<=5,"Give three to five folder definitions")
+            if("autoFolders" in plan)check(typeof plan.autoFolders==="boolean","Invalid grouping policy")
+            if("categoryNames" in plan) {
+                const nameMap=plan.categoryNames
+                check(plan.autoFolders===true && keys(nameMap,groups) && Object.keys(nameMap).length>0 &&
+                    Object.values(nameMap).every(n=>text(n,16)&&n.trim()===n&&/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} _-]*$/u.test(n)) &&
+                    unique(Object.values(nameMap).map(n=>n.normalize("NFC").toLowerCase())),"Use short unique names for auto categories")
+            }
+            const roles=[]
             for(const f of plan.folders){
-                check(keys(f,["name","symbol","extensions","keywords"]) && text(f.name,16) && f.name.trim()===f.name &&
+                check(keys(f,["name","symbol","extensions","keywords","groups"]) && text(f.name,16) && f.name.trim()===f.name &&
                     /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} _-]*$/u.test(f.name),"Simple folder names only")
+                if("groups" in f){
+                    check(unique(f.groups)&&f.groups.every(g=>groups.includes(g)),"Unknown folder group")
+                    roles.push(...f.groups)
+                }
                 if("symbol" in f)check(text(f.symbol,64) && /^[a-z0-9.]+$/.test(f.symbol),"Invalid symbol")
                 if("extensions" in f)check(Array.isArray(f.extensions)&&f.extensions.length<=32&&f.extensions.every(s=>text(s,14)&&/^[a-z0-9]+$/.test(s)),"Invalid extensions")
                 if("keywords" in f)check(Array.isArray(f.keywords)&&f.keywords.length<=12&&f.keywords.every(s=>text(s,20)),"Invalid keywords")
             }
+            check(unique(roles),"Each group must have a single destination")
             check(unique(plan.folders.map(f=>f.name.normalize("NFC").toLowerCase())),"Duplicate folder names")
-        } else check(!("organize" in plan || "folders" in plan),"Enable folders first")
+        } else check(!("organize" in plan || "folders" in plan || "autoFolders" in plan || "categoryNames" in plan),"Enable folders first")
         const cards="cards" in plan?plan.cards:[]
         const tools="tools" in plan?plan.tools:[]
-        check(unique(tools) && tools.every(s=>["calendar","hour","year","photo"].includes(s)),"Unknown or duplicate native tool")
+        check(unique(tools) && tools.every(s=>["calendar","hour","year","photo"].concat(extraTools).includes(s)),"Unknown or duplicate native tool")
         check(Array.isArray(cards) && cards.length===files.length,"Card list must match Widgets")
         for(const card of cards) {
             check(keys(card,["file","size","side","project"]) && text(card.file,69) && /^[a-zA-Z0-9_-]{1,64}\.html$/.test(card.file) && files.includes(card.file),"Check card filename")
@@ -89,9 +113,17 @@ function inspect(plan,files) {
             }
         }
         check(unique(cards.map(x=>x.file.toLowerCase())),"Duplicate cards")
-        if(!c.includes("widgets"))check(!cards.length && !tools.length,"Enable widgets first")
+        if(!c.includes("widgets"))check(!cards.length && !tools.length && !("fill" in plan || "habit" in plan || "milestone" in plan),"Enable widgets first")
+        if("fill" in plan)check(unique(plan.fill) && plan.fill.every(n=>["photo"].concat(extraTools).includes(n)),"Check the ordered optional widget names")
+        if("habit" in plan)check(text(plan.habit,12),"Short habit title required")
+        if("milestone" in plan){
+            const item=plan.milestone
+            check(keys(item,["title","date"]) && text(item.title,12) && text(item.date,10) && /^(19|20|21)\d\d-\d\d-\d\d$/.test(item.date),"Use a short title and YYYY-MM-DD")
+            const date=new Date(item.date+"T12:00:00Z")
+            check(!isNaN(date.valueOf()) && date.toISOString().slice(0,10)===item.date,"Invalid day")
+        }
         if(c.includes("widgets") && plan.mode!=="classic")check((tools.length||cards.length)&&plan.goals,"Add a tool and three personal goals")
-        if("action" in plan)check(["focus","progress","plan","unfold","reflection","card"].includes(plan.action),"Invalid sky action")
+        if("action" in plan)check(skyActions.includes(plan.action),"Invalid sky action")
         if(plan.action==="plan")check(c.includes("widgets") && (!("tools" in plan)||tools.includes("hour")),"Plan action needs the hour card")
         if("rehearse" in plan)check(typeof plan.rehearse==="boolean","rehearse must be true or false")
         check(plan.action==="card"?files.includes(plan.target):!("target" in plan),"Card action needs a named target")
@@ -121,6 +153,7 @@ function paletteFor(input) {
       widgets[k]={paper,ink,accent,pattern:k==="calendar"?"orbit":k==="wishes"?"ridges":pattern}
       if(k==="hour")widgets[k].symbol=symbol
     }
+    for(const k of extraTools)widgets[k]={paper,ink,accent,pattern:"plain"}
     widgets.photo={accent}
     return JSON.stringify({version:1,widgets},null,2)
 }
@@ -149,7 +182,7 @@ function compose(input,base) {
     if(base && input.action && input.action!=="card")delete plan.target
     const additions=input.cards
     const limit=scope==="all"?regular.concat(design):["scope","version","mode","wallpaper","workspace","layout"].concat(
-      scope==="folders"?["organize","folders"]:scope==="widgets"?["goals","words","cards","tools"]:sky.concat(["words","goals"]))
+      scope==="folders"?["organize","folders","autoFolders","categoryNames"]:scope==="widgets"?["goals","words","cards","tools","fill","habit","milestone"]:sky.concat(["words","goals"]))
     if(scope!=="all")check(keys(input,limit),"A chapter cannot overwrite another chapter")
     Object.assign(plan,input)
     delete plan.scope
@@ -164,6 +197,12 @@ function compose(input,base) {
     if(requested.includes("folders")){
         if(!("organize" in input))plan.organize="review"
         check(["review","later"].includes(plan.organize),"Choose review or later")
+        if(input.folders && !("autoFolders" in input)) {
+            delete plan.autoFolders
+            if(!("categoryNames" in input))delete plan.categoryNames
+        }
+        if(input.categoryNames && !input.folders && !("autoFolders" in input))plan.autoFolders=true
+        if(!plan.folders && !("autoFolders" in input))plan.autoFolders=true
         if(!plan.folders)plan.folders=["影音创作","项目文件","灵感图片","文档资料"].map(name=>({name:name}))
     }
     // An empty agent memory is a normal first run. Explicit invalid values still fail validation.
@@ -226,7 +265,7 @@ function landscape(url) {
     } catch(e){return []}
 }
 function inspectTheme(theme,files) {
-    const allowed={hour:["2x1"],calendar:["1x1","2x1"],wishes:["1x1","2x1"],photo:["1x1","2x1","4x4"],year:["4x4"]}
+    const allowed=catalog().sizes
     const hex=x=>typeof x==="string" && x.length===7 && /^#[a-fA-F0-9]{6}$/.test(x)
     const unit=x=>Number.isFinite(x)&&x>=0&&x<=1
     check(keys(theme,["version","widgets","motif"]) && theme.version===1 && keys(theme.widgets,Object.keys(allowed)),"Theme.json version 1 and native widget names required")
@@ -255,6 +294,7 @@ function inspectTheme(theme,files) {
     return "Theme OK"
 }
 function run(args) {
+    if(args[0]==="catalog")return JSON.stringify(catalog())
     if(args[0]==="layout-request"){
         const p=read(args[1])
         check(p.version===2,"Use a current profile")
@@ -313,7 +353,7 @@ function run(args) {
     if(args[0]==="summary"){
         const p=read(args[1])
         return JSON.stringify({mode:p.mode,workspace:p.workspace||"merge",wallpaper:args[2]||p.wallpaper,chapters:p.chapters,tools:p.tools,
-            cards:(p.cards||[]).map(c=>[c.file,c.size]),hasFolderPlan:!!p.folders,organize:p.organize,hasNote:!!p.message,hasGoals:!!p.goals,action:p.action})
+            cards:(p.cards||[]).map(c=>[c.file,c.size]),hasFolderPlan:!!p.folders,folderMode:p.autoFolders?"local":(p.folders||[]).length,fill:p.fill,organize:p.organize,hasNote:!!p.message,hasGoals:!!p.goals,action:p.action})
     }
     if(args[0]==="retain-goals"){
         const previous=read(args[1]), next=read(args[2])

@@ -35,7 +35,8 @@ echo 'PASS three creative budgets work on both wallpapers'
 mkdir "$HOME/Desktop"
 touch "$HOME/Desktop"/{"a.mov","a.png","a.md","a.stl","dont.part",".secret.md"}
 ln -s "$HOME/Desktop/a.md" "$HOME/Desktop/other.md"
-[[ "$(setup survey --counts-only)" == '{"media":1,"projects":1,"images":1,"other":1}' ]]
+mkdir -p "$HOME/Desktop/毕业设计" "$HOME/Desktop/旧照片" "$HOME/Desktop/安装.app"
+[[ "$(setup survey --counts-only)" == '{"media":1,"projects":1,"images":1,"other":1,"folders":2}' ]]
 reject setup survey
 reject setup scene
 echo '{"scope":"folders","wallpaper":"mountain","mode":"classic","organize":"review"}' > "$HOME/one.json"
@@ -57,6 +58,10 @@ cmp "$HOME/two/Widgets/Reading.html" "$HOME/three/Widgets/Reading.html"
 seed_profile "$HOME/three"
 setup prepare "$HOME/three.json" "$HOME/repeated"
 cmp "$HOME/three/setup.json" "$HOME/repeated/setup.json"
+[[ ! -e "$HOME/two/ReviewFolders" && ! -e "$HOME/repeated/ReviewFolders" ]]
+setup prepare "$HOME/one.json" "$HOME/sortAgain"
+[[ -f "$HOME/sortAgain/ReviewFolders" ]]
+echo 'PASS explicit repeat sorting gets a new review, independent widget edits do not'
 [[ "$(plutil -extract mode raw "$HOME/two/setup.json")" == create && "$(plutil -extract mode raw "$HOME/three/setup.json")" == gift ]]
 reject setup prepare Example/Classic.json "$HOME/unsafe-reset"
 echo 'PASS three chapters compose, no re-scan, silent reset or duplication'
@@ -105,7 +110,7 @@ setup validate-style "$exported"
 reject setup export-style "$exported"
 pr="$base/Profiles/$cur"
 mkdir "$HOME/marks"
-for mark in auto sun moon constellation arc ripple glint lantern kite drawing fireworks;do
+for mark in auto sun moon constellation arc ripple glint flight planet sprig sail lantern kite drawing fireworks;do
   echo "{\"version\":1,\"widgets\":{},\"motif\":\"$mark\"}" > "$HOME/marks/Theme.json"
   case "$mark" in
     lantern|kite|drawing|fireworks) reject setup validate-style "$HOME/marks";;
@@ -130,7 +135,7 @@ setup validate-style "$HOME/marks"
 /usr/bin/osascript -l JavaScript scripts/plan.js sky-theme "$new/Theme.json" glint > "$HOME/pick.json"
 [[ "$(plutil -extract widgets.hour.images.0 raw "$HOME/pick.json")" == Sea.jpg ]]
 [[ "$(plutil -extract motif raw "$HOME/pick.json")" == glint ]]
-echo 'PASS six approved marks, auto and old setup normalization'
+echo 'PASS ten approved marks, auto and old setup normalization'
 token=$(setup reload)
 [[ "$token" == *"$(<"$pr/ReloadCards")"* ]]
 last=$(<"$pr/ReloadCards")
@@ -176,6 +181,7 @@ for tone in auto coast sunrise night;do
   else
     setup validate-style "$HOME/tone-$tone"
     [[ $(plutil -extract widgets.calendar.pattern raw "$HOME/tone-$tone/Theme.json") == orbit ]]
+    [[ $(plutil -extract widgets.habit.pattern raw "$HOME/tone-$tone/Theme.json") == plain ]]
   fi
 done
 echo 'PASS one choice produces an editable native palette or keeps wallpaper colors'

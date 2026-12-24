@@ -20,6 +20,8 @@ Suppose the viewer asks for a soft green calendar on the left with a small moon.
 }
 ```
 
+Use [layout controls](LAYOUT.md) when only moving a card. The initial setup applies directly. An explicit later appearance edit shows a reversible preview.
+
 1. **Initial setup** — write in the prepared draft before `fd validate draft` and install. Do not fetch separate design packages.
 2. **Already running** — `fd export-style revision` writes the accepted style and any referenced images to a new local directory. Keep the images private. Edit that copy, then run `fd validate-style revision` and `fd style revision`. These commands use the `fd` shorthand in the setup guide.
 3. **While previewing** — edit the same directory and repeat validation and `fd style`. Exporting again would start from the accepted version. Look for `status=preview` and the requested theme ID in `fd status`. On another Space, return to the selected desktop. Show this one live preview. The viewer may keep, roll back or ask for one more adjustment. Let the viewer make the final choice.

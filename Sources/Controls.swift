@@ -48,6 +48,11 @@ extension Mountain {
       status.menu = m
       return
     }
+    if compacted.contains(.summit) {
+      m.heading("中间已有组件，已保留原件。腾出中上方即可恢复时钟")
+    }
+    if desktop.shelfCount != 4 && plan.folders != nil { m.heading("下方空间不足，已保留原有组件") }
+    if compacted.contains(.wishes) { m.heading("两侧较满，腾出一个小格后心愿卡会重新出现") }
     let sun = summit
     if session.running && !spot(.summit).hidden {
       m.row(session.peeking ? "回到专注画面" : "暂时查看桌面", "rectangle.on.rectangle") { [weak self] in self?.togglePeek()
@@ -70,7 +75,7 @@ extension Mountain {
         }
       }
       m.addItem(.separator())
-    } else if !spot(.summit).hidden {
+    } else if !spot(.summit).hidden && !compacted.contains(.summit) {
       m.row("开始专注 · \(sun.minutes) 分钟", "sun.horizon") { sun.begin(sun.minutes) }
       m.row(
         plan.hasLetter ? "拆开新年信 · 12 秒" : sun.scene?.motif == .sun ? "日落预演 · 12 秒" : "新年预演 · 12 秒", "sunset"
@@ -78,7 +83,9 @@ extension Mountain {
       if plan.enablesReading { m.row("从剪贴板试读文案", "text.quote") { sun.paste() } }
       m.addItem(.separator())
     }
-    if plan.folders != nil && previewPanel == nil {
+    if plan.folders != nil && plan.folders?.contains(where: { $0.shortcut != nil }) != true
+      && previewPanel == nil
+    {
       m.row("预览桌面整理…", "folder") { [weak self] in DispatchQueue.main.async { self?.reviewDesktop() } }
       m.row("重新配色并排列文件夹…", "paintpalette") { [weak self] in DispatchQueue.main.async { self?.refreshFolders() }
       }
@@ -92,6 +99,9 @@ extension Mountain {
     }
     m.row("保留我的壁纸", "photo.on.rectangle", on: plan.wallpaper == .keep) { [weak self] in
       self?.chooseWallpaper(.keep)
+    }
+    if FD.active?.plan.wallpaper == .image {
+      m.row("我选的图片", "photo", on: plan.wallpaper == .image) { [weak self] in self?.chooseWallpaper(.image) }
     }
     m.row("重新匹配壁纸", "viewfinder") { [weak self] in
       self?.recenter()

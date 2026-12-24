@@ -141,7 +141,9 @@ extension Mountain {
     notifyFolders("整理已停止", detail: error.localizedDescription + " 请检查已完成的部分，菜单栏可撤回未改动的文件。")
   }
   func reviewDesktop() {
-    guard let engine = folderEngine, folderReview == nil else { return }
+    guard let engine = folderEngine, folderReview == nil, engine.specs.allSatisfy({ $0.shortcut == nil }) else {
+      return
+    }
     do {
       let list = try engine.preview()
       let icons = engine.specs.indices.map {
@@ -206,8 +208,8 @@ extension Mountain {
       try engine.validate(log)
       if !NSWorkspace.shared.setIcon(icons[i], forFile: url.path, options: []) { good = false }
     }
-    let anchors = Guides.current.anchors
-    let verified = try positionIfAuthorized(engine, log: log, anchors: anchors)
+    let anchors = plan.version == 2 ? desktop.shelfAnchors : Guides.current.anchors
+    let verified = try anchors.count == 4 && positionIfAuthorized(engine, log: log, anchors: anchors)
     let skipped = selected - moved
     folderState = good && verified && skipped == 0 ? "positioned" : "partial"
     folderDetail = "moved \(moved), skipped \(skipped), icons \(good), positions \(verified)"

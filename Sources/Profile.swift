@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 enum Route: String, Codable { case classic, create, gift }
-enum WallpaperChoice: String, Codable { case mountain, keep }
+enum WallpaperChoice: String, Codable { case mountain, keep, image }
 enum Motif: String, Codable, CaseIterable {
   case auto, sun, moon, constellation, ripple, arc, glint
   // Decode historical profiles so their actions and wishes survive. These objects never render.
@@ -50,6 +50,9 @@ struct DeskPlan: Codable {
   var action: SkyAction?
   var target: String?
   var rehearse: Bool?
+  var workspace: WorkspaceChoice?
+  var layout: LayoutSpec?
+  var destination: WorkspaceChoice { workspace ?? .new }
   func validate() throws {
     func valid(_ word: String, _ limit: Int) -> Bool {
       !word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && word.count <= limit
@@ -102,7 +105,7 @@ struct DeskPlan: Codable {
 
 enum FD {
   static let home = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/FangDesk/Series5", isDirectory: true)
+    .appendingPathComponent("Library/Application Support/FangDesk/Series6", isDirectory: true)
   static var active: Profile?
   static var directory: URL { active?.folder ?? home }
   static var widgets: URL { directory.appendingPathComponent("Widgets", isDirectory: true) }
@@ -135,7 +138,7 @@ struct Profile {
   let id: String
   let folder: URL
   let plan: DeskPlan
-  var suite: String { "com.afangteam.FangDesk.series5.profile." + id }
+  var suite: String { "com.afangteam.FangDesk.series6.profile." + id }
   static func load(home: URL = FD.home) throws -> Profile {
     let profiles = home.appendingPathComponent("Profiles")
     guard FD.isFolder(home), FD.isFolder(profiles),
@@ -152,6 +155,13 @@ struct Profile {
     let payload = try FD.read(folder.appendingPathComponent("setup.json"), maxBytes: 65536)
     let plan = try JSONDecoder().decode(DeskPlan.self, from: payload)
     try plan.validate()
+    if let raw = try JSONSerialization.jsonObject(with: payload) as? [String: Any], let spec = raw["layout"] {
+      guard let object = spec as? [String: Any] else { throw SetupIssue("排版格式不正确。") }
+      _ = try LayoutSpec.parse(JSONSerialization.data(withJSONObject: object), for: plan)
+    }
+    if plan.wallpaper == .image {
+      _ = try Looks.readImage(folder.appendingPathComponent("Wallpaper.image"))
+    }
     let html = try cards(in: folder.appendingPathComponent("Widgets"))
     if plan.version == 1 && plan.mode == .create && html.isEmpty { throw SetupIssue("请让 Agent 先生成至少一张原创卡片。") }
     guard html.count <= 8 else { throw SetupIssue("最多 8 张 HTML 卡片。") }

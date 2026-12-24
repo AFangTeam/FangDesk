@@ -18,27 +18,62 @@ struct Guides {
     let size = NSScreen.screens.first?.frame.size ?? CGSize(width: 1920, height: 1080)
     return Guides(screen: size, safe: Place.screens.first ?? Box(origin: .zero, size: size))
   }
-  /// Keep whole 164-point cells and their 16-point gutters. Only the two rails are candidates.
-  func rail(_ size: CGSize, side: CardSide = .auto, occupied: [Box]) -> Box? {
-    guard safe.height >= 164 else { return nil }
+  /// Keep the group centered even with a side Dock. Move in small steps before reducing the icons.
+  func folderLine(avoiding blocked: [Box]) -> [Pt] {
+    guard screen.width > 0, safe.height > 0 else { return [] }
+    let base = anchors
+    let spacing = base[1].x - base[0].x
+    let origin = min(safe.maxY - 75, base[0].y)
+    for step in [spacing, min(spacing, 132), min(spacing, 112), min(spacing, 94)] {
+      for change in [0, -16, 16, -32, 32, -48, 48, -64, 64, -80, 80, -96, 96, -112, 112, -128, 128] {
+        let y = origin + CGFloat(change)
+        guard y >= screen.height * 0.62, y <= screen.height * 0.90 else { continue }
+        let line = (0..<4).map { Pt(x: screen.width / 2 + (CGFloat($0) - 1.5) * step, y: y) }
+        let boxes = line.indices.map { ShelfItem.box(line, $0) }
+        if boxes.allSatisfy({ safe.contains($0) && Place.fits($0, blocked, 8) }) { return line }
+      }
+    }
+    return []
+  }
+
+  /// Top-left hints are snapped to a rail. The clock, native windows and folder buttons always win.
+  func rail(
+    _ size: CGSize, side: CardSide = .auto, occupied: [Box], folders: [Box]? = nil,
+    preferred: Pt? = nil
+  ) -> Box? {
+    guard safe.height >= size.height else { return nil }
     var best: Box?
     var price = CGFloat.infinity
-    let live = occupied.filter { $0.maxX <= left + 360 || $0.minX >= right - 16 }
+    let protected = occupied + (folders ?? shelf)
+    let live = occupied.filter { $0.maxX <= left + 380 || $0.minX >= right - 36 }
     for edge in [CardSide.left, .right] {
       let west = edge == .left
-      let origin = west ? left : right
-      let load = live.filter { ($0.midX < screen.width / 2) == west }.reduce(0) {
-        $0 + Int(round($1.width / 180)) * Int(round($1.height / 180))
+      let origin = west ? left : min(right, safe.maxX - size.width - 5)
+      let load = live.filter { ($0.midX < screen.width / 2) == west }.reduce(0.0) {
+        $0 + min(4, max(1, ($1.width * $1.height) / (172 * 172)))
       }
       let columns = size.width < 300 ? (west ? [0, 1] : [1, 0]) : [0]
       let penalty: CGFloat = side == .auto || edge == side ? 0 : 1000
-      for row in 0...Int(safe.height / 180) {
+      var rows = (0...Int(safe.height / 180)).map { top + CGFloat($0) * 180 }
+      // Native widgets can be between grid lines. Also fit immediately above and below their edges.
+      let gridCount = rows.count
+      for item in protected {
+        rows.append(item.maxY + 12)
+        rows.append(item.minY - size.height - 12)
+      }
+      if let p = preferred { rows.insert(p.y.rounded(), at: 0) }
+      for (row, y) in rows.enumerated() {
         for (index, column) in columns.enumerated() {
-          let b = Box(
-            x: origin + 180 * CGFloat(column), y: top + CGFloat(row) * 180, width: size.width,
-            height: size.height)
-          guard safe.contains(b), Place.fits(b, occupied + shelf, 7.8) else { continue }
-          let cost = penalty + CGFloat(4 * load + row * 10 + index)
+          let b = Box(x: origin + CGFloat(column) * 180, y: y, width: size.width, height: size.height)
+          guard safe.contains(b), Place.fits(b, protected, 7.8),
+            west ? b.maxX <= screen.width / 2 - 12 : b.minX >= screen.width / 2 + 12
+          else { continue }
+          let cost: CGFloat
+          if let preferred {
+            cost = hypot(b.minX - preferred.x, b.minY - preferred.y)
+          } else {
+            cost = penalty + 6 * load + (y - top) / 18 + CGFloat(index) + (row >= gridCount ? 8 : 0)
+          }
           if cost < price {
             best = b
             price = cost

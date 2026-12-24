@@ -8,7 +8,7 @@ cd "${0:A:h:h}"
 mkdir -p .build
 export HOME=$(mktemp -d "$PWD/.build/flow.XXXXXXXX")
 export CFFIXED_USER_HOME="$HOME"
-base="$HOME/Library/Application Support/FangDesk/Series5"
+base="$HOME/Library/Application Support/FangDesk/Series6"
 function setup { /bin/zsh -f scripts/setup.zsh "$@" }
 function seed_profile {
   local id=$(uuidgen)
@@ -179,10 +179,11 @@ for tone in auto coast sunrise night;do
   fi
 done
 echo 'PASS one choice produces an editable native palette or keeps wallpaper colors'
-for series in 0.2 0.3 0.4;do
+for series in 0.2 0.3 0.4 0.5;do
   old="${base:h}"
   if [[ $series == 0.3 ]];then old="$old/Series3";fi
   if [[ $series == 0.4 ]];then old="$old/Series4";fi
+  if [[ $series == 0.5 ]];then old="$old/Series5";fi
   newid=$(uuidgen)
   mkdir -p "$old/Profiles/$newid"
   echo "$newid" > "$old/Current"
@@ -197,4 +198,4 @@ for series in 0.2 0.3 0.4;do
      "$(plutil -extract words.0 raw "$tmp/KeptGoals.json")" == 晨跑 ]]
   reject setup retain-goals "$series" "$tmp"
 done
-echo 'PASS optional older wishes carry counts, use new words and preserve all three original versions'
+echo 'PASS optional older wishes carry counts, use new words and preserve all four original versions'

@@ -204,7 +204,7 @@ let studyGoals = [
   }
   let bridge = ProjectPort(
     Port(id: "writing-demo", action: "finish-step", label: "完成一轮"),
-    root: home.appendingPathComponent("Library/Application Support/FangDesk/Series5/Ports"))
+    root: home.appendingPathComponent("Library/Application Support/FangDesk/Series6/Ports"))
   try demo("prepare")
   guard let remoteID = try bridge.send(consent: { true })["id"] as? String else {
     throw SetupIssue("Demo port is not in the temporary user directory")

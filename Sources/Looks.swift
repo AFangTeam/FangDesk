@@ -222,7 +222,7 @@ extension FocusArt {
   var assets = [String: NSImage]()
   var root: URL?
   static var current = Looks()
-  static func readImage(_ url: URL) throws -> NSImage {
+  nonisolated static func readImage(_ url: URL) throws -> NSImage {
     let data = try FD.read(url, maxBytes: 12 * 1024 * 1024)
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),
       let kind = CGImageSourceGetType(source) as String?,

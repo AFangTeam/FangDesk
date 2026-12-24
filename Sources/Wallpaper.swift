@@ -229,7 +229,10 @@ struct SkySample {
   var browse: ((Int, NSView) -> Void)?
   var onTarget: Bool { layer?.isOnActiveSpace ?? true }
   var isolated: Bool { layer?.level == DesktopLevel.backdrop && layer?.isVisible == true }
-  var shelfCount: Int { (layer?.contentView as? MountainPhoto)?.subviews.count ?? 0 }
+  private(set) var buttons = [NSPanel]()
+  private(set) var shelfAnchors = [Pt]()
+  var shelfBoxes: [Box] { buttons.filter(\.isVisible).map { Place.flip($0.frame) } }
+  var shelfCount: Int { shelfBoxes.count }
   var wallpaperReadable: Bool { file.flatMap { NSImage(contentsOf: $0) }?.isValid == true }
   func captureSource() {
     guard !captured else { return }
@@ -259,7 +262,10 @@ struct SkySample {
     if separate && plan.wallpaper == .keep { captureSource() }
     let mountain = plan.wallpaper == .mountain
     isMountain = mountain
-    let url = mountain ? resource("simon-berger-twukN12EN7c-unsplash", "jpg") : file
+    let url =
+      mountain
+      ? resource("simon-berger-twukN12EN7c-unsplash", "jpg")
+      : plan.wallpaper == .image ? FD.directory.appendingPathComponent("Wallpaper.image") : file
     let size = screen.frame.size
     source = url
     // A desktop layer avoids replacing dynamic wallpapers or losing per-Space settings.
@@ -279,26 +285,80 @@ struct SkySample {
       win.collectionBehavior = [.stationary, .ignoresCycle]
       win.hidesOnDeactivate = false
       win.hasShadow = false
-      win.ignoresMouseEvents = !separate
-      win.isOpaque = true
+      // A full-screen click target can swallow a native widget even with a transparent background.
+      win.ignoresMouseEvents = true
+      let passthrough = plan.wallpaper == .keep && (plan.destination != .new || !wallpaperReadable)
+      win.isOpaque = !passthrough
+      win.backgroundColor = .clear
       win.isReleasedWhenClosed = false
       win.animationBehavior = .none
       let view = MountainPhoto(frame: Box(origin: .zero, size: size))
-      view.image = url.flatMap { NSImage(contentsOf: $0) }
-      view.configure(plan.folders ?? []) { [weak self] index, view in self?.browse?(index, view) }
+      view.transparent = passthrough
+      view.image = passthrough ? nil : url.flatMap { NSImage(contentsOf: $0) }
       win.contentView = view
-      win.orderFrontRegardless()
+      if !win.isVisible { win.orderFrontRegardless() }
       layer = win
     } else {
       layer?.orderOut(nil)
       layer = nil
     }
-    current = Composition.build(
-      size: size, plan: plan, original: original, sample: sampled, obstacles: obstacles,
-      safe: Place.screens.first)
+    let guide = Guides.current
+    var scene = Composition.build(
+      size: size, plan: plan, original: original, sample: sampled,
+      obstacles: obstacles, safe: guide.safe)
+    if plan.showSky {
+      scene = scene.fitting(guide, avoiding: obstacles)
+    }
+    current = scene
+    let axis =
+      plan.showSky && guide.safe.contains(scene.frame) && Place.fits(scene.frame, obstacles, 4)
+      ? [scene.frame] : []
+    let folders = plan.folders ?? []
+    shelfAnchors = folders.count == 4 ? guide.folderLine(avoiding: obstacles + axis) : []
+    configureButtons(folders)
     return current
   }
+
+  private func configureButtons(_ specs: [FolderSpec]) {
+    // Only these four small windows can receive shelf clicks. Empty space belongs to macOS.
+    while buttons.count > shelfAnchors.count { buttons.removeLast().orderOut(nil) }
+    for i in shelfAnchors.indices {
+      let rect = Place.flip(ShelfItem.box(shelfAnchors, i))
+      let panel: NSPanel
+      if i < buttons.count {
+        panel = buttons[i]
+        panel.setFrame(rect, display: false)
+      } else {
+        panel = NSPanel(
+          contentRect: rect, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
+        panel.level = DesktopLevel.tile
+        panel.collectionBehavior = [.stationary, .ignoresCycle]
+        panel.hidesOnDeactivate = false
+        panel.isOpaque = false
+        panel.isReleasedWhenClosed = false
+        panel.hasShadow = false
+        panel.backgroundColor = .clear
+        panel.animationBehavior = .none
+        buttons.append(panel)
+      }
+      let folder = specs[i]
+      let button = ShelfItem(frame: Box(origin: .zero, size: rect.size))
+      button.icon = FolderArt.make(i, folder: folder, theme: DeskTheme.current)
+      button.name = folder.name
+      button.setAccessibilityElement(true)
+      button.setAccessibilityRole(.button)
+      let label = folder.shortcut == nil ? "查看分类" : "在访达打开"
+      button.setAccessibilityLabel(folder.name + "，" + label)
+      button.toolTip = folder.name + " · " + label
+      button.open = { [weak self, weak button] in if let button { self?.browse?(i, button) } }
+      panel.contentView = button
+      if !panel.isVisible { panel.orderFrontRegardless() }
+    }
+  }
   func stop() {
+    buttons.forEach { $0.orderOut(nil) }
+    buttons.removeAll()
+    shelfAnchors = []
     layer?.orderOut(nil)
     layer = nil
   }
@@ -306,23 +366,11 @@ struct SkySample {
 
 final class MountainPhoto: NSView {
   var image: NSImage?
+  var transparent = false
   override var isFlipped: Bool { true }
-  override var isOpaque: Bool { true }
-  func configure(_ specs: [FolderSpec], browse: @escaping (Int, NSView) -> Void) {
-    let anchors = Guides.current.anchors
-    for (i, folder) in specs.prefix(4).enumerated() {
-      let button = ShelfItem(frame: ShelfItem.box(anchors, i))
-      button.icon = FolderArt.make(i, folder: folder, theme: DeskTheme.current)
-      button.name = folder.name
-      button.setAccessibilityElement(true)
-      button.setAccessibilityRole(.button)
-      button.setAccessibilityLabel(folder.name + "，查看桌面分类")
-      button.toolTip = folder.name + " · 查看原文件和文件夹，不移动"
-      button.open = { [weak button] in if let button { browse(i, button) } }
-      addSubview(button)
-    }
-  }
+  override var isOpaque: Bool { !transparent }
   override func draw(_ dirtyRect: NSRect) {
+    guard !transparent else { return }
     NSGradient(starting: color(0x344858), ending: color(0x1d2234))?.draw(in: bounds, angle: 90)
     guard let image, image.isValid, image.size.width > 0, image.size.height > 0 else { return }
     let s = image.size

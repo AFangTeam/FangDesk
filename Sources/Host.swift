@@ -292,14 +292,12 @@ extension Mountain {
   }
   func report(stopped: Bool = false) {
     guard ready, let active = FD.active, let scene = summit.scene else { return }
-    let frame = tiles[.summit]?.frameOnDesk ?? scene.frame
+    let frame = tiles[.summit]?.isVisible == true ? (tiles[.summit]?.frameOnDesk ?? scene.frame) : scene.frame
     let fails = cardFailures + custom.filter { $0.state == .failed }.count
     let loading = custom.contains { $0.state == .loading }
     let needsSpace = capacityIssues > 0
     let missingHTML = plan.version == 1 && plan.mode == .create && custom.isEmpty
-    let required =
-      compacted.contains(.wishes) || compacted.contains(.summit)
-      || (plan.action == .plan && compacted.contains(.hour))
+    let required = !layoutIssues.isEmpty
     let center = Guides.current.screen.width / 2
     let clockShown = tiles[.summit]?.isVisible == true && !stopped
     let onAxis =
@@ -329,6 +327,7 @@ extension Mountain {
     let record: [String: Any] = [
       "chapters": plan.stages.map { $0.rawValue }.sorted(), "primaryAction": (plan.action ?? .focus).rawValue,
       "folderState": folderState, "folderDetail": folderDetail,
+      "layout": layoutReport(),
       "workspace": desktop.isolated ? "single-space" : "legacy",
       "onSelectedDesktop": desktop.onTarget && !stopped,
       "folderShortcuts": stopped ? 0 : desktop.shelfCount,
@@ -339,7 +338,7 @@ extension Mountain {
         && styleStatus != "rejected",
       "annualVisible": tiles[.wishes]?.isVisible == true && !stopped,
       "cardSizes": custom.filter { $0.panel.isVisible }.map { $0.spec.size.rawValue },
-      "omitted": compacted.map { $0.title }.sorted(),
+      "omitted": compacted.map { $0.title }.sorted() + omittedHTML,
       "version": FD.version, "profile": active.id, "session": runtimeID,
       "pid": ProcessInfo.processInfo.processIdentifier,
       "timestamp": Int(Date().timeIntervalSince1970), "status": status,

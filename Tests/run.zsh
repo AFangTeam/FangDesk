@@ -11,6 +11,7 @@ echo "Results: $dest"
 zsh -n scripts/setup.zsh
 zsh -f Tests/Docs.zsh
 zsh -f Tests/Protocol.zsh
+zsh -f Tests/Placement.zsh
 cat scripts/choose.js Tests/Choices.js | osascript -l JavaScript -
 cat scripts/plan.js Tests/Scene.js | osascript -l JavaScript - "$PWD"/Resources/*.jpg
 [[ "$(cat VERSION)" = "$(sed -n 's/^readonly version=//p' scripts/setup.zsh)" ]]

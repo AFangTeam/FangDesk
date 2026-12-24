@@ -11,14 +11,31 @@ const stages = ["folders","widgets","surprise"]
 const modes = ["classic","create","gift"]
 const skyNames = ["auto","sun","moon","constellation","ripple","arc","glint"]
 const sky = ["motif","caption","message","minutes","colors","placement","drawing","action","target","rehearse"]
-const design = ["chapters","organize","folders","cards","tools","action","target","rehearse"]
+const design = ["workspace","layout","chapters","organize","folders","cards","tools","action","target","rehearse"]
 const regular = ["version","mode","wallpaper","motif","caption","message","words","minutes","colors","goals","placement","drawing"]
+function inspectLayout(spec,plan) {
+    check(keys(spec,["basis","reserved","positions","omit"]),"Unknown layout key")
+    const basis=spec.basis||[], avoid="reserved" in spec?spec.reserved:[], hide="omit" in spec?spec.omit:[]
+    const pos="positions" in spec?spec.positions:{}
+    const names=["calendar","hour","photo","year","wishes"].concat((plan.cards||[]).map(c=>c.file))
+    check(keys(pos,names) && unique(hide) && hide.every(n=>names.includes(n)&&!(n in pos)&&n!==plan.target &&
+        !(n==="hour"&&plan.action==="plan") && !(n==="wishes"&&plan.action==="progress")),"Check card names, duplicates or linked actions")
+    if("basis" in spec || Object.keys(pos).length || avoid.length)
+        check(Array.isArray(basis)&&basis.length===2&&basis.every(n=>Number.isFinite(n)&&n>=1&&n<=32768),"Use full main-screen width and height")
+    const point=(p,n)=>Array.isArray(p)&&p.length===n&&p.every(Number.isFinite)&&
+        p[0]>=0&&p[1]>=0&&p[0]<basis[0]&&p[1]<basis[1]
+    check(Array.isArray(avoid)&&avoid.length<=32&&avoid.every(r=>point(r,4)&&r[2]>0&&r[3]>0&&
+        r[0]+r[2]<=basis[0]&&r[1]+r[3]<=basis[1]),"Reserved areas must fit the source image")
+    check(Object.keys(pos).every(n=>point(pos[n],2)),"Invalid rail anchor")
+}
 function inspect(plan,files) {
     check(object(plan) && [1,2].includes(plan.version),"Invalid version")
     const current = plan.version===2
     check(keys(plan,current?regular.concat(design):regular),"Unknown setup field")
     check(modes.includes(plan.mode),"Choose a mode")
-    check(["keep","mountain"].includes(plan.wallpaper),"Choose keep or mountain")
+    check(["keep","mountain"].includes(plan.wallpaper) || (current&&plan.wallpaper==="image"),"Choose keep, image or mountain")
+    if("workspace" in plan)check(["merge","rearrange","new"].includes(plan.workspace),"Invalid desktop policy")
+    if("layout" in plan)inspectLayout(plan.layout,plan)
     check(files.length<=8 && (current || plan.mode!=="create" || files.length>0),"Missing / too many cards")
     if("motif" in plan) check(skyNames.concat(["lantern","kite","drawing"]).includes(plan.motif),"Unknown motif")
     if("caption" in plan) check(text(plan.caption,16),"caption must be 1–16 characters")
@@ -49,12 +66,14 @@ function inspect(plan,files) {
             check(["review","later"].includes(plan.organize),"Ask before reading the desktop")
             check(Array.isArray(plan.folders) && plan.folders.length===4,"Give four folder definitions")
             for(const f of plan.folders){
-                check(keys(f,["name","symbol","extensions","keywords"]) && text(f.name,16) && f.name.trim()===f.name &&
+                check(keys(f,["name","symbol","extensions","keywords","shortcut"]) && text(f.name,16) && f.name.trim()===f.name &&
                     /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} _-]*$/u.test(f.name),"Simple folder names only")
+                if("shortcut" in f)check(plan.organize==="later" && ["documents","movies","downloads","pictures","music"].includes(f.shortcut),"Shortcuts never move files")
                 if("symbol" in f)check(text(f.symbol,64) && /^[a-z0-9.]+$/.test(f.symbol),"Invalid symbol")
                 if("extensions" in f)check(Array.isArray(f.extensions)&&f.extensions.length<=32&&f.extensions.every(s=>text(s,14)&&/^[a-z0-9]+$/.test(s)),"Invalid extensions")
                 if("keywords" in f)check(Array.isArray(f.keywords)&&f.keywords.length<=12&&f.keywords.every(s=>text(s,20)),"Invalid keywords")
             }
+            check(unique(plan.folders.filter(f=>f.shortcut).map(f=>f.shortcut)),"Duplicate shortcuts")
             check(unique(plan.folders.map(f=>f.name.normalize("NFC").toLowerCase())),"Duplicate folder names")
         } else check(!("organize" in plan || "folders" in plan),"Enable folders first")
         const cards="cards" in plan?plan.cards:[]
@@ -129,7 +148,7 @@ function compose(input,base) {
     if(base && input.motif && input.motif!=="drawing")delete plan.drawing
     if(base && input.action && input.action!=="card")delete plan.target
     const additions=input.cards
-    const limit=scope==="all"?regular.concat(design):["scope","version","mode","wallpaper"].concat(
+    const limit=scope==="all"?regular.concat(design):["scope","version","mode","wallpaper","workspace","layout"].concat(
       scope==="folders"?["organize","folders"]:scope==="widgets"?["goals","words","cards","tools"]:sky.concat(["words","goals"]))
     if(scope!=="all")check(keys(input,limit),"A chapter cannot overwrite another chapter")
     Object.assign(plan,input)
@@ -141,15 +160,29 @@ function compose(input,base) {
     if (Array.isArray(plan.placement)&&plan.placement.length===2&&Number.isFinite(plan.placement[0])&&
         plan.placement[0]>=0.33&&plan.placement[0]<=0.67) plan.placement[0]=0.5
     plan.chapters=stages.filter(s=>requested.includes(s)||(base && base.chapters.includes(s)))
+    if(!("workspace" in plan))plan.workspace="new"
     if(requested.includes("folders")){
-        check(["review","later"].includes(input.organize),"Choose review or later")
+        if(!("organize" in input))plan.organize="later"
+        check(["review","later"].includes(plan.organize),"Choose review or later")
+        if(!plan.folders && plan.organize==="later")plan.folders=[
+            {name:"下载",shortcut:"downloads"},{name:"项目文件"},
+            {name:"图片",shortcut:"pictures"},{name:"文稿",shortcut:"documents"}]
         if(!plan.folders)plan.folders=["影音创作","项目文件","灵感图片","文档资料"].map(name=>({name:name}))
     }
+    // An empty agent memory is a normal first run. Explicit invalid values still fail validation.
+    // These are starting points, never claims about what someone did or previously told the agent.
+    if((requested.includes("widgets") || requested.includes("surprise")) && !("goals" in plan)){
+        plan.goals=[{title:"读十分钟书",target:24,count:0},{title:"出门走走",target:52,count:0},{title:"留下一段回忆",target:12,count:0}]
+    }
     if(requested.includes("widgets") && route!=="classic"){
-        check((input.cards||[]).length||(input.tools||[]).length,"Choose one real tool")
+        if(!("tools" in plan) && !(plan.cards||[]).length)
+            plan.tools=route==="gift"?["hour","photo"]:["hour","calendar","year","photo"]
+        check((plan.cards||[]).length||(plan.tools||[]).length,"Choose one real tool")
         check(plan.goals,"Add personal goals")
         if(!("tools" in plan))plan.tools=[]
     }
+    if(requested.includes("surprise") && !("words" in plan))plan.words=["专注","好奇","散步","记录"]
+    if(requested.includes("surprise") && !("action" in plan))plan.action=route==="gift"?"reflection":"focus"
     if(requested.includes("surprise") && route!=="classic"){
         check(plan.words && plan.action,"Choose four personal keywords and a primary action")
         if(!("rehearse" in plan))plan.rehearse=route==="create"
@@ -225,6 +258,27 @@ function inspectTheme(theme,files) {
     return "Theme OK"
 }
 function run(args) {
+    if(args[0]==="layout-request"){
+        const p=read(args[1])
+        check(p.version===2,"Use a current profile")
+        let body={id:args[2],profile:args[3]}
+        if(args[4]==="undo")body.undo=true
+        else {
+            body.layout=args[4]==="reset"?(p.layout||{}):read(args[4])
+            inspectLayout(body.layout,p)
+        }
+        const json=JSON.stringify(body)
+        check(json.length<64000,"Layout too large")
+        return json
+    }
+    if(args[0]==="layout-inherit"){
+        const r=read(args[1]),p=read(args[2])
+        if(r.version===args[3]&&r.profile===args[4]&&r.layout&&r.layout.spec){
+            inspectLayout(r.layout.spec,p)
+            return JSON.stringify(r.layout.spec)
+        }
+        return ""
+    }
     if(args[0]==="sky-choice"){
         const live=JSON.parse(args[1]), choice=args[2]
         check(live.elementVisible===true && live.clockCentered===true && live.onSelectedDesktop===true &&
@@ -253,14 +307,15 @@ function run(args) {
     if(args[0]==="palette")return paletteFor(read(args[1]))
     if(args[0]==="make"){
         const base=args[2]?read(args[2]):null
-        if(base && ["keep","mountain"].includes(args[3]))base.wallpaper=args[3]
+        if(base && ["keep","mountain","image"].includes(args[3]))base.wallpaper=args[3]
+        if(base && args[4])base.layout=JSON.parse(args[4])
         const plan=compose(read(args[1]),base)
         inspect(plan,(plan.cards||[]).map(f=>f.file))
         return JSON.stringify(plan,null,2)
     }
     if(args[0]==="summary"){
         const p=read(args[1])
-        return JSON.stringify({mode:p.mode,wallpaper:args[2]||p.wallpaper,chapters:p.chapters,tools:p.tools,
+        return JSON.stringify({mode:p.mode,workspace:p.workspace||"new",wallpaper:args[2]||p.wallpaper,chapters:p.chapters,tools:p.tools,
             cards:(p.cards||[]).map(c=>[c.file,c.size]),hasFolderPlan:!!p.folders,hasNote:!!p.message,hasGoals:!!p.goals,action:p.action})
     }
     if(args[0]==="retain-goals"){

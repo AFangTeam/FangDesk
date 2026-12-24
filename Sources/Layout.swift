@@ -1,12 +1,12 @@
 import AppKit
 
 enum DesktopLevel {
-  // Keep this stack above Finder's desktop surface and below normal app windows.
+  // The wallpaper is below Finder. Cards also stay below the standard native widget layer (+2).
   private static func level(_ offset: Int) -> NSWindow.Level {
     NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + offset)
   }
-  static let backdrop = level(4)
-  static let tile = level(5)
+  static let backdrop = level(-1)
+  static let tile = level(1)
   static let focus = level(7)
   static let cue = level(8)
 }

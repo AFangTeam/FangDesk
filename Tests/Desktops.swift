@@ -1,7 +1,7 @@
 import AppKit
 import WebKit
 
-@MainActor func renderDesktop(_ file: URL, controller: Mountain) async throws {
+@MainActor func renderDesktop(_ file: URL, controller: Mountain, showReservations: Bool = false) async throws {
   let guide = Guides.current
   let frame = Box(origin: .zero, size: guide.screen)
   guard let source = controller.desktop.source,
@@ -10,8 +10,8 @@ import WebKit
   else {
     throw SetupIssue("Gallery requires a bundled demo wallpaper")
   }
-  guard let items = controller.desktop.layer?.contentView?.subviews as? [ShelfItem],
-    items.count == folders.count
+  let items = controller.desktop.buttons.compactMap { $0.contentView as? ShelfItem }
+  guard items.count == folders.count
   else {
     throw SetupIssue("Missing the live shelf")
   }
@@ -28,6 +28,14 @@ import WebKit
       in: box, from: .zero, operation: .copy, fraction: 1, respectFlipped: true,
       hints: [.interpolation: NSImageInterpolation.high.rawValue])
     let ctx = NSGraphicsContext.current!.cgContext
+    if showReservations {
+      for (i, rect) in controller.deskMap.native.enumerated() {
+        let f = rect.insetBy(dx: 8, dy: 8)
+        fill(f, color(0x1b3546, 0.65), 23)
+        label("保留原生组件  \(i+1)", f.midX, f.midY - 11, 21, .white, .medium, 0.5)
+        label("位置示意 · 不显示私人内容", f.midX, f.midY + 20, 13, color(0xf2e8d5), .regular, 0.5)
+      }
+    }
     for k in Item.allCases {
       guard let tile = controller.tiles[k], tile.isVisible else { continue }
       let frame = tile.frameOnDesk
@@ -49,9 +57,10 @@ import WebKit
       img.draw(in: slot, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
       ctx.restoreGState()
     }
-    for item in items {
+    for (i, item) in items.enumerated() {
       ctx.saveGState()
-      ctx.translateBy(x: item.frame.minX, y: item.frame.minY)
+      let box = controller.shelf[i]
+      ctx.translateBy(x: box.minX, y: box.minY)
       item.draw(item.bounds)
       ctx.restoreGState()
     }
@@ -102,12 +111,15 @@ import WebKit
       assertDesk(
         name + " separate Space stack",
         rec["workspace"] as? String == "single-space" && rec["folderShortcuts"] as? Int == 4
-          && host.desktop.layer?.ignoresMouseEvents == false
+          && host.desktop.layer?.ignoresMouseEvents == true
+          && host.desktop.buttons.allSatisfy { !$0.ignoresMouseEvents }
+          && DesktopLevel.backdrop.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow))
           && DesktopLevel.backdrop.rawValue < DesktopLevel.tile.rawValue
           && DesktopLevel.tile.rawValue < DesktopLevel.focus.rawValue
           && DesktopLevel.focus.rawValue < NSWindow.Level.normal.rawValue)
       let windows: [NSWindow] =
-        [host.desktop.layer!, host.focus] + Array(host.tiles.values) + host.custom.map { $0.panel }
+        [host.desktop.layer!, host.focus] + host.desktop.buttons + Array(host.tiles.values)
+        + host.custom.map { $0.panel }
       assertDesk(
         name + " all content stays in selected Space",
         windows.allSatisfy({

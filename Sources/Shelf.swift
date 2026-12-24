@@ -59,7 +59,7 @@ extension Organizer {
   var over = false
   private var tracker: NSTrackingArea?
   override var isFlipped: Bool { true }
-  static func box(_ anchors: [Pt], _ i: Int) -> Box {
+  nonisolated static func box(_ anchors: [Pt], _ i: Int) -> Box {
     let w = min(130, anchors[1].x - anchors[0].x - 12)
     return Box(x: anchors[i].x - w / 2, y: anchors[i].y - w / 2, width: w, height: w + 18)
   }
@@ -156,6 +156,15 @@ extension Mountain {
   func browseShelf(_ index: Int, anchor: NSView) {
     guard let engine = folderEngine, engine.specs.indices.contains(index), desktop.onTarget else { return }
     shelfPopover?.close()
+    if let link = engine.specs[index].shortcut {
+      guard let url = FileManager.default.urls(for: link.directory, in: .userDomainMask).first,
+        FD.isFolder(url), NSWorkspace.shared.open(url)
+      else {
+        notifyFolders("暂时打不开这个文件夹", detail: "请检查目录是否可用。没有移动或创建任何文件。")
+        return
+      }
+      return
+    }
     if !prefs.bool(forKey: "browseConsent") {
       let a = NSAlert()
       a.messageText = "查看桌面上的原文件和文件夹？"

@@ -1,4 +1,4 @@
-# FangDesk · v0.5.0 · setup on the viewer’s Mac
+# FangDesk · v0.6.0 · setup on the viewer’s Mac
 
 Use the viewer’s language. You need an agent with local execution, a GUI session on macOS 14+ and access to AFangTeam/FangDesk. Tell them this test app is ad hoc signed and lacks Apple notarization. Stop at system dialogs or failed integrity checks. No cloning, source build, administrator privileges, package manager, developer tools or model key. Never remove quarantine, change system settings, scan private directories or grant permissions.
 
@@ -21,7 +21,7 @@ Run in one fresh shell. Keep the printed working directory for later steps. Chec
 set -eu
 umask 077
 work=$(mktemp -d "${TMPDIR:-/tmp}/FangDeskSetup.XXXXXXXX")
-src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v0.5.0
+src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v0.6.0
 cd "$work"
 mkdir scripts
 for name in setup.zsh plan.js choose.js; do
@@ -29,9 +29,9 @@ for name in setup.zsh plan.js choose.js; do
     "$src/scripts/$name" -o "scripts/$name"
 done
 /usr/bin/shasum -a 256 -c - <<'SUMS'
-fbea1e016d16094d8a561de541a189e510308d317abd0619c23fe369a0fb259f  scripts/setup.zsh
-b72cd8c0832d528d2aea4f1e7d2282afb399a6cef5b37eee03dd08706a4b57a3  scripts/plan.js
-5046c0b8dff2d9ce7b0ce54c84e57141a690a400e66159873adfee1f9b0c6002  scripts/choose.js
+f8d223a4d65016a53841fd3105ea288fa8a0ae26d3c1bd079f75c88f0f377b7f  scripts/setup.zsh
+b4923b284c1ccf1a037f492fb5e33cfe0f902ffeb7168ac7ce28cbb9330ed870  scripts/plan.js
+f94d1c40c73fd9fd9cd533f87cdf2cc348f8f3ad37c52619f5874f32f8d4c2d0  scripts/choose.js
 SUMS
 pwd
 /bin/zsh -f scripts/setup.zsh summary
@@ -39,32 +39,33 @@ pwd
 
 In this directory `fd` below means `/bin/zsh -f scripts/setup.zsh`. Summary omits personal text. Preserve settled choices and original filenames on subsequent chapters.
 
-## One interview, one design
+## Make only the choices that matter
 
-Use your question UI **or** run `fd ask zh all` once (substitute `en` or the requested scope). Stop on `cancelled`. Save the returned base JSON as `answers.json`, then add the personal fields below. Never decide consent for the viewer.
+Use the viewer’s language. Run `fd inspect` for visible window geometry. This takes no screenshots. Use your own question UI **or** `fd ask zh all` (or `en` and the chapter scope). Stop on cancellation. Save the selected values in a private `answers.json`. Never ask twice.
 
-1. For `all` show all costs. **阿方同款** `classic` goes straight to mountains with the built-in layout, sun and prompter. Skip the wallpaper and tone questions. **按我的桌面改造** `create` preserves native features. **自由创作** `gift` lets you invent a useful interaction. For the last two or a standalone chapter ask `keep` or `mountain` once. Preserve the established wallpaper on chapter additions. For `create` offer `tone` of `auto`, `coast`, `sunrise` or `night`. A readable wallpaper becomes a local still. With permission only, `fd scene --landscape-only` shares up to four landscape hints. Never send screenshots or images out.
-2. For folders offer `organize:"later"` first. It shows four searchable local categories, with consent on first browse. `"review"` allows a type count via `fd survey --counts-only` and a local checklist. Warn that real moves change paths across Spaces and may sync to iCloud. Only the viewer selects and confirms. Never enumerate names yourself.
-3. Use relevant context they permitted. If needed ask one short question covering a recurring task and a 2027 wish. Choose **four distinct words** yourself from this context, 1–4 characters each. Do not recycle the example, ask them to write the words or invent memories. Include three achievable goals, at least one outside work. Preserve real counts. Keep the reveal private.
+1. For a full setup offer **阿方同款** (`classic`, low, ~3–8k tokens), **改造我的桌面** (`create`, medium, ~5–15k+) or **让 Agent 自由创作** (`gift`, high, ~12–40k+). Full classic installs AFang’s original mountain wallpaper, sun, prompter, widget design and layout together. Existing widgets take priority in tight spaces. Skip the wallpaper question for full classic.
+2. Otherwise offer **保留当前壁纸** (`keep`), **从 Mac 选择一张图片** (`image`, opens a file picker when preparing) and **阿方同款山景** (`mountain`). Keep settled choices for later chapters.
+3. Only when native widgets are present, offer a separate `workspace` choice. **保留并融合** (`merge`, default) preserves originals and adapts FangDesk on this Space. **重新排版** (`rearrange`) shows a plan before any manual move. **全新桌面** (`new`) guides the viewer to create a new regular Space. When none are present skip the question and set `new`. If detection is unavailable, use a supplied image or viewer-defined clear areas.
 
-A full example with fictional details follows. Omit unrelated fields for a chapter. Every setup with `surprise` requires `words`. Folders alone need neither words nor goals.
+For existing widgets read [LAYOUT.md](LAYOUT.md). Obtain explicit permission before inspecting any screenshot or capturing any native window. Prefer approved individual crops. If unavailable ask for a supplied screenshot or areas to leave clear. No screenshot is required for basic geometry. Preserve originals and skip duplicate functions, e.g. `"layout":{"omit":["calendar"]}`. Inspect the actual target Space before relying on that choice. An agent may only move system widgets after the viewer approves the plan and separately authorizes UI control. Ask separately for **each deletion**. Never automate these as part of basic installation.
+
+No more design questions. No mandatory first preview, automatic real file moves or default project access. Reuse permitted memory, never scan private data. With little context choose practical defaults and four distinct words for 2027. A minimal classic example follows.
 
 ```json
-{"scope":"all","mode":"classic","wallpaper":"mountain","organize":"later",
- "folders":[{"name":"录音"},{"name":"设计稿"},{"name":"参考图"},{"name":"读书笔记"}],
- "goals":[{"title":"录一期节目","target":12,"count":0},{"title":"读一本书","target":6,"count":0},{"title":"周末徒步","target":24,"count":0}],
- "words":["表达","好奇","呼吸","出发"]}
+{"scope":"all","mode":"classic","wallpaper":"mountain","workspace":"merge",
+ "organize":"later","layout":{"omit":["calendar"]},"words":["表达","好奇","呼吸","出发"]}
 ```
 
-- Keep four unique short labels. The defaults cover media, projects/archives, pictures/references and documents/other. Add `keywords` or `extensions` for exceptions. Keep the original illustrations on the mountains. Never rename previously confirmed physical folders.
-- **Classic** needs no more files. **Create** starts from [Tailored.json](../Example/Tailored.json). Choose useful `tools`, e.g. `["hour","calendar","photo"]`. Preserve built-in behaviors. Prefer automatic colors or [one small theme](THEMES.md). Avoid rewriting working controls in HTML.
-- **Gift** uses [AUTHORING.md](AUTHORING.md). Build one genuinely useful control or object from their habits. Connect a [specific local project](PROJECTS.md) only with explicit scope and permission. Use offline tools otherwise. Keep the center clear, sides balanced and sparse. Choose one `action` such as `"focus"`. A normal timer ends with 2027 and four words. No message needed.
-- **Every clock** follows [the visual rules](SKY.md). Use `"motif":"auto"`. One centered time, one matching mark, one useful click. No decorative objects, manual positions, custom clock colors, freehand drawings or second clock in HTML. Personalize the action, side cards and words.
+## Design once
 
-## Prepare, show and verify
+- Keep the original visual language in classic. Use the host’s four lower-center folder buttons. Mix standard directory shortcuts and local references. Originals stay in place. `organize:"later"` is the default. Real file moves require a separate express request and local review.
+- In create mode adapt existing tools to the wallpaper and routine with [theme defaults](THEMES.md). In gift mode build one genuinely useful [local HTML tool](AUTHORING.md) or a new interaction. Connect a [local project](PROJECTS.md) only with permission. Keep a useful daily action and a real life goal. Aim for balanced occupied rails including existing widgets. Leave space for the picture.
+- For the [center](SKY.md) use `motif:"auto"`, one useful action and one time display on the main axis. The host chooses a compatible mark. Set three realistic goals at zero and four words of 1–4 characters from permitted context. No memory means neutral starters and no fabricated history. Customize from there. No second clock, drawings, stickers or captions.
 
-1. `fd prepare answers.json draft` extends the selected profile. Use `fd fresh answers.json draft` for an agreed independent start, including a clean classic after customization. Only if requested, after `fresh` use `fd retain-goals 0.4 draft` (also `0.2` or `0.3`) to carry prior wishes and counts with new words. Add declared HTML files in `draft/Widgets/` and any theme at the draft root. Run `fd validate draft`. Summarize actions without spoiling the reveal.
-2. Have the viewer quit any existing FangDesk normally. `fd install draft` checks the versioned ZIP, checksum, signature integrity and app identity or reuses the verified app. Keep the previous UUID. Run `fd start` from the wallpaper to keep. Ask the viewer to use Control–Up, + on the main display, enter that regular Space and click **在此桌面打开**. Prefer no widgets. Only use `fd start here` when they have already selected and confirmed that Space.
-3. `fd status` prints a private-text-free receipt and exits nonzero until ready. Wait briefly for `loading`. `choose-desktop`, `away` and `review` need the viewer. `preview` means show **one** live design. For a clock inspect `skyChoices` and `skyRecommendation`. Keep the recommendation unless a listed alternative fits their habits better. For example, use `fd sky glint` once for a quieter look only if offered. Verify `theme` matches the returned ID. For a larger revision merge the mark into `Theme.json` and use `fd style draft`. The viewer clicks **保留这套** or cancels. Never approve on their behalf.
-4. Confirm `ready`, `visualReady`, `workspace=single-space`, requested chapters, four `folderShortcuts` when applicable, `annualVisible`, `elementVisible`, card count and `omitted`. With the clock enabled require `clockCentered=true`, `motif` in `skyChoices` and the same action. Check `skyAdjusted`. Report any fallback or missing item. Only `folderState=positioned` verifies a new physical placement. Test one real interaction with the viewer. Verify a project action separately.
-5. Give the viewer one daily tip and recovery steps. For a theme, use the menu’s previous appearance. For a profile, quit, run `fd activate PREVIOUS_UUID` then `fd start`. File recovery is separate. See [TESTING.md](TESTING.md).
+## Prepare, install, check
+
+1. Run `fd fresh answers.json draft` for a new full setup or `fd prepare answers.json draft` to extend a profile. For `image` let the viewer choose a JPG, PNG, HEIC or WebP up to 12 MiB and 48 MP. A viewer-provided file can be passed as a fourth argument after `draft`. Only if requested use `fd retain-goals 0.5 draft`, `fd retain-goals 0.4 draft` or the same with 0.2 or 0.3 after a fresh start. Add declared HTML in `draft/Widgets` and any `Theme.json` at the draft root. Run `fd validate draft`.
+2. With any earlier FangDesk quit normally, run `fd install draft`. Keep the previous UUID. Run `fd start` on the wallpaper to keep. Merge opens here. Rearrange shows a numbered proposal, then remeasures on confirmation. New desktop asks the viewer to press Control–Up, + on the main display, enter the ordinary Space and click **在此桌面打开**. Do not promise an empty Space. Only use `fd start here` if the viewer already entered the intended Space.
+3. Read `fd status` even on a nonzero exit. Wait for loading. `choose-desktop`, `rearrange`, `away`, `review` and later explicit `preview` are distinct states. Never approve for the viewer. On `attention`, inspect `layout.issues`. Use `fd layout` and [safe live edits](LAYOUT.md) to correct FangDesk’s own cards. Check the new revision and actual positions.
+4. Require `ready`, `visualReady=true`, `workspace=single-space`, requested chapters, zero overlaps, a pass-through wallpaper, four shortcuts for folders and the intended side tools. With the clock require `clockCentered=true`, `elementVisible=true` and a compatible `motif`. Check `annualVisible`, `omitted`, `visibleCards`, `failedCards` and `noRoom`. Report any missing feature or fallback. A receipt alone cannot prove a real click. Do not ask another setup question for testing.
+5. Give one useful tip and explain recovery. Only for later explicit revisions, use `fd sky glint` if offered or `fd style draft` for an interactive preview. `fd layout undo` restores positioning. To restore a previous profile quit the app, then use `fd activate PREVIOUS_UUID` and `fd start`. File recovery is separate. See [TESTING.md](TESTING.md).

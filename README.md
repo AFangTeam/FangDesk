@@ -8,15 +8,15 @@ Click the sun to focus. Drop a draft on it to rehearse. Finish a session and fou
 
 ## Give your agent one sentence
 
-Use an agent that can read GitHub and operate **your Mac**. You need macOS 14 or later. Setup uses a prebuilt Apple silicon and Intel app and the tools shipped with macOS. No Xcode, Command Line Tools, Git, Node, Python or model key required. Daily use works offline after you close your agent. Most controls are in Chinese.
+Use an agent with GitHub access, local file editing and shell execution on macOS 14 or later. The prebuilt Apple silicon and Intel app needs no Computer Use, Xcode, Command Line Tools, Git, Node, Python or model key for ordinary setup. Daily use works offline after you close your agent. Most app controls are in Chinese.
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to set up my 2027 Mac desktop in a separate Space, first asking whether I want AFang’s setup, widgets tailored to my wallpaper or your own original design.
+Use AFangTeam’s FangDesk on GitHub to set up my 2027 Mac desktop in one go, letting me choose AFang’s original design, a makeover of my desktop or an original design by you.
 ```
 
 | Choose once | What you get | Estimated setup tokens |
 |---|---|---|
-| AFang’s setup | The original mountains, sun, prompter and side cards, with your own labels, goals and words | Low · ~3–8k |
+| AFang’s setup | Original mountains, sun, prompter, widget style and arrangement in one pass, with your own shortcuts, goals and words | Low · ~3–8k |
 | Tailor my widgets | Your wallpaper or the mountains. Keep the built-in controls and change their colors, illustrations, backgrounds, sizes and positions | Medium · ~5–15k+ |
 | Agent originals | A tool or interaction based on your routines, a life goal and a personal action for a detail in the wallpaper | High · ~12–40k+ |
 
@@ -24,14 +24,32 @@ These are unmeasured planning estimates. Context, revisions and integrations cha
 
 **First open.** This test build is ad hoc signed and has no Apple notarization. macOS may block it. The installer verifies the release checksum and signature integrity. Review [Apple’s guidance](https://support.apple.com/en-us/102445) and decide for yourself. Leave security protections on.
 
-**Choose a regular desktop.** Start from the wallpaper you want to keep. At the guide, press Control–Up Arrow, click + on your primary display and enter the new [Space](https://support.apple.com/guide/mac-help/mh14112/mac), preferably with no widgets. Click **在此桌面打开**. You can also choose an existing empty desktop. Repeat when reopening the app. Only the guide travels across Spaces.
+**One design choice for classic.** The other two routes ask which wallpaper to use. Keep your current one, select a local picture or use AFang’s mountains. Your agent handles colors, layout and personal details. A new Mac can start with neutral defaults.
 
-FangDesk shows its own desktop layer below normal app windows. It covers existing icons and widgets there without removing them or changing global settings. Quitting removes the layer. Your Mac still has a shared Desktop folder. A readable wallpaper becomes a local still. Some dynamic or protected images use a fallback gradient.
+### Already have Mac widgets?
+
+This separate choice appears only when native widgets are detected.
+
+| Choice | Result |
+|---|---|
+| **Keep & blend** · recommended | Stay on this desktop. Keep the originals. With your permission your agent can inspect relevant widget images and skip duplicate tools. |
+| **Rearrange** | See a numbered proposal first. Move originals yourself or explicitly authorize an agent to use Computer Use. Each deletion needs a separate confirmation. |
+| **New desktop** | Press Control–Up, click + on the main screen, enter the new [ordinary Space](https://support.apple.com/guide/mac-help/mh14112/mac) and click 在此桌面打开. Native widgets may appear there too, so the host measures again. |
+
+If no native widgets are detected, setup skips this question and guides you to a new regular desktop. Visible window geometry is a heuristic. You may provide a redacted screenshot or describe areas to leave clear. Geometry alone cannot identify a widget’s purpose.
+
+![Suggested rearrangement for two example native widgets](docs/reflow.png)
+
+The wallpaper sits below Finder icons and ignores clicks. Each folder has a separate click area. The host places side tools around existing widgets and reduces optional cards when space runs out. The clock stays centered and reports a blocked axis when it cannot fit. Focus has its own foreground view. Windows stay in the selected Space. Quitting leaves system wallpaper and widget settings intact.
+
+![Illustrated blend using two numbered placeholders, a centered clock and the live shelf](docs/blend.jpg)
+
+The numbered areas are synthetic examples. See [live layout controls and validation](docs/LAYOUT.md).
 
 <details>
 <summary>For setup agents · install and verify</summary>
 
-Start with [the short guide](docs/AGENT_START.md). Use only the versioned helpers. Ask once, show the estimated token cost and retain the viewer’s previous choices. Read [native theme options](docs/THEMES.md) or [custom tools](docs/AUTHORING.md) as needed. Never build locally. The viewer chooses the Space, grants permissions, approves a preview and confirms any moves. Verify a live receipt and a real click before claiming success.
+Start with [the short guide](docs/AGENT_START.md). Use the pinned prebuilt route. Share the token estimates and retain previous answers. Read [layout controls](docs/LAYOUT.md), [theme options](docs/THEMES.md) or [custom tools](docs/AUTHORING.md) as needed. Apply the initial design directly. Keep screenshot consent, macOS dialogs, system widget changes and real file moves under viewer control.
 
 </details>
 
@@ -42,17 +60,17 @@ Each prompt works alone. Continue in the same conversation to add another chapte
 ### 1 · Find a file without moving it
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to give me four illustrated shortcuts below the center of my Mac desktop, grouped by how I find things and matched to my wallpaper, leaving the originals in place.
+Use AFangTeam’s FangDesk on GitHub to give me four illustrated shortcuts to everyday folders and file groups below the center of my desktop, matching the wallpaper and keeping originals in place.
 ```
 
-Choose visual grouping. The first time you open a category, you decide whether FangDesk may list eligible top-level items locally. Search a group, open common originals or reveal an item in Finder. This leaves every path intact.
+The shelf mixes real directory shortcuts with local categories. Downloads opens Finder. A category can show eligible top-level desktop items after permission on first browse. Search it, open common originals or reveal an item in Finder.
 
-Only choose physical organization if you want to review a local checklist. Moving selected loose files changes paths across Spaces and may sync through iCloud. Exclude linked assets. Recovery returns eligible unchanged files and leaves folders and modified items in place. Finder settings can affect actual folder positions.
+For optional file moves request a separate categories-only profile and review the checklist yourself. Moving loose files changes paths across Spaces and may sync through iCloud. Avoid linked assets. Recovery returns eligible unchanged files and leaves folders and modified items in place.
 
 ### 2 · Put a useful action on each side
 
 ```text
-Use AFangTeam’s FangDesk on GitHub to design widgets for one daily step I could save and one habit I want to keep, matching my wallpaper and asking one question if you need context.
+Use AFangTeam’s FangDesk on GitHub to design a daily shortcut and a habit I can keep on the sides of my desktop, using my wallpaper, existing widgets and routine.
 ```
 
 ![A color-matched wish counter, calendar, next-hour planner, year tracker and album](docs/native.jpg)
@@ -83,6 +101,6 @@ Let the timer reach zero. **2027 and four personal words appear directly** for a
 
 ## Upgrading and testing
 
-Quit the older app first. Version 0.5 uses a separate app and profiles. With your permission, your agent can carry over wishes and counts from 0.2, 0.3 or 0.4. The original setup stays available. [Try it on another Mac or recover a setup](docs/TESTING.md).
+Quit the older app first. Version 0.6 uses a separate app and profiles. With your permission your agent can carry over wishes and counts from 0.2, 0.3, 0.4 or 0.5. Your original setup stays available. [Try another Mac or recover a setup](docs/TESTING.md).
 
 Gallery images use the app’s rendering code and sample inputs. The two night skies in the six-detail grid are illustrated test images evaluated by the same local selector. The other four use bundled photographs. Screen size, scene recognition and typefaces affect the result. AFang’s private workbench, live studio and 3D desk are excluded. The source and test build are available for evaluation. No separate open-source license has been selected. [Credits and terms](NOTICE.md)

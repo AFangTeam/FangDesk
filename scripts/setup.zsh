@@ -6,13 +6,13 @@ setopt pipefail
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 readonly here=${0:A:h}
-readonly version=0.5.0
+readonly version=0.6.0
 readonly owner=AFangTeam
 readonly repository="https://github.com/$owner/FangDesk"
 readonly asset="FangDesk-$version-macOS.zip"
 readonly base="$repository/releases/download/v$version"
-readonly root="$HOME/Library/Application Support/FangDesk/Series5"
-readonly app="$HOME/Applications/FangDesk 0.5.app"
+readonly root="$HOME/Library/Application Support/FangDesk/Series6"
+readonly app="$HOME/Applications/FangDesk 0.6.app"
 fail(){ print -ru2 -- "$*";exit 1; }
 show(){ print -r -- "$*"; }
 system_check(){
@@ -116,6 +116,17 @@ preview_look(){
   mv -f "$temp" "$base/PendingLook"
   show "Preview requested: $id. Return to the chosen desktop to keep or undo it."
 }
+# Only the selected image is copied. Keep its source path out of JSON and receipts.
+check_image(){
+  local img="$1" meta typ w h
+  [[ -f "$img" && ! -L "$img" && -s "$img" && $(stat -f %z "$img") -le 12582912 ]] || fail 'Use a regular local wallpaper of up to 12 MiB.'
+  meta=$(LC_ALL=C sips -g format -g pixelWidth -g pixelHeight "$img" 2>/dev/null) || fail 'Unreadable wallpaper.'
+  typ=$(awk '/^  format:/{print $2}' <<<"$meta")
+  w=$(awk '/^  pixelWidth:/{print $2}' <<<"$meta")
+  h=$(awk '/^  pixelHeight:/{print $2}' <<<"$meta")
+  [[ "$typ" =~ '^(jpeg|png|heic|webp)$' && "$w" == <-> && "$h" == <-> ]] || fail 'Use JPG, PNG, HEIC or WebP.'
+  (( w >= 1 && h >= 1 && w <= 16000 && h <= 16000 && w*h <= 48000000 )) || fail 'Wallpaper pixel limit exceeded.'
+}
 check_plan(){
   [[ -n "$1" && -d "$1" && ! -L "$1" ]] || fail 'Expected a draft directory.'
   draft=${1:A}
@@ -131,6 +142,11 @@ check_plan(){
     names+=("${f:t}")
     iconv -f UTF-8 -t UTF-8 "$f" >/dev/null || fail 'Use UTF-8 HTML.'
   done
+  if [[ "$(plutil -extract wallpaper raw "$draft/setup.json")" == image ]];then
+    check_image "$draft/Wallpaper.image"
+  elif [[ -e "$draft/Wallpaper.image" || -L "$draft/Wallpaper.image" ]];then
+    fail 'Unexpected wallpaper asset.'
+  fi
   check_look "$draft" optional
   osascript -l JavaScript "$here/plan.js" "$draft/setup.json" "${names[@]}" || fail 'Invalid plan. Nothing installed.'
 }
@@ -144,7 +160,7 @@ verify_app(){
   local bundle="$1"
   [[ -d "$bundle" && ! -L "$bundle" && ! -L "$bundle/Contents" && ! -L "$bundle/Contents/MacOS/FangDesk" ]] || fail 'Invalid app.'
   codesign --verify --strict "$bundle" || fail 'Signature integrity check failed.'
-  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk.series5 &&
+  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk.series6 &&
      $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$version" ]] || fail 'Unexpected app identifier or version.'
 }
 download(){
@@ -244,7 +260,7 @@ latest_wall(){
     selected=$(plutil -extract wallpaper raw "$p/status.json" 2>/dev/null || true)
   fi
   case "$selected" in
-    keep|mountain) show "$selected";;
+    keep|mountain|image) show "$selected";;
     *) plutil -extract wallpaper raw "$p/setup.json";;
   esac
 }
@@ -258,12 +274,14 @@ summary(){
 }
 interview(){
   safe_root
-  local prior=""
+  local prior="" placement=""
   if [[ -f "$root/Current" ]];then
     current_id
     prior=$(latest_wall)
+    placement=$(plutil -extract workspace raw "$root/Profiles/$current/setup.json" 2>/dev/null || true)
   fi
-  osascript -l JavaScript "$here/choose.js" "$1" "$2" "$prior"
+  [[ "$3" == auto || "$3" == present || "$3" == clear ]] || fail 'Use auto, present or clear.'
+  osascript -l JavaScript "$here/choose.js" "$1" "$2" "$prior" "$3" "$placement"
 }
 survey(){
   [[ "$1" == "--counts-only" ]] || fail 'First ask for permission to count top-level desktop types.'
@@ -295,13 +313,26 @@ prepare(){
     base="$root/Profiles/$current"
     check_plan "$base" >/dev/null
   fi
-  local data
+  local data layout="" img="$4" wall
   if [[ -n "$base" ]];then
-    data=$(osascript -l JavaScript "$here/plan.js" make "$intent" "$base/setup.json" "$(latest_wall)") || fail 'Could not extend the plan.'
+    if [[ -f "$base/status.json" && ! -L "$base/status.json" ]];then
+      layout=$(osascript -l JavaScript "$here/plan.js" layout-inherit "$base/status.json" "$base/setup.json" "$version" "$current") || fail 'Cannot inherit active layout.'
+    fi
+    data=$(osascript -l JavaScript "$here/plan.js" make "$intent" "$base/setup.json" "$(latest_wall)" "$layout") || fail 'Could not extend the plan.'
   else
     data=$(osascript -l JavaScript "$here/plan.js" make "$intent") || fail 'Check the plan before creating any files.'
   fi
+  wall=$(plutil -extract wallpaper raw -o - - <<<"$data")
+  if [[ "$wall" == image ]];then
+    if [[ -z "$img" && -n "$base" && -f "$base/Wallpaper.image" && "$(plutil -extract scope raw "$intent" 2>/dev/null || true)" != all ]];then img="$base/Wallpaper.image";fi
+    if [[ -z "$img" ]];then
+      img=$(osascript -l JavaScript "$here/choose.js" pick "${LANG:-zh}") || fail 'Image picker unavailable.'
+      [[ -n "$img" ]] || fail 'Image selection cancelled. No draft created.'
+    fi
+    check_image "$img"
+  elif [[ -n "$img" ]];then fail 'A source photo needs wallpaper=image.';fi
   mkdir -m 700 "$dst" "$dst/Widgets"
+  if [[ "$wall" == image ]];then cp -X "$img" "$dst/Wallpaper.image";check_image "$dst/Wallpaper.image";fi
   print -r -- "$data" > "$dst/setup.json"
   if [[ -n "$base" ]];then
     print -r -- "$current" > "$dst/BasedOn"
@@ -335,7 +366,8 @@ retain_goals(){
     0.2) ;;
     0.3) old="$old/Series3";;
     0.4) old="$old/Series4";;
-    *) fail 'Expected 0.2, 0.3 or 0.4.';;
+    0.5) old="$old/Series5";;
+    *) fail 'Expected 0.2, 0.3, 0.4 or 0.5.';;
   esac
   check_plan "$2" >/dev/null
   [[ ! -e "$draft/BasedOn" && ! -L "$draft/BasedOn" ]] || fail 'Use an independent draft.'
@@ -383,7 +415,7 @@ install_config(){
   if [[ -e "$app" || -L "$app" ]];then
     verify_installed
     show 'Existing matching build found. No application replacement.'
-    if [[ -n "$prior" && "$(latest_wall)" == "$(plutil -extract wallpaper raw "$draft/setup.json")" ]] && same_look "$draft" "$(effective_look "$prior")" && cmp -s "$draft/setup.json" "$prior/setup.json" && diff -qr "$draft/Widgets" "$prior/Widgets" >/dev/null;then
+    if [[ -n "$prior" && ! -e "$draft/Wallpaper.image" && "$(latest_wall)" == "$(plutil -extract wallpaper raw "$draft/setup.json")" ]] && same_look "$draft" "$(effective_look "$prior")" && cmp -s "$draft/setup.json" "$prior/setup.json" && diff -qr "$draft/Widgets" "$prior/Widgets" >/dev/null;then
       show "Unchanged. Active profile: $current";return
     fi
   else
@@ -408,6 +440,7 @@ install_config(){
   mkdir -p "$root/Profiles"
   mkdir -m 700 "$dst" "$dst/Widgets"
   cp "$draft/setup.json" "$dst/"
+  if [[ -f "$draft/Wallpaper.image" ]];then cp -X "$draft/Wallpaper.image" "$dst/Wallpaper.image";fi
   copy_look "$draft" "$dst"
   if [[ -f "$root/Current" ]];then current_id;show "$current" > "$dst/Previous";else show none > "$dst/Previous";fi
   local f
@@ -429,6 +462,10 @@ read_status(){
   local age=$(($(date +%s) - stamp))
   (( age >= 0 && age <= 35 )) || fail 'Stale receipt.'
   local state=$(plutil -extract status raw "$record")
+  if [[ "${1:-}" == layout ]];then
+    [[ "$state" == ready || "$state" == attention ]] || fail 'Return to the active FangDesk desktop first.'
+    return
+  fi
   [[ "$state" == ready || ("${1:-}" == sky && "$state" == preview) ]] || fail 'Not ready yet. Inspect status.'
 }
 # Use the live preview as the base. An agent changing the sky never needs to
@@ -446,15 +483,47 @@ choose_sky(){
   fi
   preview_look "$src" "$1" "$current"
 }
+widget_crops(){
+  [[ "$1" == --approved && -n "$2" && ! -e "$2" && ! -L "$2" ]] || fail 'Specific viewer permission and a new private local directory required.'
+  local ids now n=0 w
+  ids=$(osascript -l JavaScript "$here/choose.js" crop-ids) || fail 'No capture. Request supplied crops or protected areas instead.'
+  [[ -n "$ids" ]] || fail 'No windows.'
+  mkdir -m 700 "$2"
+  for w in ${=ids}; do
+    [[ "$w" == <-> && "$w" -gt 0 ]] || fail 'Unexpected window.'
+    now=$(osascript -l JavaScript "$here/choose.js" crop-ids)
+    [[ "$now" == "$ids" ]] || fail 'Native windows changed. Do not use the crops.'
+    ((++n))
+    /usr/sbin/screencapture -xo -l "$w" "$2/$n.png" || fail 'No capture. Request a screenshot or reserved space.'
+  done
+  show "$n private native widget crops only. Do not publish them."
+}
+layout_request(){
+  current_id
+  local plan="$root/Profiles/$current" id=$(uuidgen) temp data live
+  live=$(read_status layout) || fail 'Return to a running FangDesk desktop.'
+  if [[ -z "$1" ]];then plutil -extract layout json -o - - <<<"$live";return;fi
+  [[ "$1" == reset || "$1" == undo || ( -f "$1" && ! -L "$1" ) ]] || fail 'Use a local JSON file, reset, or undo.'
+  [[ -f "$plan/setup.json" && ! -L "$plan/setup.json" && ! -d "$plan/LayoutRequest.json" && ! -L "$plan/LayoutRequest.json" ]] || fail 'Invalid layout path.'
+  data=$(osascript -l JavaScript "$here/plan.js" layout-request "$plan/setup.json" "$id" "$current" "$1") || fail 'Invalid layout.'
+  temp=$(mktemp "$plan/Request.XXXXXXXX")
+  show "$data" > "$temp"
+  [[ "$(<"$root/Current")" == "$current" ]] || fail 'Active profile changed.'
+  mv -f "$temp" "$plan/LayoutRequest.json"
+  show "Layout requested: $id. Verify layout.revision, state and overlapCount in status."
+}
 system_check
 case "${1:-}" in
  summary) summary;;
- ask) interview "${2:-zh}" "${3:-all}";;
+ ask) interview "${2:-zh}" "${3:-all}" "${4:-auto}";;
+ inspect) osascript -l JavaScript "$here/choose.js" inspect;;
+ crops) widget_crops "${2:-}" "${3:-}";;
+ layout) layout_request "${2:-}";;
  scene) [[ "$#" == 2 && "$2" == --landscape-only ]] || fail 'Ask before sharing landscape words with the agent.'
         osascript -l JavaScript "$here/plan.js" scene 2>/dev/null || show '{"landscape":[]}';;
  survey) survey "${2:-}";;
- prepare) prepare "${2:-}" "${3:-}" no;;
- fresh) prepare "${2:-}" "${3:-}" yes;;
+ prepare) prepare "${2:-}" "${3:-}" no "${4:-}";;
+ fresh) prepare "${2:-}" "${3:-}" yes "${4:-}";;
  validate) check_plan "${2:-}";;
  retain-goals) retain_goals "${2:-}" "${3:-}";;
  verify) download;;
@@ -472,5 +541,5 @@ case "${1:-}" in
  style) preview_look "${2:-}";;
  export-style) export_look "${2:-}";;
  validate-style) check_look "${2:-}" required;show 'Theme OK';;
- *) fail 'summary | ask zh|en [all|folders|widgets|surprise] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT | validate DRAFT | retain-goals 0.2|0.3|0.4 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | sky MOTIF | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
+ *) fail 'summary | inspect | ask zh|en [all|folders|widgets|surprise] [auto|present|clear] | crops --approved NEW_DIR | layout [FILE|reset|undo] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT [IMAGE] | validate DRAFT | retain-goals 0.2|0.3|0.4|0.5 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | sky MOTIF | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
 esac

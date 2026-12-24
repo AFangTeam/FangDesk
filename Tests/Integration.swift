@@ -42,12 +42,16 @@ import WebKit
   let cards = dir.appendingPathComponent("Widgets")
   try FileManager.default.createDirectory(at: cards, withIntermediateDirectories: true)
   try JSONEncoder().encode(plan).write(to: dir.appendingPathComponent("setup.json"))
+  if plan.wallpaper == .image {
+    try FileManager.default.copyItem(
+      at: resource("album1", "jpg"), to: dir.appendingPathComponent("Wallpaper.image"))
+  }
   if let specs = plan.cards {
     for def in specs {
       try FileManager.default.copyItem(
         at: examples.appendingPathComponent(def.file), to: cards.appendingPathComponent(def.file))
     }
-  } else if plan.mode == .create {
+  } else if plan.mode == .create && plan.version == 1 {
     try FileManager.default.copyItem(
       at: examples.appendingPathComponent("Reading.html"), to: cards.appendingPathComponent("Reading.html"))
   }

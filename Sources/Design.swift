@@ -26,11 +26,24 @@ struct CardSpec: Codable, Equatable {
   var side: CardSide?
   var project: Port?
 }
+enum FolderShortcut: String, Codable {
+  case downloads, documents, pictures, movies, music
+  var directory: FileManager.SearchPathDirectory {
+    switch self {
+    case .downloads: return .downloadsDirectory
+    case .documents: return .documentDirectory
+    case .pictures: return .picturesDirectory
+    case .movies: return .moviesDirectory
+    case .music: return .musicDirectory
+    }
+  }
+}
 struct FolderSpec: Codable, Equatable {
   let name: String
   var symbol: String?
   var extensions: [String]?
   var keywords: [String]?
+  var shortcut: FolderShortcut?
 }
 enum SkyAction: String, Codable, CaseIterable {
   case focus, plan, progress, reflection, unfold, card
@@ -61,10 +74,12 @@ extension DeskPlan {
     if version == 1 {
       try require(
         chapters == nil && cards == nil && action == nil && folders == nil && tools == nil && organize == nil
-          && target == nil && rehearse == nil, "新选项需要 version 2。")
+          && target == nil && rehearse == nil && workspace == nil && layout == nil && wallpaper != .image,
+        "新选项需要 version 2。")
       return
     }
     try require(!stages.isEmpty && stages.count == chapters?.count, "请选择章节。")
+    try layout?.validate(for: self)
     let names = tools ?? []
     try require(
       Set(names).isSubset(of: ["hour", "calendar", "photo", "year"]) && names.count == Set(names).count,
@@ -72,6 +87,10 @@ extension DeskPlan {
     try require(stages.contains(.widgets) || (names.isEmpty && (cards ?? []).isEmpty), "先启用组件章节。")
     if stages.contains(.folders) {
       guard let folders, folders.count == 4, organize != nil else { throw SetupIssue("请配置四个文件夹和整理选项。") }
+      let links = folders.compactMap(\.shortcut)
+      try require(
+        Set(links).count == links.count && (links.isEmpty || organize == .later),
+        "快捷入口不可重复，也不能用于移动文件。")
       var unique = Set<String>()
       for folder in folders {
         let n = folder.name
@@ -151,7 +170,7 @@ extension Profile {
     guard let uuid = UUID(uuidString: parent), uuid.uuidString == parent.uppercased(), parent != id,
       FD.isFolder(folder.deletingLastPathComponent().appendingPathComponent(parent))
     else { throw SetupIssue("原配置不可用，新配置未接管。") }
-    let domain = "com.afangteam.FangDesk.series5.profile." + parent
+    let domain = "com.afangteam.FangDesk.series6.profile." + parent
     let keep: Set<String> = [
       "lifeBirth", "lifeYears", "lifeMode", "currentHourV9", "cueSpeed", "cueSize", "sunTypography",
       "sunDuration", "reflections",

@@ -20,6 +20,30 @@ struct Composition {
 
   var selectable: [Motif] { choices.filter { Motif.publicSet.contains($0) } }
 
+  /// Preserve the axis. When the native windows leave only a small opening use a quiet, compact
+  /// clock. If even that cannot fit, the host reports the conflict and leaves native windows alone.
+  func fitting(_ g: Guides, avoiding obstacles: [Box]) -> Self {
+    if g.safe.contains(frame) && Place.fits(frame, obstacles, 4) { return self }
+    let w = g.screen.width
+    let h = g.screen.height
+    for d in [min(frame.width, 280), min(frame.width, 224), min(frame.width, 176)] {
+      let start = g.safe.minY + 6
+      let end = min(g.safe.maxY - d, h * 0.65 - d)
+      guard end >= start else { continue }
+      let ideal = min(end, max(start, frame.midY - d / 2))
+      let ys = stride(from: start, through: end, by: 4).sorted { abs($0 - ideal) < abs($1 - ideal) }
+      for y in ys {
+        let b = Box(x: w / 2 - d / 2, y: y.rounded(), width: d, height: d)
+        if g.safe.contains(b), Place.fits(b, obstacles, 7.8) {
+          return Composition(
+            frame: b, motif: .glint, dark: dark, analyzed: analyzed, ridge: false,
+            palette: palette.isEmpty ? [0x33282a, 0x6d4d40] : palette, choices: [.glint], recommended: .glint,
+            adjusted: true, contour: nil, busy: busy, needsBacking: true, markY: 168, quietMark: true)
+        }
+      }
+    }
+    return self
+  }
   static func scale(_ size: CGSize) -> CGFloat {
     let k = min(size.width / 1536, size.height / 990, 1.60)
     // Keep the two sides equidistant even when the Dock is on one side.

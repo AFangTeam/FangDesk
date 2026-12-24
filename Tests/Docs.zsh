@@ -19,14 +19,18 @@ grep -Fqx "src=https://raw.githubusercontent.com/AFangTeam/FangDesk/v$(cat VERSI
 digests=$(grep -E '^[0-9a-f]{64}  scripts/' "$guide")
 [[ "$digests" == "$(shasum -a 256 scripts/{setup.zsh,plan.js,choose.js})" ]]
 for doc in README.md README.zh-CN.md; do
-  for name in fangdesk native focus finale elements; do
+  for name in fangdesk native focus finale elements blend; do
     [[ -s "docs/$name.jpg" ]] && grep -Fq "(docs/$name.jpg)" "$doc" || exit 1
   done
+  [[ -s docs/reflow.png ]] && grep -Fq "(docs/reflow.png)" "$doc" || exit 1
+  grep -Fq "(docs/LAYOUT.md)" "$doc"
   grep -Fq "(docs/SKY.md)" "$doc"
   grep -Fq "(docs/THEMES.md)" "$doc"
   grep -Fq "<details>" "$doc"
   grep -Fq "(docs/AGENT_START.md)" "$doc"
 done
+grep -Fq 'fd layout' "$guide"
+grep -Fq 'fd inspect' "$guide"
 grep -Fq 'fd sky glint' "$guide"
 grep -Fq 'clockCentered=true' "$guide"
 grep -Fq 'retain-goals 0.4 draft' "$guide"

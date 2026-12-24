@@ -40,6 +40,14 @@ import AppKit
   var status: NSStatusItem!
   var saved = Arrangement()
   var others = [Box]()
+  var deskMap = DesktopMap()
+  #if FD_TEST
+    var injectedMap = DesktopMap()
+  #endif
+  var policy = LayoutSpec()
+  var layoutID = "base"
+  var layoutState = "applied"
+  var omittedHTML = [String]()
   var tentative: [Box]?
   var elapsed = 0
   var prefs = UserDefaults.standard
@@ -72,7 +80,7 @@ import AppKit
       summit.sceneVisible = presenting
       summit.needsDisplay = true
     }
-    if presenting && desktop.onTarget && !spot(.summit).hidden,
+    if presenting && desktop.onTarget && tiles[.summit]?.isVisible == true && !spot(.summit).hidden,
       let screen = tiles[.summit]?.screen ?? NSScreen.screens.first
     {
       if !focus.showing || summit.finale {
@@ -89,7 +97,7 @@ import AppKit
   let hour = HourCard(frame: Box(origin: .zero, size: Item.hour.base))
   var beforeReset: Arrangement?
   var shelf: [Box] {
-    Guides.current.shelf
+    plan.version == 2 ? desktop.shelfBoxes : Guides.current.shelf
   }
   var start: [Item: Spot] {
     let screen = NSScreen.screens.first?.frame.width ?? 1920
@@ -300,6 +308,7 @@ import AppKit
       return
     }
     for t in tiles.values { t.cancelDrag() }
+    measureDesktop()
     others = obstacles
     refreshComposition(reset: true)
     syncScene()
@@ -318,7 +327,13 @@ import AppKit
     #endif
     do {
       let profile = try Profile.load()
-      if profile.plan.version == 2 && !CommandLine.arguments.contains("--here") {
+      if profile.plan.version == 2 && profile.plan.destination == .rearrange,
+        UserDefaults(suiteName: profile.suite)?.bool(forKey: "styleAccepted") != true
+      {
+        beginRearrangement(profile)
+      } else if profile.plan.version == 2 && profile.plan.destination == .new
+        && !CommandLine.arguments.contains("--here")
+      {
         beginPlacement(profile)
       } else {
         openProfile(profile)
@@ -330,6 +345,8 @@ import AppKit
     prefs = defaults
     plan = profile.plan
     try loadAppearance()
+    try loadLayout()
+    measureDesktop()
     if let selected = prefs.string(forKey: "wallpaperChoice").flatMap(WallpaperChoice.init(rawValue:)) {
       plan.wallpaper = selected
     }
@@ -464,13 +481,17 @@ import AppKit
     if desktop.onTarget && NSEvent.pressedMouseButtons == 0 {
       for t in tiles.values where t.activePointer { t.cancelDrag() }
       if elapsed % 5 == 0, let t = tiles[.summit], t.isVisible { summit.syncHorizon(t.frameOnDesk) }
+      let before = deskMap.available
+      measureDesktop()
       let current = obstacles
       if current == others {
         tentative = nil
-      } else if tentative == current {
+        if before != deskMap.available { report() }
+      } else if tentative == current || current.contains(where: { !others.contains($0) }) {
+        // Add a new exclusion immediately. Wait one more sample before releasing a disappearing one.
         others = current
         tentative = nil
-        applyLayout()
+        if plan.version == 2 { refreshComposition(reset: true) } else { applyLayout() }
       } else {
         tentative = current
       }

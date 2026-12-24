@@ -208,6 +208,7 @@ extension Mountain {
   }
   func pollRequests() {
     guard desktop.onTarget else { return }
+    pollLayout()
     do {
       if let id = try pendingLook() {
         do { try previewLook(id) } catch {

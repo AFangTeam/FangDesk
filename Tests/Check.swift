@@ -148,6 +148,7 @@ import WebKit
         try await skyChecks(dest)
         try await v4Checks(dest, examples: examples)
         try await checkSolo(dest, examples: examples)
+        try await checkCoexistence(dest, examples: examples)
         exit(0)
       } catch {
         print(error)

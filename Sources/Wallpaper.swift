@@ -223,31 +223,24 @@ struct SkySample {
 
 @MainActor final class DesktopScene {
   private(set) var layer: NSPanel?
-  private var isMountain = false
-  private var retained: URL?
-  private var captured = false
-  var browse: ((Int, NSView) -> Void)?
   var onTarget: Bool { layer?.isOnActiveSpace ?? true }
   var isolated: Bool { layer?.level == DesktopLevel.backdrop && layer?.isVisible == true }
-  private(set) var buttons = [NSPanel]()
+  var finder = FinderFrames()
   private(set) var shelfAnchors = [Pt]()
-  var shelfBoxes: [Box] { buttons.filter(\.isVisible).map { Place.flip($0.frame) } }
-  var shelfCount: Int { shelfBoxes.count }
-  var wallpaperReadable: Bool { file.flatMap { NSImage(contentsOf: $0) }?.isValid == true }
-  func captureSource() {
-    guard !captured else { return }
-    retained = file
-    captured = true
+  var shelfBoxes: [Box] {
+    if !finder.own.isEmpty { return finder.own }
+    return shelfAnchors.indices.map { FolderSlot.box(shelfAnchors, $0) }
   }
+  var shelfCount: Int { shelfAnchors.count }
+  var wallpaperReadable: Bool { file.flatMap { NSImage(contentsOf: $0) }?.isValid == true }
   var source: URL?
   var current: Composition?
 
-  var covered: Bool { isMountain && layer?.isVisible == true }
+  var covered: Bool { layer?.isOpaque == true }
   #if FD_TEST
     var sampleWallpaper: URL?
   #endif
   var file: URL? {
-    if captured { return retained }
     #if FD_TEST
       if let sampleWallpaper { return sampleWallpaper }
     #endif
@@ -258,128 +251,53 @@ struct SkySample {
   }
   func refresh(_ plan: DeskPlan, obstacles: [Box]) -> Composition? {
     guard let screen = NSScreen.screens.first else { return nil }
-    let separate = plan.version == 2
-    if separate && plan.wallpaper == .keep { captureSource() }
     let mountain = plan.wallpaper == .mountain
-    isMountain = mountain
     let url =
       mountain
       ? resource("simon-berger-twukN12EN7c-unsplash", "jpg")
       : plan.wallpaper == .image ? FD.directory.appendingPathComponent("Wallpaper.image") : file
     let size = screen.frame.size
     source = url
-    // A desktop layer avoids replacing dynamic wallpapers or losing per-Space settings.
+    // This image is only a design reference. macOS owns the actual wallpaper.
     let original = mountain || url?.lastPathComponent == FocusArt.landscape
     let sampled: SkySample? = original ? nil : url.flatMap { SkySample($0, canvas: size) }
     DeskTheme.current = DeskTheme.derive(sampled, isMountain: original || plan.version == 1)
-    if mountain || separate {
-      let win =
-        layer
-        ?? NSPanel(
-          contentRect: screen.frame, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered,
-          defer: false)
-      win.setFrame(screen.frame, display: false)
-      win.level =
-        separate
-        ? DesktopLevel.backdrop : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
-      win.collectionBehavior = [.stationary, .ignoresCycle]
-      win.hidesOnDeactivate = false
-      win.hasShadow = false
-      // A full-screen click target can swallow a native widget even with a transparent background.
-      win.ignoresMouseEvents = true
-      let passthrough = plan.wallpaper == .keep && (plan.destination != .new || !wallpaperReadable)
-      win.isOpaque = !passthrough
-      win.backgroundColor = .clear
-      win.isReleasedWhenClosed = false
-      win.animationBehavior = .none
-      let view = MountainPhoto(frame: Box(origin: .zero, size: size))
-      view.transparent = passthrough
-      view.image = passthrough ? nil : url.flatMap { NSImage(contentsOf: $0) }
-      win.contentView = view
-      if !win.isVisible { win.orderFrontRegardless() }
-      layer = win
-    } else {
-      layer?.orderOut(nil)
-      layer = nil
+    // A one-point, transparent Space anchor keeps placement observable even for folder-only plans.
+    // It is never a background, icon, drop target or click surface.
+    if layer == nil {
+      let panel = NSPanel(contentRect: Box(origin: screen.frame.origin, size: CGSize(width: 1, height: 1)),
+        styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
+      panel.level = DesktopLevel.backdrop
+      panel.collectionBehavior = [.stationary, .ignoresCycle]
+      panel.hidesOnDeactivate = false
+      panel.hasShadow = false
+      panel.ignoresMouseEvents = true
+      panel.backgroundColor = .clear
+      panel.isOpaque = false
+      panel.isReleasedWhenClosed = false
+      panel.animationBehavior = .none
+      panel.orderFrontRegardless()
+      layer = panel
     }
     let guide = Guides.current
     var scene = Composition.build(
       size: size, plan: plan, original: original, sample: sampled,
       obstacles: obstacles, safe: guide.safe)
     if plan.showSky {
-      scene = scene.fitting(guide, avoiding: obstacles)
+      scene = scene.fitting(guide, avoiding: obstacles + finder.own)
     }
     current = scene
     let axis =
       plan.showSky && guide.safe.contains(scene.frame) && Place.fits(scene.frame, obstacles, 4)
       ? [scene.frame] : []
     let folders = plan.folders ?? []
-    shelfAnchors = folders.count == 4 ? guide.folderLine(avoiding: obstacles + axis) : []
-    configureButtons(folders)
+    shelfAnchors = folders.count == 4 ? guide.folderLine(avoiding: obstacles + axis, finder: finder.measured ? finder.metrics : nil) : []
     return current
   }
 
-  private func configureButtons(_ specs: [FolderSpec]) {
-    // Only these four small windows can receive shelf clicks. Empty space belongs to macOS.
-    while buttons.count > shelfAnchors.count { buttons.removeLast().orderOut(nil) }
-    for i in shelfAnchors.indices {
-      let rect = Place.flip(ShelfItem.box(shelfAnchors, i))
-      let panel: NSPanel
-      if i < buttons.count {
-        panel = buttons[i]
-        panel.setFrame(rect, display: false)
-      } else {
-        panel = NSPanel(
-          contentRect: rect, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
-        panel.level = DesktopLevel.tile
-        panel.collectionBehavior = [.stationary, .ignoresCycle]
-        panel.hidesOnDeactivate = false
-        panel.isOpaque = false
-        panel.isReleasedWhenClosed = false
-        panel.hasShadow = false
-        panel.backgroundColor = .clear
-        panel.animationBehavior = .none
-        buttons.append(panel)
-      }
-      let folder = specs[i]
-      let button = ShelfItem(frame: Box(origin: .zero, size: rect.size))
-      button.icon = FolderArt.make(i, folder: folder, theme: DeskTheme.current)
-      button.name = folder.name
-      button.setAccessibilityElement(true)
-      button.setAccessibilityRole(.button)
-      let label = folder.shortcut == nil ? "查看分类" : "在访达打开"
-      button.setAccessibilityLabel(folder.name + "，" + label)
-      button.toolTip = folder.name + " · " + label
-      button.open = { [weak self, weak button] in if let button { self?.browse?(i, button) } }
-      panel.contentView = button
-      if !panel.isVisible { panel.orderFrontRegardless() }
-    }
-  }
   func stop() {
-    buttons.forEach { $0.orderOut(nil) }
-    buttons.removeAll()
     shelfAnchors = []
     layer?.orderOut(nil)
     layer = nil
-  }
-}
-
-final class MountainPhoto: NSView {
-  var image: NSImage?
-  var transparent = false
-  override var isFlipped: Bool { true }
-  override var isOpaque: Bool { !transparent }
-  override func draw(_ dirtyRect: NSRect) {
-    guard !transparent else { return }
-    NSGradient(starting: color(0x344858), ending: color(0x1d2234))?.draw(in: bounds, angle: 90)
-    guard let image, image.isValid, image.size.width > 0, image.size.height > 0 else { return }
-    let s = image.size
-    let k = max(bounds.width / s.width, bounds.height / s.height)
-    let dest = Box(
-      x: bounds.midX - s.width * k / 2, y: bounds.midY - s.height * k / 2, width: s.width * k,
-      height: s.height * k)
-    image.draw(
-      in: dest, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
-      hints: [.interpolation: NSImageInterpolation.high.rawValue])
   }
 }

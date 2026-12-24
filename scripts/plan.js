@@ -66,14 +66,12 @@ function inspect(plan,files) {
             check(["review","later"].includes(plan.organize),"Ask before reading the desktop")
             check(Array.isArray(plan.folders) && plan.folders.length===4,"Give four folder definitions")
             for(const f of plan.folders){
-                check(keys(f,["name","symbol","extensions","keywords","shortcut"]) && text(f.name,16) && f.name.trim()===f.name &&
+                check(keys(f,["name","symbol","extensions","keywords"]) && text(f.name,16) && f.name.trim()===f.name &&
                     /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} _-]*$/u.test(f.name),"Simple folder names only")
-                if("shortcut" in f)check(plan.organize==="later" && ["documents","movies","downloads","pictures","music"].includes(f.shortcut),"Shortcuts never move files")
                 if("symbol" in f)check(text(f.symbol,64) && /^[a-z0-9.]+$/.test(f.symbol),"Invalid symbol")
                 if("extensions" in f)check(Array.isArray(f.extensions)&&f.extensions.length<=32&&f.extensions.every(s=>text(s,14)&&/^[a-z0-9]+$/.test(s)),"Invalid extensions")
                 if("keywords" in f)check(Array.isArray(f.keywords)&&f.keywords.length<=12&&f.keywords.every(s=>text(s,20)),"Invalid keywords")
             }
-            check(unique(plan.folders.filter(f=>f.shortcut).map(f=>f.shortcut)),"Duplicate shortcuts")
             check(unique(plan.folders.map(f=>f.name.normalize("NFC").toLowerCase())),"Duplicate folder names")
         } else check(!("organize" in plan || "folders" in plan),"Enable folders first")
         const cards="cards" in plan?plan.cards:[]
@@ -147,7 +145,6 @@ function compose(input,base) {
     if(base && scope==="all" && route==="classic" && (base.mode!=="classic" || (base.cards||[]).length))
         throw Error("Use fresh for a separate classic profile, or extend selected chapters")
     const plan=Object.assign({},base||{})
-    if(base && base.organize==="review" && !requested.includes("folders"))plan.organize="later"
     if(base && input.motif && input.motif!=="drawing")delete plan.drawing
     if(base && input.action && input.action!=="card")delete plan.target
     const additions=input.cards
@@ -163,13 +160,10 @@ function compose(input,base) {
     if (Array.isArray(plan.placement)&&plan.placement.length===2&&Number.isFinite(plan.placement[0])&&
         plan.placement[0]>=0.33&&plan.placement[0]<=0.67) plan.placement[0]=0.5
     plan.chapters=stages.filter(s=>requested.includes(s)||(base && base.chapters.includes(s)))
-    if(!("workspace" in plan))plan.workspace="new"
+    if(!("workspace" in plan))plan.workspace="merge"
     if(requested.includes("folders")){
-        if(!("organize" in input))plan.organize="later"
+        if(!("organize" in input))plan.organize="review"
         check(["review","later"].includes(plan.organize),"Choose review or later")
-        if(!plan.folders && plan.organize==="later")plan.folders=[
-            {name:"下载",shortcut:"downloads"},{name:"项目文件"},
-            {name:"图片",shortcut:"pictures"},{name:"文稿",shortcut:"documents"}]
         if(!plan.folders)plan.folders=["影音创作","项目文件","灵感图片","文档资料"].map(name=>({name:name}))
     }
     // An empty agent memory is a normal first run. Explicit invalid values still fail validation.
@@ -318,8 +312,8 @@ function run(args) {
     }
     if(args[0]==="summary"){
         const p=read(args[1])
-        return JSON.stringify({mode:p.mode,workspace:p.workspace||"new",wallpaper:args[2]||p.wallpaper,chapters:p.chapters,tools:p.tools,
-            cards:(p.cards||[]).map(c=>[c.file,c.size]),hasFolderPlan:!!p.folders,hasNote:!!p.message,hasGoals:!!p.goals,action:p.action})
+        return JSON.stringify({mode:p.mode,workspace:p.workspace||"merge",wallpaper:args[2]||p.wallpaper,chapters:p.chapters,tools:p.tools,
+            cards:(p.cards||[]).map(c=>[c.file,c.size]),hasFolderPlan:!!p.folders,organize:p.organize,hasNote:!!p.message,hasGoals:!!p.goals,action:p.action})
     }
     if(args[0]==="retain-goals"){
         const previous=read(args[1]), next=read(args[2])

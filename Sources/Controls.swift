@@ -41,6 +41,11 @@ extension Mountain {
   }
   func updateMenu() {
     let m = NSMenu()
+    if applyingDesktop || folderReview != nil {
+      m.heading(folderState == "restoring" ? "正在还原桌面…" : folderReview != nil ? "请核对文件清单" : "正在整理桌面…")
+      status.menu = m
+      return
+    }
     if !desktop.onTarget {
       m.heading("请切回刚才选定的 FangDesk 桌面")
       if summit.timing { addStopConfirmation(to: m) }
@@ -83,25 +88,36 @@ extension Mountain {
       if plan.enablesReading { m.row("从剪贴板试读文案", "text.quote") { sun.paste() } }
       m.addItem(.separator())
     }
-    if plan.folders != nil && plan.folders?.contains(where: { $0.shortcut != nil }) != true
-      && previewPanel == nil
-    {
-      m.row("预览桌面整理…", "folder") { [weak self] in DispatchQueue.main.async { self?.reviewDesktop() } }
-      m.row("重新配色并排列文件夹…", "paintpalette") { [weak self] in DispatchQueue.main.async { self?.refreshFolders() }
+    if previewPanel == nil {
+      if plan.folders != nil {
+        if nativeState.realFolders > 0 {
+          m.heading("访达 · \(nativeState.realFolders) 个文件夹 · 已整理 \(nativeState.recorded) 项")
+        }
+        m.row(nativeState.realFolders > 0 ? "整理新增文件…" : "核对并整理桌面文件…", "folder") { [weak self] in
+          DispatchQueue.main.async { self?.reviewDesktop() }
+        }
+        if nativeState.realFolders == 4 {
+          m.row("匹配壁纸并排好文件夹", "paintpalette") { [weak self] in
+            DispatchQueue.main.async { self?.refreshFolders() }
+          }
+        }
       }
-      m.row("撤回文件整理…", "arrow.uturn.backward") { [weak self] in
-        DispatchQueue.main.async { self?.reverseDesktop() }
+      if hasRecovery {
+        m.row("还原原桌面并退出…", "arrow.uturn.backward") { [weak self] in
+          DispatchQueue.main.async { self?.reverseDesktop() }
+        }
       }
       m.addItem(.separator())
-    }
-    m.row("阿方山景 · 退出即还原", "photo", on: plan.wallpaper == .mountain) { [weak self] in
-      self?.chooseWallpaper(.mountain)
-    }
-    m.row("保留我的壁纸", "photo.on.rectangle", on: plan.wallpaper == .keep) { [weak self] in
-      self?.chooseWallpaper(.keep)
-    }
-    if FD.active?.plan.wallpaper == .image {
-      m.row("我选的图片", "photo", on: plan.wallpaper == .image) { [weak self] in self?.chooseWallpaper(.image) }
+      m.row("阿方山景…", "photo", on: plan.wallpaper == .mountain) { [weak self] in
+        self?.chooseWallpaper(.mountain)
+      }
+      let restoring = Organizer.exists(pictureChange.ledger)
+      m.row(restoring ? "恢复原系统壁纸…" : "保留当前系统壁纸", "photo.on.rectangle", on: plan.wallpaper == .keep) { [weak self] in
+        self?.chooseWallpaper(.keep)
+      }
+      if FD.active?.plan.wallpaper == .image {
+        m.row("我选的图片…", "photo", on: plan.wallpaper == .image) { [weak self] in self?.chooseWallpaper(.image) }
+      }
     }
     m.row("重新匹配壁纸", "viewfinder") { [weak self] in
       self?.recenter()

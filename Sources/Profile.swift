@@ -52,7 +52,7 @@ struct DeskPlan: Codable {
   var rehearse: Bool?
   var workspace: WorkspaceChoice?
   var layout: LayoutSpec?
-  var destination: WorkspaceChoice { workspace ?? .new }
+  var destination: WorkspaceChoice { workspace ?? .merge }
   func validate() throws {
     func valid(_ word: String, _ limit: Int) -> Bool {
       !word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && word.count <= limit
@@ -105,7 +105,7 @@ struct DeskPlan: Codable {
 
 enum FD {
   static let home = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/FangDesk/Series6", isDirectory: true)
+    .appendingPathComponent("Library/Application Support/FangDesk/Series7", isDirectory: true)
   static var active: Profile?
   static var directory: URL { active?.folder ?? home }
   static var widgets: URL { directory.appendingPathComponent("Widgets", isDirectory: true) }
@@ -138,7 +138,7 @@ struct Profile {
   let id: String
   let folder: URL
   let plan: DeskPlan
-  var suite: String { "com.afangteam.FangDesk.series6.profile." + id }
+  var suite: String { "com.afangteam.FangDesk.series7.profile." + id }
   static func load(home: URL = FD.home) throws -> Profile {
     let profiles = home.appendingPathComponent("Profiles")
     guard FD.isFolder(home), FD.isFolder(profiles),

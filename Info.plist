@@ -6,17 +6,17 @@
 <key>CFBundleName</key><string>FangDesk</string>
 <key>CFBundleDisplayName</key><string>FangDesk</string>
 <key>CFBundleExecutable</key><string>FangDesk</string>
-<key>CFBundleIdentifier</key><string>com.afangteam.FangDesk.series6</string>
+<key>CFBundleIdentifier</key><string>com.afangteam.FangDesk.series7</string>
 <key>CFBundleIconFile</key><string>Mountain.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleVersion</key><string>7</string>
 <key>CFBundleShortVersionString</key><string>VERSION</string>
 <key>FDRevision</key><string>REVISION</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSDesktopFolderUsageDescription</key><string>点开分类或预览整理后，仅读取桌面顶层文件和目录名称。仅在你逐项确认后才移动散文件。</string>
-<key>NSAppleEventsUsageDescription</key><string>请允许 FangDesk 通过访达摆放本次新建的四个文件夹，并读取它们的位置以便核对。</string>
+<key>NSDesktopFolderUsageDescription</key><string>在本机列出桌面顶层可整理的文件。确认后将勾选的文件移入真实文件夹，可从菜单还原。</string>
+<key>NSAppleEventsUsageDescription</key><string>读取桌面图标位置以避让现有项目，摆放四个真实文件夹，撤销时尽量还原文件位置。</string>
 <key>NSCalendarsFullAccessUsageDescription</key><string>可选功能。仅在本机读取今天的日程，供你选择接下来一小时的安排。可拒绝，仍能手动填写。</string>
 </dict>
 </plist>

@@ -55,10 +55,10 @@ import AppKit
       image
       ? "使用你选择的图片。"
       : keep
-        ? (readable ? "沿用启动时的壁纸静帧。" : "无法读取静帧，保留新桌面的系统壁纸。") : "使用阿方山景。"
+        ? "保留所选桌面的系统壁纸。" : "确认后使用阿方山景。"
     let message = NSTextField(
       wrappingLabelWithString: rearrange == nil
-        ? note + "只在选定桌面显示，保留原生组件与系统设置。"
+        ? note + "组件仅在选定桌面显示。访达文件在各桌面共享。"
         : "请手动移动原生组件。授权 Agent 代移需单独同意，每次删除都要另行确认。FangDesk 只移动自己的组件。")
     message.font = .systemFont(ofSize: 12)
     message.textColor = .secondaryLabelColor
@@ -100,7 +100,6 @@ extension Mountain {
     waiting = profile
     let saved = UserDefaults(suiteName: profile.suite)?.string(forKey: "wallpaperChoice")
     let selected = saved.flatMap(WallpaperChoice.init(rawValue:)) ?? profile.plan.wallpaper
-    if selected == .keep { desktop.captureSource() }
     let guide = PlacementGuide(
       keep: selected == .keep, readable: selected == .mountain || desktop.wallpaperReadable,
       image: selected == .image, rearrange: rearrange)
@@ -183,7 +182,6 @@ extension Mountain {
     if !desktop.onTarget {
       hour.pop.close()
       progress.pop.close()
-      shelfPopover?.close()
       if !summit.finale { focus.retire(animated: false) }
       report()
       return

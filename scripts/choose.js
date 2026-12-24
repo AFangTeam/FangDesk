@@ -8,7 +8,7 @@ function classifyGeometry(windows, screen, includeIDs=false) {
             b.Width<72 || b.Height<72 || b.Width>=screen.width*.85 || b.Height>=screen.height*.96 ||
             b.X>=screen.width || b.Y>=screen.height || b.X+b.Width<=0 || b.Y+b.Height<=0) continue
         const id=w.bundle
-        if(id==="com.afangteam.fangdesk.series6") continue
+        if(id==="com.afangteam.fangdesk.series7") continue
         const apple=id==="com.apple.notificationcenterui" || id.startsWith("com.apple.widgetkit")
         // Hidden windows can belong to a different Space or a cached preview. Never reserve or capture them.
         if(!w.visible || w.alpha<=0.01) {
@@ -93,19 +93,19 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
     ]
     const all=scope==="all"
     const mode=all?ask(en?"How much should your agent design?":"你想要怎样的桌面？",
-      en?"AFang's full mountain wallpaper, sun, widget style and layout in one go. Adapt the built-in tools to your habits, or let your agent invent new ones. Token estimates only.":
-      "阿方同款一次配齐原版山景壁纸、太阳、小组件和整套视觉排版。改造会按你的习惯重新搭配现有组件。自由创作会设计新工具和新年惊喜。用量仅为估算。",routes):["folders","widgets","surprise"].indexOf(scope)
+      en?"AFang’s mountains, sun and widget design in one go. Keep existing widgets. Review real Finder moves locally before applying. Token estimates only.":
+      "同款配齐原版山景、太阳和组件。改造会重新搭配现有工具，自由创作会加入新工具。保留原生组件，移动真实文件前会显示清单。用量为估算。",routes):["folders","widgets","surprise"].indexOf(scope)
     if(mode<0||mode>=3)return null
     const walls=["keep","image","mountain"]
     if(!all && existing && !walls.includes(existing))throw Error("Unknown saved wallpaper")
     if(!all && prior && !["new","merge","rearrange"].includes(prior))throw Error("Unknown saved desktop policy")
     const wall=all&&mode===0?2:existing&&!all?walls.indexOf(existing):ask(en?"Which wallpaper?":"你想用哪张壁纸？",
-      en?"Color, layout and the centered interaction follow this choice. Your system wallpaper stays unchanged.":
-      "配色、两侧卡片和中央互动都会跟着画面走。不改系统壁纸。",
+      en?"Color, layout and the centered interaction follow this choice. A new picture changes the system wallpaper after review.":
+      "配色和中央互动会跟着画面走。选择新图后，会在确认时更换系统壁纸。",
       en?["Keep my current wallpaper","Choose an image on my Mac","Use AFang's mountains"]:
       ["保留当前壁纸","从 Mac 选择一张图片","采用阿方同款山景"])
     if(wall<0||wall>2)return null
-    let workspace=!all && prior?prior:"new"
+    let workspace=!all && prior?prior:"merge"
     if((all || !prior) && (typeof hasNative==="function"?hasNative():hasNative)) {
         const i=ask(en?"Keep your existing widgets?":"已有的原生小组件，怎么安排？",
           en?"Keep them and fill the gaps. Or see a plan and move them yourself. A new regular desktop needs Mission Control and may still show the widgets. No automatic screenshots or deletion.":
@@ -116,7 +116,7 @@ function interview(ask,en=false,scope="all",existing="",hasNative=false,prior=""
         workspace=["merge","rearrange","new"][i]
     }
     const result={scope:scope,mode:["classic","create","gift"][mode],wallpaper:walls[wall],workspace}
-    if(all||scope==="folders")result.organize="later"
+    if(all||scope==="folders")result.organize="review"
     return result
 }
 function run(argv) {
@@ -137,9 +137,7 @@ function run(argv) {
         } catch(e){if(e.errorNumber===-128)return -1;throw e}
     }
     const en=argv[0]==="en"
-    const auto=argv[3]!=="present" && argv[3]!=="clear"
-    const sawNative=argv[3]==="present" || (auto && desktopGeometry().native.length>0)
-    // During a desktop transition the first sample may be empty. Recheck just before the policy choice.
-    const present=()=>sawNative || (auto && desktopGeometry().native.length>0)
+    // Preserve the current Finder desktop by default. Only an explicit request opens workspace options.
+    const present=argv[3]==="present"
     return JSON.stringify(interview(ask,en,argv[1]||"all",argv[2]||"",present,argv[4]||"")||{cancelled:true})
 }

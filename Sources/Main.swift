@@ -19,7 +19,10 @@ import AppKit
   var previewID: String?
   var activeLook = "base"
   var styleStatus = "loaded"
-  var shelfPopover: NSPopover?
+  var nativeState = NativeState()
+  var applyingDesktop = false
+  var finderNames = [String]()
+  var restoreOnOpen = false
   var plan = DeskPlan(version: 1, mode: .classic, wallpaper: .keep)
   var custom = [HTMLCard]()
   var cardFailures = 0
@@ -281,6 +284,9 @@ import AppKit
     }
     return true
   }
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    applyingDesktop || folderReview != nil ? .terminateCancel : .terminateNow
+  }
   func applicationWillTerminate(_ note: Notification) {
     if ready {
       if let old = previewState, let look = try? readLook(old.look) {
@@ -326,12 +332,23 @@ import AppKit
       }
     #endif
     do {
+      restoreOnOpen = CommandLine.arguments.contains("--restore")
+      if restoreOnOpen {
+        // Recovery must work even if a theme, HTML card or profile is no longer readable.
+        if let profile = try? Profile.load(), let suite = UserDefaults(suiteName: profile.suite) {
+          FD.active = profile
+          prefs = suite
+        }
+        DispatchQueue.main.async { [weak self] in self?.reverseDesktop() }
+        return
+      }
       let profile = try Profile.load()
       if profile.plan.version == 2 && profile.plan.destination == .rearrange,
         UserDefaults(suiteName: profile.suite)?.bool(forKey: "styleAccepted") != true
       {
         beginRearrangement(profile)
       } else if profile.plan.version == 2 && profile.plan.destination == .new
+        && UserDefaults(suiteName: profile.suite)?.bool(forKey: "styleAccepted") != true
         && !CommandLine.arguments.contains("--here")
       {
         beginPlacement(profile)
@@ -352,7 +369,6 @@ import AppKit
     }
     let root = profile.folder
     wishes.store = Store.shared
-    desktop.browse = { [weak self] index, view in self?.browseShelf(index, anchor: view) }
     others = obstacles
     refreshComposition(reset: false)
     if NSScreen.screens.isEmpty { throw SetupIssue("请在 Mac 图形界面登录后启动。") }
@@ -424,7 +440,8 @@ import AppKit
     #if FD_TEST
       configureFolderReview()
     #else
-      folderState = plan.folders == nil ? "off" : "later"
+      folderState = plan.folders == nil ? "off" : "review"
+      nativeState.wallpaper = plan.wallpaper == .keep ? "kept" : "review"
       spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
         forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
       ) { [weak self] _ in Task { @MainActor in self?.spaceChanged() } }
@@ -457,7 +474,7 @@ import AppKit
   }
   func tick() {
     elapsed += 1
-    if ready && desktop.onTarget { pollRequests() }
+    if ready && desktop.onTarget && !applyingDesktop { pollRequests() }
     if elapsed % 10 == 0 {
       hour.refresh()
       progress.needsDisplay = true
@@ -478,7 +495,8 @@ import AppKit
       months.now = Date()
       months.needsDisplay = true
     }
-    if desktop.onTarget && NSEvent.pressedMouseButtons == 0 {
+    if desktop.onTarget && !applyingDesktop && NSEvent.pressedMouseButtons == 0 {
+      if elapsed % 15 == 0 { refreshFinderFramesIfNeeded() }
       for t in tiles.values where t.activePointer { t.cancelDrag() }
       if elapsed % 5 == 0, let t = tiles[.summit], t.isVisible { summit.syncHorizon(t.frameOnDesk) }
       let before = deskMap.available

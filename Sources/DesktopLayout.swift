@@ -134,7 +134,7 @@ extension Mountain {
     if detected.available { deskMap = detected } else { deskMap.available = false }
   }
   var protectedFrames: [Box] {
-    deskMap.occupied + policy.clearances(Guides.current.screen)
+    deskMap.occupied + policy.clearances(Guides.current.screen) + desktop.finder.other
   }
 
   func loadLayout() throws {
@@ -183,11 +183,10 @@ extension Mountain {
     var result = [String: Box]()
     for (k, t) in tiles where t.isVisible { result[k.styleKey] = t.frameOnDesk }
     for card in custom where card.panel.isVisible { result[card.spec.file] = Place.flip(card.panel.frame) }
-    for (i, b) in desktop.shelfBoxes.enumerated() { result["folder\(i+1)"] = b }
     return result
   }
   var layoutClashes: Int {
-    var obstacles = others
+    var obstacles = others + desktop.finder.own
     var count = 0
     for box in panelFrames.values {
       if !Place.fits(box, obstacles, 0) { count += 1 }
@@ -201,6 +200,12 @@ extension Mountain {
     if compacted.contains(.summit) { reasons.append("center-occupied") }
     if compacted.contains(.wishes) { reasons.append("annual-needs-room") }
     if plan.folders != nil && desktop.shelfCount != 4 { reasons.append("bottom-occupied") }
+    for (i, box) in desktop.finder.own.enumerated() {
+      if !Place.fits(box, others + Array(desktop.finder.own.prefix(i)), 0) {
+        reasons.append("finder-position-conflict")
+        break
+      }
+    }
     if plan.action == .plan && compacted.contains(.hour) || capacityIssues > 0 {
       reasons.append("linked-card-needs-room")
     }
@@ -217,6 +222,11 @@ extension Mountain {
       "measured": deskMap.available, "native": deskMap.native.map(\.deskNumbers),
       "other": deskMap.other.map(\.deskNumbers), "reserved": policy.clearances(g.screen).map(\.deskNumbers),
       "omit": policy.omit ?? [], "panels": panelFrames.mapValues(\.deskNumbers),
+      "finderMeasured": desktop.finder.measured, "finderFolders": desktop.finder.own.map(\.deskNumbers),
+      "otherIconCount": desktop.finder.other.count, "finderIconSize": desktop.finder.metrics.icon,
+      "finderAutoSort": desktop.finder.metrics.automatic, "finderRightLabels": desktop.finder.metrics.rightLabel,
+      "folderTargets": desktop.shelfAnchors.map { [$0.x, $0.y] },
+      "fullScreenDesktopLayer": false,
       "overlapCount": layoutClashes, "wallpaperPassThrough": desktop.layer?.ignoresMouseEvents == true,
       "wallpaperBelowIcons": (desktop.layer?.level.rawValue ?? 0)
         < Int(CGWindowLevelForKey(.desktopIconWindow)),

@@ -20,7 +20,7 @@ Suppose the viewer asks for a soft green calendar on the left with a small moon.
 }
 ```
 
-Use [layout controls](LAYOUT.md) when only moving a card. The initial setup applies directly. An explicit later appearance edit shows a reversible preview.
+Use [layout controls](LAYOUT.md) when only moving a card. Initial styling needs no second design approval. File moves and system wallpaper changes require local review. An explicit later appearance edit shows a reversible preview.
 
 1. **Initial setup** — write in the prepared draft before `fd validate draft` and install. Do not fetch separate design packages.
 2. **Already running** — `fd export-style revision` writes the accepted style and any referenced images to a new local directory. Keep the images private. Edit that copy, then run `fd validate-style revision` and `fd style revision`. These commands use the `fd` shorthand in the setup guide.

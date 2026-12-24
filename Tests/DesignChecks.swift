@@ -27,27 +27,10 @@ let studyGoals = [
     at: desk.appendingPathComponent("link.pdf"), withDestinationURL: desk.appendingPathComponent("d.pdf"))
   let org = Organizer(desktop: desk, storage: storage, specs: sampleFolders)
   let preview = try org.preview()
-  let visible = try (0..<4).flatMap { try org.references(in: $0) }
-  assertDesk(
-    "visual shelf includes ordinary directories, excludes apps and links",
-    visible.count == 9 && visible.contains(where: { $0.directory && $0.name == "Library" && $0.bin == 1 })
-      && !visible.contains(where: { $0.url.pathExtension == "app" || $0.name == "link.pdf" }))
-  assertDesk(
-    "visual shelf opens originals and only reveals archives",
-    visible.first(where: { $0.name == "d.pdf" })?.opensDirectly == true
-      && visible.first(where: { $0.name == "e.zip" })?.opensDirectly == false)
-  assertDesk(
-    "visual shelf stays outside the move journal",
-    !Organizer.exists(org.ledger) && visible.allSatisfy({ Organizer.exists($0.url) }))
-  assertDesk(
-    "file reference cannot leave desktop", org.reference(dest.appendingPathComponent("SampleDesk")) == nil)
-
-  let script = Mountain.placementScript(sampleFolders.map(\.name), anchors: Guides.current.anchors)
+  let script = NSAppleScript(source: FinderDesktop.source)
   var error: NSDictionary?
-  assertDesk("Finder placement syntax compiles without running", script?.compileAndReturnError(&error) == true)
-  assertDesk(
-    "unsafe Finder label rejected",
-    Mountain.placementScript(["one", "two", "three", "x\"y"], anchors: Guides.current.anchors) == nil)
+  assertDesk("Finder geometry compiles without running", script?.compileAndReturnError(&error) == true)
+  assertDesk("typed Finder parameters never enter the script", !FinderDesktop.source.contains("影像作品"))
   assertDesk("scope excludes private keys, partial files, symlinks, folders and apps", preview.files.count == 8)
   assertDesk(
     "preview is read-only", !Organizer.exists(org.ledger) && org.folders.allSatisfy { !Organizer.exists($0) })
@@ -71,6 +54,13 @@ let studyGoals = [
   choice.state = .off
   dialog.pick(choice)
   assertDesk("opt out a row", dialog.chosen.count == 7)
+  let picker = NSPopUpButton()
+  picker.addItems(withTitles: sampleFolders.map(\.name))
+  picker.tag = 1
+  let alternateBin = (preview.files[1].bin + 1) % 4
+  picker.selectItem(at: alternateBin)
+  dialog.changeFolder(picker)
+  assertDesk("change destination keeps opt-outs", dialog.selection.first?.bin == alternateBin && dialog.selection.count == 7)
   let selected = preview.files.filter { $0.name != "e.zip" }
   try Data("modified after review".utf8).write(to: desk.appendingPathComponent("late.txt"))
   let busy = open(desk.appendingPathComponent("busy.txt").path, O_RDONLY)
@@ -88,7 +78,7 @@ let studyGoals = [
     let bin = org.folders[index]
     let same = try Data(contentsOf: bin.appendingPathComponent(file)) == Data(file.utf8)
     assertDesk("native folder receives original \(index)", same)
-    let iconOK = NSWorkspace.shared.setIcon(icons[index], forFile: bin.path, options: [])
+    let iconOK = NSWorkspace.shared.setIcon(icons[index], forFile: bin.path, options: []) && bin.hasCustomIcon
     assertDesk("system accepts folder art in isolated home \(index)", iconOK)
     let icon = NSWorkspace.shared.icon(forFile: bin.path)
     assertDesk("Finder icon available \(index)", icon.size.width > 0)
@@ -107,10 +97,11 @@ let studyGoals = [
   try fm.createDirectory(at: fake, withIntermediateDirectories: false)
   let other = Organizer(desktop: desk, storage: fake, specs: sampleFolders)
   assertDesk("no reuse of existing folders", (try? other.apply([])) == nil)
-  let swap = org.folders[3]
+  let swap = org.folders[1]
   try fm.moveItem(at: swap, to: desk.appendingPathComponent("Moved"))
   try fm.createSymbolicLink(at: swap, withDestinationURL: desk.appendingPathComponent("Library"))
-  assertDesk("substituted folder rejected", (try? org.undo()) == nil)
+  let skipped = try org.undo()
+  assertDesk("substituted folder left untouched", skipped.left == 2 && skipped.restored == 0 && FD.isFolder(desk.appendingPathComponent("Library")))
 }
 
 @MainActor func checkPort(_ dest: URL, examples: URL) async throws {
@@ -204,7 +195,7 @@ let studyGoals = [
   }
   let bridge = ProjectPort(
     Port(id: "writing-demo", action: "finish-step", label: "完成一轮"),
-    root: home.appendingPathComponent("Library/Application Support/FangDesk/Series6/Ports"))
+    root: home.appendingPathComponent("Library/Application Support/FangDesk/Series7/Ports"))
   try demo("prepare")
   guard let remoteID = try bridge.send(consent: { true })["id"] as? String else {
     throw SetupIssue("Demo port is not in the temporary user directory")

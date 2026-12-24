@@ -58,9 +58,9 @@ import AppKit
         Box(x: 15, y: 40, width: 344, height: 164), Box(x: w - 360, y: 40, width: 164, height: 164),
       ]
       let line = guide.folderLine(avoiding: exclusions)
-      let folders = line.indices.map { ShelfItem.box(line, $0) }
+      let folders = line.indices.map { FolderSlot.box(line, $0) }
       assertDesk(
-        "four centered shortcuts \(w) inset \(inset)",
+        "four centered Finder targets \(w) inset \(inset)",
         line.count == 4 && abs((line[0].x + line[3].x) / 2 - size.width / 2) <= 0.5
           && folders.allSatisfy { guide.safe.contains($0) && Place.fits($0, exclusions, 6) })
       var occupied = exclusions + folders
@@ -87,11 +87,11 @@ import AppKit
       version: 2, mode: .classic, wallpaper: wall, words: ["留白", "步行", "专注", "思考"],
       chapters: [.folders, .widgets, .surprise],
       folders: [
-        FolderSpec(name: "下载", shortcut: .downloads),
-        FolderSpec(name: "项目"), FolderSpec(name: "图片", shortcut: .pictures),
-        FolderSpec(name: "文稿", shortcut: .documents),
+        FolderSpec(name: "影像作品"),
+        FolderSpec(name: "造物工坊"), FolderSpec(name: "灵感收藏"),
+        FolderSpec(name: "工作手记"),
       ],
-      organize: .later, tools: ["hour", "calendar", "photo", "year"], action: .focus,
+      organize: .review, tools: ["hour", "calendar", "photo", "year"], action: .focus,
       workspace: [WorkspaceChoice.merge, .new, .rearrange][index], layout: spec)
     if wall == .image { plan.cards = [CardSpec(file: "Reading.html", size: .medium)] }
     let profile = try stage(dest, examples: examples, plan: plan)
@@ -110,20 +110,19 @@ import AppKit
           && current.values.allSatisfy { Place.fits($0, host.others, 0) }
           && host.desktop.layer?.ignoresMouseEvents == true
           && host.desktop.layer!.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow))
-          && host.desktop.buttons.allSatisfy { !$0.ignoresMouseEvents && $0.level == DesktopLevel.tile })
+          && host.desktop.layer?.frame.size == CGSize(width: 1, height: 1))
     }
     clean("native and reserved regions survive initial composition")
     assertDesk(
-      key + " four clickable folder windows",
-      host.desktop.buttons.count == 4
-        && host.desktop.buttons.allSatisfy { ($0.contentView as? ShelfItem)?.open != nil })
+      key + " four Finder targets and no app-owned folder buttons",
+      host.desktop.shelfAnchors.count == 4 && !host.panelFrames.keys.contains(where: { $0.hasPrefix("folder") }))
     assertDesk(
       key + " converts screenshot coordinates to points",
       spec.clearances(g.screen) == [Box(x: 0, y: 0, width: 100, height: 50)])
     assertDesk(key + " axis remains centered", abs(host.tiles[.summit]!.frameOnDesk.midX - width / 2) <= 0.5)
     assertDesk(
       key + " wallpaper policy",
-      host.desktop.layer?.isOpaque == (wall != .keep)
+      host.desktop.layer?.isOpaque == false
         && (wall != .image || host.desktop.source?.lastPathComponent == "Wallpaper.image"))
     if width >= 1400 && height >= 860 {
       assertDesk(

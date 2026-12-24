@@ -6,13 +6,13 @@ setopt pipefail
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 readonly here=${0:A:h}
-readonly version=0.6.0
+readonly version=0.7.0
 readonly owner=AFangTeam
 readonly repository="https://github.com/$owner/FangDesk"
 readonly asset="FangDesk-$version-macOS.zip"
 readonly base="$repository/releases/download/v$version"
-readonly root="$HOME/Library/Application Support/FangDesk/Series6"
-readonly app="$HOME/Applications/FangDesk 0.6.app"
+readonly root="$HOME/Library/Application Support/FangDesk/Series7"
+readonly app="$HOME/Applications/FangDesk 0.7.app"
 fail(){ print -ru2 -- "$*";exit 1; }
 show(){ print -r -- "$*"; }
 system_check(){
@@ -95,6 +95,25 @@ request_reload(){
   mv -f "$temp" "$base/ReloadCards"
   show "HTML reload requested: $id. Verify cardReload and visibleCards in status."
 }
+request_restore(){
+  verify_installed
+  if ! pgrep -x -u "$UID" FangDesk >/dev/null;then
+    open "$app" --args --restore
+  else
+    current_id
+    local base="$root/Profiles/$current" id=$(uuidgen) temp
+    [[ -f "$base/status.json" && ! -L "$base/status.json" ]] || fail 'Open the menu in the original FangDesk desktop.'
+    local pid=$(plutil -extract pid raw "$base/status.json")
+    [[ "$pid" == <-> && "$(pgrep -x -u "$UID" FangDesk | grep -x "$pid")" == "$pid" &&
+       "$(plutil -extract profile raw "$base/status.json")" == "$current" &&
+       "$(plutil -extract version raw "$base/status.json")" == "$version" ]] || fail 'Return to the original FangDesk desktop.'
+    [[ ! -L "$base/RestoreRequest" && ! -d "$base/RestoreRequest" ]] || fail 'Invalid restoration path.'
+    temp=$(mktemp "$base/RestoreRequest.XXXXXXXX")
+    show "$id" > "$temp"
+    mv -f "$temp" "$base/RestoreRequest"
+  fi
+  show 'Return to the selected desktop and confirm in FangDesk. This request alone does not move any files.'
+}
 preview_look(){
   current_id
   [[ -n "$1" && ! -L "$1" ]] || fail 'Expected a style draft.'
@@ -160,7 +179,7 @@ verify_app(){
   local bundle="$1"
   [[ -d "$bundle" && ! -L "$bundle" && ! -L "$bundle/Contents" && ! -L "$bundle/Contents/MacOS/FangDesk" ]] || fail 'Invalid app.'
   codesign --verify --strict "$bundle" || fail 'Signature integrity check failed.'
-  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk.series6 &&
+  [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist") == com.afangteam.FangDesk.series7 &&
      $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$version" ]] || fail 'Unexpected app identifier or version.'
 }
 download(){
@@ -292,7 +311,7 @@ survey(){
   for f in "$desk"/*(N.);do
     [[ ! -x "$f" && ! -L "$f" && "${f:t}" != '~'* ]] || continue
     case "${f:e:l}" in
-      download|partial|icloud|filepart|crdownload|part|tmp|app|alias|dmg|pkg|command|sh|zsh|p12|pem|keychain-db|keychain|lock|exe|pkgpart) continue;;
+      download|partial|icloud|filepart|crdownload|part|tmp|app|alias|dmg|pkg|command|sh|zsh|p12|pem|keychain-db|keychain|lock|exe|pkgpart|p8|pfx|mobileprovision|cer|crt|kdbx|ovpn|keyfile|torrent|opdownload) continue;;
       mov|m4v|mp4|mxf|mkv|avi|mp3|aac|m4a|wav|aiff|flac|braw|fcpxml) ((++media));;
       stl|stp|step|obj|3mf|blend|sketch|psd|ai|swift|py|js|tsx|html|css|zip|dwg) ((++work));;
       png|jpg|jpeg|heic|gif|svg|tif|tiff|webp|avif|webloc|dng|cr3) ((++photos));;
@@ -367,7 +386,8 @@ retain_goals(){
     0.3) old="$old/Series3";;
     0.4) old="$old/Series4";;
     0.5) old="$old/Series5";;
-    *) fail 'Expected 0.2, 0.3, 0.4 or 0.5.';;
+    0.6) old="$old/Series6";;
+    *) fail 'Expected 0.2, 0.3, 0.4, 0.5 or 0.6.';;
   esac
   check_plan "$2" >/dev/null
   [[ ! -e "$draft/BasedOn" && ! -L "$draft/BasedOn" ]] || fail 'Use an independent draft.'
@@ -553,10 +573,11 @@ case "${1:-}" in
           *) fail 'Start normally, or use here only from an already selected regular desktop.';;
         esac;;
  status) read_status;;
+ restore) [[ $# == 1 ]] || fail 'Use restore without arguments.'; request_restore;;
  sky) [[ $# == 2 ]] || fail 'Pass auto or one name from skyChoices.';choose_sky "$2";;
  reload) request_reload;;
  style) preview_look "${2:-}";;
  export-style) export_look "${2:-}";;
  validate-style) check_look "${2:-}" required;show 'Theme OK';;
- *) fail 'summary | inspect | ask zh|en [all|folders|widgets|surprise] [auto|present|clear] | crops --approved NEW_DIR INSPECTION_JSON | layout [FILE|reset|undo] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT [IMAGE] | validate DRAFT | retain-goals 0.2|0.3|0.4|0.5 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | sky MOTIF | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
+ *) fail 'summary | inspect | ask zh|en [all|folders|widgets|surprise] [auto|present|clear] | crops --approved NEW_DIR INSPECTION_JSON | layout [FILE|reset|undo] | scene --landscape-only | survey --counts-only | prepare|fresh CHOICES DRAFT [IMAGE] | validate DRAFT | retain-goals 0.2|0.3|0.4|0.5|0.6 DRAFT | verify | install DRAFT | activate UUID | start [here] | status | restore | sky MOTIF | reload | export-style NEW_DIR | validate-style DIR | style DIR';;
 esac

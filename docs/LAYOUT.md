@@ -6,21 +6,21 @@ Use the [setup guide](AGENT_START.md) first. The `fd` shorthand is `/bin/zsh -f 
 
 Run `fd inspect > geometry.json` and read the output file locally on the visible, ordinary main desktop **before installing**. It returns the primary display `basis` in logical points and compact arrays `native` and `other`. Each rectangle is `[x,y,width,height]` from the top left. The helper looks for visible Notification Center or WidgetKit windows near the desktop icon level. The host independently measures them at launch, on display changes, while active, and after returning to that Space. Other desktop tools count as occupied space. A minimized, hidden or differently hosted widget can be missed. Empty results are a heuristic. No titles, file contents or screenshots are collected by this probe.
 
-The `nativeState` field distinguishes `visible`, `none-detected` and `uncertain`. The latter means macOS lists possible native windows that are off screen. They may be stale, hidden or on another desktop. Their positions are never returned, reserved or used for capture. If the first measurement has no visible widgets, repeat once after the route and wallpaper decision. The standard interview performs its own recheck. If neither sample nor the viewer confirms an existing widget, skip the widget question. Measure the target again after launch. Never tell the viewer that a desktop is guaranteed empty.
+The `nativeState` field distinguishes `visible`, `none-detected` and `uncertain`. Hidden entries may be cached or on another desktop. Never count or capture them. The app measures again on the intended desktop. Geometry alone cannot determine function. Default to `merge` whether or not widgets were found. No screenshot is needed. Where geometry is unavailable rely on explicit keep-clear areas or a viewer-supplied image with consent.
 
-If the viewer reports widgets the probe missed, pass `present` to `fd ask zh all present`. Use `clear` only if the absence is independently established. If the probe fails, request a screenshot of the desktop with private details hidden, or an instruction such as “keep the upper left clear”. Treat unrecognized content conservatively. Never hide a native widget to create a slot.
+## Optional workspace changes
 
-## Existing widgets are a separate decision
+The normal interview asks only about creative freedom and, if needed, wallpaper. If the viewer requests alternatives for existing widgets, use `fd ask zh all present` or set the explicitly chosen policy directly. Do not repeat settled questions. A regular Space shares the same Desktop files.
 
 | Workspace | What happens |
 |---|---|
-| `merge` — 保留并融合, recommended | Start here. The system wallpaper stays visible for `keep`. A chosen photo or mountains sit below desktop icons and native widgets. Reserve original windows and supplement missing functions. |
+| `merge` — 保留并融合, recommended | Start here. The system wallpaper stays visible for `keep`. A chosen photo or mountains can replace the system picture after local confirmation. Reserve original windows and supplement missing functions. |
 | `rearrange` — 重新排版 | Show the numbered before-and-after proposal before installing any visual layer. The viewer moves originals by hand and clicks 已调整，开始融合. Read actual geometry again. Computer Use is optional and requires explicit authorization for the proposed moves. Never derive permission to remove a widget from permission to move it. Each deletion needs its own confirmation. |
-| `new` — 全新桌面 | Guide the viewer to [Mission Control](https://support.apple.com/guide/mac-help/mh14112/mac), +, then the new regular desktop. Click 在此桌面打开. Leave the original desktop intact. Recheck the target because native widgets can appear there too. Do not use private Space APIs or simulate keystrokes. |
+| `new` — 全新桌面 | Guide the viewer to [Mission Control](https://support.apple.com/guide/mac-help/mh14112/mac), +, then the new regular desktop. Click 在此桌面打开. Keep existing widgets on their original Space. Recheck the target because native widgets can appear there too. Do not use private Space APIs or simulate keystrokes. |
 
 ![Example with two numbered native widgets and a suggested move to the right](reflow.png)
 
-The full-screen wallpaper window ignores mouse events. Four individual shortcut windows and the visible cards own their own click areas. The foreground focus experience appears only during a focus session or an explicit preview. Desktop windows stay in the selected Space. Returning to a different Space pauses layout requests.
+The system owns the wallpaper. A transparent, click-through 1-point Space marker tracks visibility. The four lower-center folders are Finder objects. FangDesk creates no folder windows. It reads Finder positions and view options to fit the group. Automatic sorting, Stacks or denied permissions can limit placement. Do not change those settings. The foreground focus view appears only during focus or an explicit preview. Cards belong to the selected Space. Leaving it pauses layout requests.
 
 ## Understand function with permission
 
@@ -48,10 +48,10 @@ Use `fd layout` to read a live snapshot. The accepted `spec` can also go into `a
 - `omit` suppresses built-in side tools or configured HTML filenames. The originals and saved data stay intact. Supported keys are `calendar`, `photo`, `year`, `hour`, `wishes` and declared HTML files. Keep an annual counterpart and at least one useful action. Keep targets needed by the selected interaction.
 - `positions` sets preferred top-left points for the same side tools. The host clamps to a safe rail, avoids protected areas and may reduce or omit optional cards. A manual pin takes priority over a suggestion. The clock never moves sideways. If the middle is blocked the renderer tries a compact centered mark, then reports a conflict and leaves the original visible.
 
-Save your complete replacement spec to `layout.json`. Run `fd layout layout.json`, then `fd layout` after the next active tick. Check that `revision` matches the request, `state=applied`, `overlapCount=0`, `issues=[]`, `wallpaperPassThrough=true` and `wallpaperBelowIcons=true`. Inspect the actual `panels`, `native`, `other` and `reserved`. `fd layout undo` swaps the previous accepted layout back. `fd layout reset` returns to the profile's original layout. These commands cannot move, delete or click a system widget. They take effect only on the target desktop outside a style preview.
+Save your complete replacement spec to `layout.json`. Run `fd layout layout.json`, then `fd layout` after the next active tick. Check that `revision` matches the request, `state=applied`, `overlapCount=0`, `issues=[]`, `fullScreenDesktopLayer=false`, `wallpaperPassThrough=true` and `wallpaperBelowIcons=true`. Inspect the actual `panels`, `native`, `other` and `reserved`. `fd layout undo` swaps the previous accepted layout back. `fd layout reset` returns to the profile's original layout. These commands cannot move, delete or click a system widget. They take effect only on the target desktop outside a style preview.
 
-Typical issues are `center-occupied`, `bottom-occupied`, `annual-needs-room`, `linked-card-needs-room`, `geometry-unavailable`, `overlap` and `invalid-request`. Fix your own layout, verify the measured screen and recheck. If another desktop host occupies both sides and the center, report what could fit. Never stop that host, delete a widget or report a full desktop without evidence.
+Typical issues are `center-occupied`, `bottom-occupied`, `finder-position-conflict`, `annual-needs-room`, `linked-card-needs-room`, `geometry-unavailable`, `overlap` and `invalid-request`. Fix your own layout, verify the measured screen and recheck. If another desktop host occupies both sides and the center, report what could fit. Never stop that host, delete a widget or report a full desktop without evidence.
 
-![Rendered example with two reserved areas, a centered clock and a four-button shelf](blend.jpg)
+![Rendered example with two reserved areas, a centered clock and a row of Finder folders](blend.jpg)
 
 The numbered areas above are **synthetic placeholders**. No user screenshot is bundled. Real-machine evidence and limits are in [Testing](TESTING.md).

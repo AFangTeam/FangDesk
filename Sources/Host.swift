@@ -185,9 +185,30 @@ enum CardState { case loading, ready, failed }
 
 extension Mountain {
   func chooseWallpaper(_ choice: WallpaperChoice) {
+    guard !applyingDesktop, previewPanel == nil, folderReview == nil, desktop.onTarget else { return }
+    #if !FD_TEST
+      if choice != .keep || Organizer.exists(pictureChange.ledger) {
+        let dialog = NSAlert()
+        dialog.messageText = choice == .keep ? "恢复原系统壁纸？" : "更改当前桌面的系统壁纸？"
+        dialog.informativeText = "仅处理当前主屏，退出后仍保留。可从菜单栏还原。"
+        dialog.addButton(withTitle: "继续")
+        dialog.addButton(withTitle: "取消")
+        guard dialog.runModal() == .alertFirstButtonReturn, desktop.onTarget else { return }
+      }
+      applyingDesktop = true
+      defer { applyingDesktop = false; updateMenu(); report() }
+      if choice == .keep {
+        do { _ = try pictureChange.restore() }
+        catch { notifyFolders("已保留当前壁纸", detail: error.localizedDescription); return }
+      }
+    #endif
     plan.wallpaper = choice
-    prefs.set(choice.rawValue, forKey: "wallpaperChoice")
     recenter()
+    #if !FD_TEST
+      applySystemPicture()
+    #endif
+    prefs.set(plan.wallpaper.rawValue, forKey: "wallpaperChoice")
+    report()
   }
   func constrainClock() {
     let frame = Ridge.target
@@ -317,9 +338,16 @@ extension Mountain {
       status = "attention"
     } else if previewPanel != nil {
       status = "preview"
-    } else if folderState == "review" {
+    } else if applyingDesktop {
+      status = folderState == "restoring" ? "restoring" : "applying"
+    } else if ["cancelled", "restored"].contains(folderState) {
+      status = folderState
+    } else if ["partial", "attention"].contains(folderState) {
+      status = "attention"
+    } else if folderState == "review" || nativeState.wallpaper == "review" {
       status = "review"
-    } else if folderState == "partial" || folderState == "attention" {
+    } else if !nativeState.wallpaperOK || folderState == "deferred"
+      || (plan.folders != nil && (folderState != "positioned" || !nativeState.complete)) {
       status = "attention"
     } else {
       status = visual
@@ -330,7 +358,7 @@ extension Mountain {
       "layout": layoutReport(),
       "workspace": desktop.isolated ? "single-space" : "legacy",
       "onSelectedDesktop": desktop.onTarget && !stopped,
-      "folderShortcuts": stopped ? 0 : desktop.shelfCount,
+      "folderShortcuts": 0, "nativeDesktop": nativeState.report, "desktopReady": status == "ready",
       "theme": activeLook, "themeState": styleStatus, "cardReload": cardReload,
       "styledWidgets": Looks.current.spec.widgets.keys.sorted(),
       "focusCenterX": focus.showing ? Int(focus.scene.sun.frame.midX.rounded()) : -1,

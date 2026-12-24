@@ -130,7 +130,7 @@ import SwiftUI
   plan.cards = []
   plan.goals = studyGoals
   plan.folders = sampleFolders
-  plan.organize = .later
+  plan.organize = .review
   plan.action = .focus
   plan.rehearse = true
   plan.motif = .lantern
@@ -168,7 +168,6 @@ import SwiftUI
     Ridge.active = nil
   }
   host.desktop.sampleWallpaper = resource("album3", "jpg")
-  host.desktop.captureSource()
   let guide = PlacementGuide(keep: true, readable: host.desktop.wallpaperReadable)
   var clicked = false
   guide.place = { clicked = true }
@@ -178,7 +177,7 @@ import SwiftUI
     clicked && guide.collectionBehavior.contains(.canJoinAllSpaces) && !guide.isVisible)
   host.desktop.sampleWallpaper = resource("album1", "jpg")
   try host.launch(profile, prefs)
-  assertDesk("retains original wallpaper during handoff", host.desktop.source == resource("album3", "jpg"))
+  assertDesk("keeps the selected Space system wallpaper", host.desktop.source == resource("album1", "jpg"))
   host.previewDesign()
   let rec = profile.folder.appendingPathComponent("status.json")
   func status() throws -> [String: Any] {
@@ -191,7 +190,7 @@ import SwiftUI
   host.previewPanel?.keep.performClick(nil)
   let accepted = try status()
   assertDesk(
-    "keep preview enters active desktop", host.previewPanel == nil && accepted["status"] as? String == "ready")
+    "accepting only a style does not approve moving files", host.previewPanel == nil && accepted["status"] as? String == "review")
   let options = accepted["skyChoices"] as? [String] ?? []
   let actual = accepted["motif"] as? String ?? ""
   let summitFrame = host.tiles[.summit]!.frameOnDesk

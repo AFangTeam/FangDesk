@@ -65,8 +65,8 @@ for mode in classic create gift;do
     fi
     desk validate "$dir" >/dev/null
     [[ "$(plutil -extract workspace raw "$dir/setup.json")" == "$policy" &&
-       "$(plutil -extract organize raw "$dir/setup.json")" == later &&
-       "$(plutil -extract folders.0.shortcut raw "$dir/setup.json")" == downloads &&
+       "$(plutil -extract organize raw "$dir/setup.json")" == review &&
+       "$(plutil -extract folders.0.name raw "$dir/setup.json")" == 影音创作 &&
        "$(plutil -extract words.3 raw "$dir/setup.json")" == 记录 ]]
   done
 done
@@ -76,7 +76,7 @@ refuse desk fresh "$HOME/input" "$HOME/invalid" "$HOME/link.jpg"
 refuse desk fresh "$HOME/input" "$HOME/invalid" "$HOME/input"
 refuse desk fresh Example/Classic.json "$HOME/invalid" Resources/album1.jpg
 [[ ! -e "$HOME/invalid" ]]
-base="$HOME/Library/Application Support/FangDesk/Series6"
+base="$HOME/Library/Application Support/FangDesk/Series7"
 id=$(uuidgen)
 pr="$base/Profiles/$id"
 mkdir -p "$base/Profiles"

@@ -3,7 +3,7 @@ function run() {
     let count=0
     for (const en of [false,true]) for (const hasNative of [false,true]) {
         for (const mode of [0,1,2]) for (const wall of (mode===0?[2]:[0,1,2]))
-            for (const place of (hasNative?[0,1,2]:[2])) {
+            for (const place of (hasNative?[0,1,2]:[0])) {
                 const expected=[mode].concat(mode===0?[]:[wall],hasNative?[place]:[])
                 for(let cancel=-1;cancel<expected.length;cancel++) {
                     let n=0
@@ -17,7 +17,7 @@ function run() {
                     if(cancel>=0){
                         if(r!==null || n!==cancel+1)throw Error("Cancel ignored")
                     } else if(n!==expected.length || r.mode!==["classic","create","gift"][mode]||
-                        r.wallpaper!==["keep","image","mountain"][wall]||r.organize!=="later"||
+                        r.wallpaper!==["keep","image","mountain"][wall]||r.organize!=="review"||
                         r.workspace!==["merge","rearrange","new"][place] || "tone" in r)throw Error("Wrong setup")
                     count++
                 }
@@ -36,7 +36,7 @@ function run() {
                 reads++
                 return visible
             })
-            if(reads!==1 || answered!==(visible?2:1) || r.workspace!==(visible?"merge":"new"))
+            if(reads!==1 || answered!==(visible?2:1) || r.workspace!=="merge")
                 throw Error("Visibility change during setup")
             count++
         }

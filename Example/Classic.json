@@ -1,5 +1,5 @@
 {
-  "scope":"all", "mode":"classic", "wallpaper":"mountain", "organize":"later",
+  "scope":"all", "mode":"classic", "wallpaper":"mountain", "organize":"review",
   "folders":[{"name":"影像作品"},{"name":"造物工坊"},{"name":"灵感收藏"},{"name":"工作手记"}],
   "goals":[{"title":"做出好作品","target":12,"count":0},{"title":"学会新技能","target":3,"count":0},{"title":"出门走一走","target":52,"count":0}],
   "words":["作品","新知","远足","陪伴"]

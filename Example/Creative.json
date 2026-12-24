@@ -1,5 +1,5 @@
 {
-  "scope":"all", "mode":"create", "wallpaper":"keep", "organize":"later",
+  "scope":"all", "mode":"create", "wallpaper":"keep", "organize":"review",
   "folders":[{"name":"声音剪辑","symbol":"waveform"},{"name":"个人项目","symbol":"hammer.fill"},{"name":"旅行灵感","symbol":"map.fill"},{"name":"读书摘录","symbol":"books.vertical.fill"}],
   "cards":[{"file":"Reading.html","size":"2x1"},{"file":"Rest.html","size":"1x1"}],
   "tools":["hour"],

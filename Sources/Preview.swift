@@ -98,8 +98,7 @@ extension Mountain {
     saved.spots = snapshot.layout.spots
     saved.align = snapshot.layout.align
     for key in AppearanceState.keys { prefs.set(snapshot.flags[key] == true, forKey: key) }
-    plan.wallpaper = snapshot.wall
-    prefs.set(snapshot.wall.rawValue, forKey: "wallpaperChoice")
+    // A style-only undo must never retarget the real system wallpaper.
     refreshComposition(reset: true)
     updateMenu()
   }
@@ -207,7 +206,16 @@ extension Mountain {
     return value == previewID || value == prefs.string(forKey: "seenLook") ? nil : value
   }
   func pollRequests() {
-    guard desktop.onTarget else { return }
+    guard desktop.onTarget, !applyingDesktop, folderReview == nil, !restoreOnOpen else { return }
+    if previewPanel == nil, let id = try? requestID("RestoreRequest"), id != prefs.string(forKey: "seenRestore") {
+      prefs.set(id, forKey: "seenRestore")
+      if opening {
+        restoreOnOpen = true
+      } else {
+        reverseDesktop()
+      }
+      return
+    }
     pollLayout()
     do {
       if let id = try pendingLook() {

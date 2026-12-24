@@ -3,7 +3,7 @@
 ObjC.import("Foundation")
 function run(args) {
     const fm=$.NSFileManager.defaultManager
-    const parts=["Library","Application Support","FangDesk","Series6","Ports","writing-demo"]
+    const parts=["Library","Application Support","FangDesk","Series7","Ports","writing-demo"]
     let base=ObjC.unwrap($.NSHomeDirectory())
     const join=(a,b)=>ObjC.unwrap($(a).stringByAppendingPathComponent(b))
     function safe(path,kind) {

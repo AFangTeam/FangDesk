@@ -10,11 +10,13 @@ Keep the separate workspace policy and [protected regions](LAYOUT.md). Use `scop
 
 ### 1 · Finding a file
 
-Four local shortcuts share a shelf near 79% screen height. On the reference 1920 × 1080 desktop their centers are (690,848), (870,848), (1050,848) and (1230,848) in points. Positions respond to the usable screen and Dock. Use `organize:"later"` for references with originals in place. The viewer can allow local listing on first use. Only `review` with viewer confirmation can create real directories and move selected loose files. Avoid changing Finder settings.
+Use `"organize":"review"`. Each category becomes a real directory on the user’s Desktop. The four centers on an unobstructed 1920 × 1080 screen normally start at x = 690, 870, 1050 and 1230, y = 848. Positioning reads Finder icon size and label direction, avoids existing windows and Finder items, and tries two rows when a single row cannot fit. Do not change Finder or Space settings. Do not send `shortcut` fields. Directory aliases and fake folder windows are unsupported.
 
-For any unique standard directory use a short name and a `shortcut` of `downloads`, `documents`, `pictures`, `movies` or `music`. Example `{"name":"下载","shortcut":"downloads"}`. This opens the existing directory in Finder without walking it. Other entries are local categories. Keep a categories-only plan for any requested physical organization. A directory shortcut cannot be a move destination.
+The app previews eligible ordinary top-level files locally. Only the viewer confirms moves and any system picture change. Existing directories remain untouched even when a name matches. A new category receives a visible suffix before review. Existing recovery records keep the four physical directories stable across visual profiles. The menu’s **整理新增文件…** reviews new files in a later batch. Nothing moves continuously.
 
-Each folder has a 1–16 character `name` using letters, numbers, internal spaces, underscores or hyphens. Choose short names that tell the viewer where to look. A `symbol` string can name an available system symbol. Omit it for the original clapperboard, box, paper plane and book. Keep those drawings with the mountain preset. Use `extensions` and `keywords` only for exceptions. An example is `{"name":"课程","extensions":["pdf"],"keywords":["讲义","作业"]}`. Keep names unchanged once the viewer has confirmed moves. The organizer will refuse a conflicting set.
+The four fallback groups are video/audio, project files/archives, pictures and everything else, in that order. Keywords have priority over per-category extension rules, which have priority over fallback groups. If a name changes the group’s meaning, supply matching extensions and keywords. Only use previously permitted information. Use short, distinct names for Finder labels.
+
+Each folder has a 1–16 character `name` using letters, numbers, internal spaces, underscores or hyphens. Choose short names that tell the viewer where to look. A `symbol` string can name an available system symbol. Omit it for the original clapperboard, box, paper plane and book. Keep those drawings with the mountain preset. Use `extensions` and `keywords` only for exceptions. An example is `{"name":"课程","extensions":["pdf"],"keywords":["讲义","作业"]}`. Keep names unchanged once the viewer has confirmed moves. The active journal takes precedence until the viewer finishes recovery.
 
 ### 2 · A useful click and a goal beyond work
 
@@ -26,7 +28,7 @@ Each folder has a 1–16 character `name` using letters, numbers, internal space
 
 Three distinct goals, titles ≤20 characters (shorter than eight reads best), integer target 1–99999, count from zero to target. Put the most meaningful one first. Include at least one life goal. Use truthful counts. This interactive wish card is supplied by the host. The optional `year` card tracks elapsed time separately.
 
-Select any of `hour`, `calendar`, `year`, `photo` as `tools`. Use `[]` to show only goals and new HTML. Creative widgets need at least one tool or card. Default to a single useful counterpart to the wish card, then add at most one or two if justified. Preserve negative space. The host balances left and right, keeping the center and shelf clear on the selected desktop layer. Use [the built-in theme interface](THEMES.md) to adapt native controls before considering new HTML. Optional `side` is `auto`, `left` or `right`. For specific positions use [layout hints](LAYOUT.md).
+Select any of `hour`, `calendar`, `year`, `photo` as `tools`. Use `[]` to show only goals and new HTML. Creative widgets need at least one tool or card. Default to a single useful counterpart to the wish card, then add at most one or two if justified. Preserve negative space. The host balances left and right, keeping the center and real folders clear on the selected desktop. Use [the built-in theme interface](THEMES.md) to adapt native controls before considering new HTML. Optional `side` is `auto`, `left` or `right`. For specific positions use [layout hints](LAYOUT.md).
 
 | FangDesk key | Actual window in points | Working example |
 |---|---|---|

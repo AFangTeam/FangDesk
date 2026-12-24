@@ -113,7 +113,29 @@ extension Mountain {
       template ? [.progress, .months, .hour, .picture] : [.hour, .months, .progress, .picture]
     for type in order { dock(type) }
     rebalanceSides(guide)
+    balancePhotoHeight(guide)
     if ready { report() }
+  }
+
+  /// In a mixed column, use the existing photo's second supported height to align the bottoms.
+  /// Never add a filler widget, resize a viewer pin, or fill the space reserved for Finder.
+  private func balancePhotoHeight(_ guide: Guides) {
+    guard !deskMap.occupied.isEmpty, let photo = tiles[.picture], photo.isVisible,
+      !spot(.picture).pinned, !prefs.bool(forKey: "moved.\(Item.picture.rawValue)"),
+      Looks.current.spec.widgets["photo"]?.size == nil, policy.positions?["photo"] == nil else { return }
+    let box = photo.frameOnDesk
+    guard box.size == CardSize.medium.points else { return }
+    let left = box.midX < guide.screen.width / 2
+    let sides = panelFrames.filter { $0.key != "sky" && $0.key != "photo" }.map(\.value) + deskMap.occupied
+    let opposite = sides.filter { r in
+      left ? r.minX >= guide.right - 36 : r.maxX <= guide.left + 380
+    }
+    guard let bottom = opposite.map(\.maxY).max() else { return }
+    let bigger = Box(origin: box.origin, size: CardSize.large.points)
+    let protected = others + shelf + panelFrames.filter { $0.key != "photo" }.map(\.value)
+    if abs(bigger.maxY - bottom) <= 24, guide.safe.contains(bigger), Place.fits(bigger, protected, 7.8) {
+      photo.setBox(bigger)
+    }
   }
 
   /// Preferences from different agents may put every tool on one edge. Count the native
@@ -143,7 +165,7 @@ extension Mountain {
         guard let box = cards[key], (box.midX < mid) != left else { continue }
         let item = Item.allCases.first { $0.styleKey == key }
         if let item, spot(item).pinned || prefs.bool(forKey: "moved.\(item.rawValue)") { continue }
-        let occupied = others + panelFrames.filter { $0.key != key }.map(\.value)
+        let occupied = others + shelf + panelFrames.filter { $0.key != key }.map(\.value)
         guard let slot = guide.rail(box.size, side: left ? .left : .right, occupied: occupied, folders: []),
           (slot.midX < mid) == left
         else { continue }

@@ -1,5 +1,5 @@
 {
-  "scope":"all", "mode":"gift", "wallpaper":"keep", "organize":"later",
+  "scope":"all", "mode":"gift", "wallpaper":"keep", "organize":"review",
   "folders":[{"name":"出发之前","symbol":"suitcase.fill"},{"name":"在路上","symbol":"tram.fill"},{"name":"窗外的风景","symbol":"camera.fill"},{"name":"回程笔记","symbol":"book.closed.fill"}],
   "cards":[{"file":"Reading.html","size":"2x1","side":"right"}],
   "tools":[],

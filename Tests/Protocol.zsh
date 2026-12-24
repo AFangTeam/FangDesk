@@ -8,7 +8,7 @@ cd "${0:A:h:h}"
 mkdir -p .build
 export HOME=$(mktemp -d "$PWD/.build/flow.XXXXXXXX")
 export CFFIXED_USER_HOME="$HOME"
-base="$HOME/Library/Application Support/FangDesk/Series6"
+base="$HOME/Library/Application Support/FangDesk/Series7"
 function setup { /bin/zsh -f scripts/setup.zsh "$@" }
 function seed_profile {
   local id=$(uuidgen)
@@ -53,7 +53,7 @@ setup validate "$HOME/three"
 cmp "$HOME/two/Widgets/Reading.html" "$HOME/three/Widgets/Reading.html"
 [[ "$(plutil -extract chapters.2 raw "$HOME/three/setup.json")" == surprise ]]
 [[ "$(plutil -extract wallpaper raw "$HOME/three/setup.json")" == mountain ]]
-[[ "$(plutil -extract organize raw "$HOME/three/setup.json")" == later ]]
+[[ "$(plutil -extract organize raw "$HOME/three/setup.json")" == review ]]
 seed_profile "$HOME/three"
 setup prepare "$HOME/three.json" "$HOME/repeated"
 cmp "$HOME/three/setup.json" "$HOME/repeated/setup.json"
@@ -179,11 +179,12 @@ for tone in auto coast sunrise night;do
   fi
 done
 echo 'PASS one choice produces an editable native palette or keeps wallpaper colors'
-for series in 0.2 0.3 0.4 0.5;do
+for series in 0.2 0.3 0.4 0.5 0.6;do
   old="${base:h}"
   if [[ $series == 0.3 ]];then old="$old/Series3";fi
   if [[ $series == 0.4 ]];then old="$old/Series4";fi
   if [[ $series == 0.5 ]];then old="$old/Series5";fi
+  if [[ $series == 0.6 ]];then old="$old/Series6";fi
   newid=$(uuidgen)
   mkdir -p "$old/Profiles/$newid"
   echo "$newid" > "$old/Current"
@@ -198,4 +199,4 @@ for series in 0.2 0.3 0.4 0.5;do
      "$(plutil -extract words.0 raw "$tmp/KeptGoals.json")" == 晨跑 ]]
   reject setup retain-goals "$series" "$tmp"
 done
-echo 'PASS optional older wishes carry counts, use new words and preserve all four original versions'
+echo 'PASS optional older wishes carry counts, use new words and preserve all five original versions'

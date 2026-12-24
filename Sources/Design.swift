@@ -26,24 +26,13 @@ struct CardSpec: Codable, Equatable {
   var side: CardSide?
   var project: Port?
 }
-enum FolderShortcut: String, Codable {
-  case downloads, documents, pictures, movies, music
-  var directory: FileManager.SearchPathDirectory {
-    switch self {
-    case .downloads: return .downloadsDirectory
-    case .documents: return .documentDirectory
-    case .pictures: return .picturesDirectory
-    case .movies: return .moviesDirectory
-    case .music: return .musicDirectory
-    }
-  }
-}
 struct FolderSpec: Codable, Equatable {
-  let name: String
+  var name: String
   var symbol: String?
   var extensions: [String]?
   var keywords: [String]?
-  var shortcut: FolderShortcut?
+  // Explicitly reject old shortcut fields even in a manually supplied setup.json.
+  var shortcut: String?
 }
 enum SkyAction: String, Codable, CaseIterable {
   case focus, plan, progress, reflection, unfold, card
@@ -87,10 +76,7 @@ extension DeskPlan {
     try require(stages.contains(.widgets) || (names.isEmpty && (cards ?? []).isEmpty), "先启用组件章节。")
     if stages.contains(.folders) {
       guard let folders, folders.count == 4, organize != nil else { throw SetupIssue("请配置四个文件夹和整理选项。") }
-      let links = folders.compactMap(\.shortcut)
-      try require(
-        Set(links).count == links.count && (links.isEmpty || organize == .later),
-        "快捷入口不可重复，也不能用于移动文件。")
+      try require(folders.allSatisfy { $0.shortcut == nil }, "请使用真实文件夹名称，移除 shortcut 字段。")
       var unique = Set<String>()
       for folder in folders {
         let n = folder.name
@@ -170,7 +156,7 @@ extension Profile {
     guard let uuid = UUID(uuidString: parent), uuid.uuidString == parent.uppercased(), parent != id,
       FD.isFolder(folder.deletingLastPathComponent().appendingPathComponent(parent))
     else { throw SetupIssue("原配置不可用，新配置未接管。") }
-    let domain = "com.afangteam.FangDesk.series6.profile." + parent
+    let domain = "com.afangteam.FangDesk.series7.profile." + parent
     let keep: Set<String> = [
       "lifeBirth", "lifeYears", "lifeMode", "currentHourV9", "cueSpeed", "cueSize", "sunTypography",
       "sunDuration", "reflections",

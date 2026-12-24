@@ -10,11 +10,10 @@ import WebKit
   else {
     throw SetupIssue("Gallery requires a bundled demo wallpaper")
   }
-  let items = controller.desktop.buttons.compactMap { $0.contentView as? ShelfItem }
-  guard items.count == folders.count
-  else {
-    throw SetupIssue("Missing the live shelf")
-  }
+  let anchors = controller.desktop.shelfAnchors
+  guard anchors.count == folders.count else { throw SetupIssue("Missing Finder targets") }
+  // Public gallery only. Approximate the viewer's Finder size and labels without photographing a desktop.
+  let items = folders.indices.map { FolderArt.make($0, folder: folders[$0], theme: DeskTheme.current) }
   var html = [(Box, NSImage)]()
   for card in controller.custom where card.panel.isVisible {
     html.append((Place.flip(card.panel.frame), try await card.web.takeSnapshot(configuration: nil)))
@@ -59,9 +58,11 @@ import WebKit
     }
     for (i, item) in items.enumerated() {
       ctx.saveGState()
-      let box = controller.shelf[i]
-      ctx.translateBy(x: box.minX, y: box.minY)
-      item.draw(item.bounds)
+      let p = anchors[i]
+      let box = Box(x: p.x - 40, y: p.y - 40, width: 80, height: 80)
+      item.draw(in: box, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+      ctx.setShadow(offset: CGSize(width: 0, height: -1), blur: 4, color: NSColor.black.cgColor)
+      label(folders[i].name, p.x, p.y + 42, 13, .white, .medium, 0.5)
       ctx.restoreGState()
     }
   }
@@ -104,21 +105,21 @@ import WebKit
           with: Data(contentsOf: profile.folder.appendingPathComponent("status.json"))) as! [String: Any]
       assertDesk(
         name + " unified plan",
-        rec["status"] as? String == "ready" && rec["annualVisible"] as? Bool == true
+        rec["status"] as? String == "review" && rec["visualReady"] as? Bool == true && rec["annualVisible"] as? Bool == true
           && rec["elementVisible"] as? Bool == true)
       assertDesk(
-        name + " folder reservation", host.shelf.count == 4 && rec["folderState"] as? String == "later")
+        name + " folder reservation", host.shelf.count == 4 && rec["folderState"] as? String == "review")
       assertDesk(
         name + " separate Space stack",
-        rec["workspace"] as? String == "single-space" && rec["folderShortcuts"] as? Int == 4
+        rec["workspace"] as? String == "single-space" && rec["folderShortcuts"] as? Int == 0
           && host.desktop.layer?.ignoresMouseEvents == true
-          && host.desktop.buttons.allSatisfy { !$0.ignoresMouseEvents }
+          && host.desktop.layer?.frame.size == CGSize(width: 1, height: 1)
           && DesktopLevel.backdrop.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow))
           && DesktopLevel.backdrop.rawValue < DesktopLevel.tile.rawValue
           && DesktopLevel.tile.rawValue < DesktopLevel.focus.rawValue
           && DesktopLevel.focus.rawValue < NSWindow.Level.normal.rawValue)
       let windows: [NSWindow] =
-        [host.desktop.layer!, host.focus] + host.desktop.buttons + Array(host.tiles.values)
+        [host.desktop.layer!, host.focus] + Array(host.tiles.values)
         + host.custom.map { $0.panel }
       assertDesk(
         name + " all content stays in selected Space",
@@ -127,7 +128,7 @@ import WebKit
             .isEmpty
         }))
       assertDesk(
-        name + " no browsing at launch", !prefs.bool(forKey: "browseConsent") && host.shelfPopover == nil)
+        name + " refuses false completion", rec["desktopReady"] as? Bool == false && !host.nativeState.complete)
       assertDesk(name + " own colors", (DeskTheme.current == .original) == (wall == "mountain"))
       assertDesk(name + " annual starts at zero", host.wishes.goals?.goals.allSatisfy { $0.count == 0 } == true)
       var occupied = host.shelf
@@ -234,7 +235,7 @@ import WebKit
     switch chapter {
     case .folders:
       plan.folders = sampleFolders
-      plan.organize = .later
+      plan.organize = .review
     case .widgets:
       plan.tools = ["hour"]
       plan.goals = studyGoals
@@ -260,16 +261,16 @@ import WebKit
     let name = chapter.rawValue
     assertDesk(
       name + " alone has correct visibility",
-      r["status"] as? String == "ready" && r["annualVisible"] as? Bool == (chapter != .folders)
+      r["status"] as? String == (chapter == .folders ? "review" : "ready") && r["annualVisible"] as? Bool == (chapter != .folders)
         && r["elementVisible"] as? Bool == (chapter == .surprise)
-        && r["folderState"] as? String == (chapter == .folders ? "later" : "off"))
+        && r["folderState"] as? String == (chapter == .folders ? "review" : "off"))
     assertDesk(
       name + " alone has no extra panels",
       host.tiles.values.filter { $0.isVisible }.count == (chapter == .folders ? 0 : 2))
     if chapter == .folders {
       for (pending, expected) in [
-        ("review", "review"), ("attention", "attention"), ("partial", "attention"), ("deferred", "ready"),
-        ("positioned", "ready"),
+        ("review", "review"), ("attention", "attention"), ("partial", "attention"), ("deferred", "attention"),
+        ("positioned", "attention"),
       ] {
         host.folderState = pending
         let receipt = try status()
@@ -277,6 +278,18 @@ import WebKit
           "folder phase " + pending,
           receipt["status"] as? String == expected && receipt["visualReady"] as? Bool == true)
       }
+      host.folderState = "attention"
+      host.nativeState.wallpaper = "review"
+      let denied = try status()
+      assertDesk("failed Finder access takes precedence over pending wallpaper",
+                 denied["status"] as? String == "attention" && denied["desktopReady"] as? Bool == false)
+      host.folderState = "positioned"
+      host.nativeState = NativeState(realFolders: 4, selected: 3, moved: 3, recorded: 3, icons: true, placed: true)
+      let proof = try status()
+      assertDesk("complete receipt requires all native results", proof["desktopReady"] as? Bool == true)
+      host.nativeState.moved = 2
+      let incomplete = try status()
+      assertDesk("skip never counts as a completed desktop", incomplete["desktopReady"] as? Bool == false)
     }
     host.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
     host.focus.retire(animated: false)

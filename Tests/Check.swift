@@ -142,6 +142,7 @@ import WebKit
         try gallery(dest, examples: examples)
         try checkRails(dest)
         try checkOrganizer(dest)
+        try checkNativeDesktop(dest)
         try await checkPort(dest, examples: examples)
         try await exercise(dest, examples: examples)
         try await runDesktops(dest, examples: examples)

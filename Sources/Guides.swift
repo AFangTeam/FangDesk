@@ -18,25 +18,42 @@ struct Guides {
     let size = NSScreen.screens.first?.frame.size ?? CGSize(width: 1920, height: 1080)
     return Guides(screen: size, safe: Place.screens.first ?? Box(origin: .zero, size: size))
   }
-  /// Keep the group centered even with a side Dock. Move in small steps before reducing the icons.
-  func folderLine(avoiding blocked: [Box]) -> [Pt] {
+  /// Keep the group centered even with a side Dock. Honor the actual Finder icon and label sizes.
+  func folderLine(avoiding blocked: [Box], finder: FinderMetrics? = nil) -> [Pt] {
     guard screen.width > 0, safe.height > 0 else { return [] }
     let base = anchors
-    let spacing = base[1].x - base[0].x
+    let center = screen.width / 2 - (finder?.labelShift ?? 0)
+    let minimum = finder?.minimumStep ?? 94
+    let spacing = max(base[1].x - base[0].x, minimum)
     let origin = min(safe.maxY - 75, base[0].y)
-    for step in [spacing, min(spacing, 132), min(spacing, 112), min(spacing, 94)] {
-      for change in [0, -16, 16, -32, 32, -48, 48, -64, 64, -80, 80, -96, 96, -112, 112, -128, 128] {
-        let y = origin + CGFloat(change)
+    let offsets: [CGFloat] = [0,-16,16,-32,32,-48,48,-64,64,-80,80,-96,96,-112,112,-128,128,-144,-160,-176,-192]
+    let steps = [spacing, min(spacing, 148), min(spacing, 132), min(spacing, 112), minimum]
+    func fits(_ line: [Pt]) -> Bool {
+      let boxes = line.indices.map { finder?.box(line[$0]) ?? FolderSlot.box(line, $0) }
+      return boxes.allSatisfy { safe.contains($0) && Place.fits($0, blocked, 8) }
+    }
+    for step in steps where step >= minimum {
+      for change in offsets {
+        let y = origin + change
         guard y >= screen.height * 0.62, y <= screen.height * 0.90 else { continue }
-        let line = (0..<4).map { Pt(x: screen.width / 2 + (CGFloat($0) - 1.5) * step, y: y) }
-        let boxes = line.indices.map { ShelfItem.box(line, $0) }
-        if boxes.allSatisfy({ safe.contains($0) && Place.fits($0, blocked, 8) }) { return line }
+        let line = (0..<4).map { Pt(x: center + (CGFloat($0) - 1.5) * step, y: y) }
+        if fits(line) { return line }
+      }
+    }
+    // Wide labels can make a single row impossible. Try two equal rows before giving up.
+    if let finder {
+      let dy = finder.box(.zero).height + 10
+      for change in offsets {
+        let y = origin + change - dy / 2
+        guard y >= screen.height * 0.58, y + dy <= screen.height * 0.91 else { continue }
+        let line = [y, y + dy].flatMap { [Pt(x: center - spacing / 2, y: $0), Pt(x: center + spacing / 2, y: $0)] }
+        if fits(line) { return line }
       }
     }
     return []
   }
 
-  /// Top-left hints are snapped to a rail. The clock, native windows and folder buttons always win.
+  /// Top-left hints are snapped to a rail. The clock, native windows and Finder icons always win.
   func rail(
     _ size: CGSize, side: CardSide = .auto, occupied: [Box], folders: [Box]? = nil,
     preferred: Pt? = nil
@@ -58,8 +75,12 @@ struct Guides {
       // Native widgets can be between grid lines. Also fit immediately above and below their edges.
       let gridCount = rows.count
       for item in protected {
-        rows.append(item.maxY + 12)
-        rows.append(item.minY - size.height - 12)
+        // Native widget bounds include an 8 pt shadow. Keep the same 16 pt visible gutter.
+        let shadow = (abs(item.width - 360) <= 3 || abs(item.width - 180) <= 3)
+          && (abs(item.height - 360) <= 3 || abs(item.height - 180) <= 3)
+        let gap: CGFloat = shadow ? 8 : 16
+        rows.append(item.maxY + gap)
+        rows.append(item.minY - size.height - gap)
       }
       if let p = preferred { rows.insert(p.y.rounded(), at: 0) }
       for (row, y) in rows.enumerated() {

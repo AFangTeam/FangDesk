@@ -76,7 +76,7 @@ import WebKit
       try test.launch(profile, prefs)
       guard let scene = test.summit.scene else { throw SetupIssue("No scene") }
       let name = mode.rawValue + " " + wallpaper.rawValue
-      assertDesk(name + " layer", test.desktop.covered == (wallpaper == .mountain))
+      assertDesk(name + " layer", !test.desktop.covered)
       assertDesk(
         name + " loaded", test.ready && test.tiles.count == 6 && test.tiles[.summit]?.isVisible == true)
       if wallpaper == .mountain && mode != .gift && scene.ridge {
@@ -146,7 +146,7 @@ import WebKit
       }
       test.summit.clear()
       test.chooseWallpaper(wallpaper == .keep ? .mountain : .keep)
-      assertDesk(name + " switch layer", test.desktop.covered == (wallpaper == .keep))
+      assertDesk(name + " switch layer", !test.desktop.covered)
       test.chooseWallpaper(wallpaper)
       test.report()
       let status =

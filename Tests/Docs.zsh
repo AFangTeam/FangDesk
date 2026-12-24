@@ -36,5 +36,12 @@ grep -Fq 'clockCentered=true' "$guide"
 grep -Fq 'retain-goals 0.4 draft' "$guide"
 grep -Fq 'fd style draft' "$guide"
 grep -Fq 'workspace=single-space' "$guide"
+grep -Fq 'fd restore' "$guide"
+grep -Fq 'desktopReady=true' "$guide"
+grep -Fq 'folderShortcuts=0' "$guide"
+for page in README.md README.zh-CN.md "$guide" docs/PROMPTS.zh-CN.md AGENTS.md;do
+  if grep -Eq 'four visual shortcuts|four illustrated shortcuts|四个分类入口|原文件留在原位|退出即还原|organize\W+later' "$page";then exit 1;fi
+done
+echo 'PASS real desktop, review and recovery instructions'
 echo 'PASS four standalone address-free prompts and pinned helper digests'
 echo 'PASS native theme, desktop guidance and gallery links'

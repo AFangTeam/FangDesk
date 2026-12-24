@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打给家里 · 两地的空档</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; display:grid; place-items:center; min-height:100vh; background:#ece8e0;
+  font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; color:#fff7e4 }
+main { position:relative; width:min(344px,100vw,100vh); aspect-ratio:1; overflow:hidden;
+  background:#152541; border-radius:6.4%; container-type:inline-size; user-select:none }
+.scene { width:100%; display:block }
+header, footer { position:absolute; left:6.4%; right:6.4% }
+header { top:5.7%; display:flex; justify-content:space-between }
+header div:first-child { color:#273152 }
+header div:last-child { text-align:right; text-shadow:0 1px 6px #17275180 }
+.place { font-size:3.7cqw; font-weight:600; letter-spacing:.06em }
+time { display:block; margin-top:1cqw; font-size:10.5cqw; line-height:1.1;
+  font-variant-numeric:tabular-nums; font-weight:550; letter-spacing:-.045em }
+footer { bottom:5.8% }
+h1 { font-size:5.7cqw; line-height:1.35; margin:0; font-weight:600; letter-spacing:.02em }
+p { margin:.9cqw 0 3.9cqw; font-size:3.7cqw; line-height:1.5; color:#becde0 }
+button { font-family:inherit; font-size:4.15cqw; font-weight:600;
+  width:100%; height:11.3cqw; display:flex; align-items:center; justify-content:center; gap:2.2cqw;
+  border:0; border-radius:7cqw; background:#ffdb9f; color:#192945; cursor:pointer; padding:0 }
+button:hover { background:#ffe7bf }
+button:focus-visible { outline:2px solid #fff; outline-offset:3px }
+button:active { background:#ffcb79 }
+button svg { width:4.7cqw; height:4.7cqw }
+button[aria-pressed=true] svg { transform:rotate(180deg) }
+</style>
+<main>
+  <!-- A postcard in two colors. The clocks use the actual dates and time zones below. -->
+  <svg class="scene" viewBox="0 0 344 226" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x2="1" y1=".35" y2=".2">
+        <stop stop-color="#ffe5b3"/><stop offset=".31" stop-color="#ffbf91"/>
+        <stop offset=".52" stop-color="#b18098"/><stop offset=".75" stop-color="#495181"/>
+        <stop offset="1" stop-color="#253661"/>
+      </linearGradient>
+      <linearGradient id="haze" x2="0" y2="1">
+        <stop offset=".32" stop-color="#ffad96" stop-opacity="0"/>
+        <stop offset=".89" stop-color="#ffb58d" stop-opacity=".96"/>
+      </linearGradient>
+      <linearGradient id="river" x2="0" y2="1">
+        <stop stop-color="#976073"/><stop offset=".28" stop-color="#4f4969"/>
+        <stop offset="1" stop-color="#152541"/>
+      </linearGradient>
+      <linearGradient id="stone">
+        <stop stop-color="#374165"/><stop offset=".63" stop-color="#374165"/>
+        <stop offset=".64" stop-color="#76526b"/>
+      </linearGradient>
+      <pattern id="lights" width="6" height="7" patternUnits="userSpaceOnUse">
+        <path stroke="#ffcd8e" d="M0 1h1.9"/><path stroke="#b39593" d="M3 4h1.6"/>
+      </pattern>
+      <path id="spark" d="M0-4 1-1 4 0 1 1 0 4-1 1-4 0-1-1Z"/>
+      <g id="turret" fill="#3b3c59">
+        <path d="M-3 0v-16l1 1 2-10 2 10 1-1V0Z"/><path d="M0-10v6" stroke="#ffbd87"/>
+      </g>
+    </defs>
+    <path fill="url(#sky)" d="M0 0h344v192H0z"/>
+    <path fill="url(#haze)" d="M0 0h344v192H0z"/>
+    <circle cx="108" cy="130" r="30" fill="#ffedbc" opacity=".34"/>
+    <circle cx="108" cy="130" r="22" fill="#fff1c6"/>
+    <path fill="#ffe2b9" opacity=".65" d="M0 102h21q7-5 13-1 11 0 12 3H0ZM58 121q11-6 17-2 7-3 14 2h11l10 2H47ZM91 141h45l14 3H80Z"/>
+    <g fill="#fff1c7">
+      <path d="M296 92a11 11 0 1 0 13 13 13 13 0 0 1-13-13"/>
+      <use href="#spark" x="197" y="27"/><use href="#spark" x="275" y="84"/><use href="#spark" x="324" y="92"/>
+      <use href="#spark" x="217" y="71"/><circle cx="258" cy="94" r="1.1"/><circle cx="312" cy="84" r=".8"/>
+      <circle cx="202" cy="53" r="1.1"/><circle cx="192" cy="78" r=".9"/><circle cx="266" cy="17" r=".8"/>
+    </g>
+    <path fill="none" stroke="#fff2d0" stroke-width="1.25" stroke-dasharray="1 5" stroke-linecap="round"
+      d="M103 97Q159 66 224 110"/>
+    <path fill="#fff7dd" d="m158 84 25-5-11 15-3-7Z"/><path fill="#b97b75" d="m169 87 14-8-12 10-2 4Z"/>
+    <!-- The far bank -->
+    <path fill="#a96670" opacity=".66" d="M0 141h9v-8h18v12h24v5h30v-13h6v11h10v7h16v10h17v-7h12v-11h9v17h22v-6h15v-9h10v7h10v-19h9v5h18v9h18v-11h23v-9h22v14h12v-9h34v52H0Z"/>
+    <path fill="#755571" d="M0 159h42v-8h11v12h37v-8h15v10h18v5h16v-6h12l4-5 4 5h7v7h19v-8h14v-9h16v-10h8v32h80v-38h41v52H0Z"/>
+    <!-- Westminster -->
+    <path fill="#3b3c59" d="M0 162h52v-6h19v6h29v24H0Z"/>
+    <path fill="url(#lights)" d="M0 164h91v19H0Z"/>
+    <use href="#turret" x="9" y="171"/><use href="#turret" x="31" y="171"/>
+    <use href="#turret" x="80" y="171"/><use href="#turret" x="97" y="171"/>
+    <path fill="url(#stone)" d="M45 185v-63h-2l5-8 5-12 1-14 1 14 5 12 5 8h-2v63Z"/>
+    <path stroke="#273452" stroke-width="2.2" d="M44 123h20m-20 17h20m-20 4h20m-15-31h10"/>
+    <circle cx="53" cy="131.5" r="6.5" fill="#ffe4ac"/>
+    <path fill="none" stroke="#794d56" stroke-linecap="round" d="M53 127v5l4 1"/>
+    <path fill="none" stroke="#e9a373" stroke-width="1.8" d="M49 148v22m5-22v22m5-22v22"/>
+    <path fill="#233553" d="M88 172h111v15h-6c0-14-30-14-30 0h-5c0-14-30-14-30 0h-5c0-14-30-14-30 0h-5Z"/>
+    <path fill="#ffc98e" d="M88 172h111v1H88Z"/>
+    <!-- Pudong -->
+    <g fill="#303554">
+      <path d="M188 185v-16h14v-21h11v-19h9v56Zm63 0v-32h12v-23l7-10 10 10v55Zm31 0v-59l12-10 9 69Zm36 0v-49h10v-10h7v-7h3v7h6v59Z"/>
+      <path d="M301 185q10-42 3-67l9-5q10 17 6 72Z"/>
+      <path d="M284 125v-8h8v8" stroke="#303554" fill="none" stroke-width="2"/>
+    </g>
+    <path fill="url(#lights)" d="M204 152h6v27h-6Zm62-20h10v46h-10Zm20-4h6v50h-6Zm20-4h8v56h-8Zm25 9h13v44h-13Z"/>
+    <path stroke="#ce8b90" stroke-width="1.4" fill="none" d="m270 120 1 57m34-55q8 17 12 48m-23-53 7 64"/>
+    <g fill="#663e62" stroke="#333354">
+      <path stroke-width="2" d="M236 84v85m-3-47v38l-9 25m15-63v38l9 25"/>
+      <path fill="none" stroke-width="4" d="M236 113v72"/>
+      <circle cx="236" cy="109" r="3.2"/><circle cx="236" cy="124" r="7"/><circle cx="236" cy="157" r="11"/>
+    </g>
+    <path stroke="#ffb883" fill="none" d="M229 124q7 4 14 0m-17 32q10 6 20 0m-19 5q9 5 18 0"/>
+    <circle cx="236" cy="84" r="1.5" fill="#ffc2a0"/>
+    <path fill="#172846" d="M0 178h44v3h49v4h101v-6h13v-6h13v7h24v-6h10v-8h17v9h6v-11h9v14h18v-8h18v-12h14v10h8v22H0Z"/>
+    <path fill="url(#river)" d="M0 188h344v38H0Z"/>
+    <path stroke="#ffc48d" stroke-linecap="round" stroke-dasharray="1 7 3 2 4 7" d="M-2 183h86m129 0h152"/>
+    <g fill="none" stroke-linecap="round">
+      <path stroke="#e3977c" d="M10 193h26m11 0h17m-9 4h15m27-5h36m-58 8h18m-57 3h21m156-9h16m9 4h10m11-6h13m40 4h33"/>
+      <path stroke="#ffcf90" d="M49 194h9m47-1h14m-20 4h13m-1 4h6m-12 4h3m118-13h17m-11 5h6m-12 4h15m-6 5h6m51-14h10m-3 6h6"/>
+      <path stroke="#99768a" d="M8 207h11m56-2h22m16 6h15m39-8h26m-41-12h26m12 6h13m52 9h9m27-3h23m-93 9h11"/>
+    </g>
+  </svg>
+  <header aria-label="两地时间">
+    <div><span class="place"></span><time></time></div>
+    <div><span class="place"></span><time></time></div>
+  </header>
+  <footer>
+    <div aria-live="polite"><h1></h1><p></p></div>
+    <button type="button" aria-pressed="false"><span></span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2 8h12m-5-5 5 5-5 5"/></svg>
+    </button>
+  </footer>
+</main>
+<script>
+// Fictional routines, same each day. All times are local to the named city.
+// Changing the two windows or zones never requires sharing a real calendar.
+const minutes = 20;
+const cities = [
+  {name:"伦敦", zone:"Europe/London", start:11*60+30, end:14*60},
+  {name:"上海", zone:"Asia/Shanghai", start:18*60+30, end:21*60+30}
+];
+const minute = 60000;
+const clocks = cities.map(city => new Intl.DateTimeFormat("en-GB", {
+  timeZone:city.zone, hourCycle:"h23", year:"numeric", month:"2-digit",
+  day:"2-digit", hour:"2-digit", minute:"2-digit"
+}));
+function localTime(clock, instant) {
+  const parts = {};
+  for (const part of clock.formatToParts(instant)) parts[part.type] = part.value;
+  return {
+    day:Date.UTC(+parts.year, +parts.month-1, +parts.day),
+    shortDate:+parts.month + "月" + +parts.day + "日",
+    time:parts.hour + ":" + parts.minute,
+    mins:Number(parts.hour)*60 + Number(parts.minute)
+  };
+}
+function fits(start) {
+  return cities.every((city,i) => {
+    const first = localTime(clocks[i],start);
+    const last = localTime(clocks[i],start + minutes*minute);
+    return first.day === last.day && first.mins >= city.start && last.mins <= city.end;
+  });
+}
+// Search absolute instants. The two places may change their UTC offsets on different days.
+function nextTime(now, skipToday) {
+  const day = localTime(clocks[0],now).day;
+  const step = 15*minute;
+  for (let t = Math.ceil(now/step)*step; t <= now + 48*60*minute; t += step) {
+    if (skipToday && localTime(clocks[0],t).day === day) continue;
+    if (fits(t)) return t;
+  }
+  return null;
+}
+const button = document.querySelector("button");
+const labels = document.querySelectorAll(".place"), times = document.querySelectorAll("time");
+let preview = false;
+let slot = null;
+const availableNow = now => fits(now) && fits(Math.ceil(now/minute)*minute);
+function render() {
+  const now = Date.now();
+  const here = localTime(clocks[0],now), home = localTime(clocks[1],now);
+  const available = availableNow(now);
+  // Keep a suggestion stable until that time arrives, then show the live clocks again.
+  if (preview && slot !== null && slot <= now) { preview = false; slot = null; }
+  const late = home.mins >= cities[1].end || home.mins < 7*60;
+  cities.forEach((city,i) => {
+    const local = localTime(clocks[i],slot ?? now);
+    const when = local.day === here.day ? "今天" : local.day === here.day + 86400000 ? "明天" : local.shortDate;
+    labels[i].textContent = city.name + " · " + when;
+    times[i].textContent = local.time;
+  });
+  const lunch = slot !== null && localTime(clocks[0],slot).mins >= 11*60 && localTime(clocks[0],slot).mins < 14*60;
+  document.querySelector("h1").textContent = preview
+    ? slot ? (lunch ? "趁午休，打个电话吧" : "这个时间适合打回家") : "这两天的作息对不上"
+    : available ? "现在刚好能聊一会儿" : late ? "家里已经很晚了" : "想听听家里的声音？";
+  document.querySelector("p").textContent = preview && !slot ? "试试调整两地的时间段"
+    : (preview ? localTime(clocks[0],slot).shortDate + " · " : "") + "按两地作息估算，留出 " + minutes + " 分钟";
+  button.querySelector("span").textContent = preview ? "回到现在" : available ? "看看明天" : "找个时间打回家";
+  button.setAttribute("aria-pressed",String(preview));
+}
+function toggle() {
+  const now = Date.now();
+  preview = !preview;
+  slot = preview ? nextTime(now,availableNow(now)) : null;
+  render();
+}
+button.addEventListener("click",toggle);
+window.addEventListener("fangdeskactivate",event => { event.preventDefault(); toggle(); });
+document.addEventListener("visibilitychange",render);
+function tick() {
+  render();
+  setTimeout(tick,minute - Date.now()%minute + 20);
+}
+tick();
+</script>
+</html>

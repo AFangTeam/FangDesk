@@ -281,3 +281,36 @@ let studyGoals = [
     assertDesk("shelf stays visible \(w)", guide.shelf.allSatisfy { guide.safe.contains($0) })
   }
 }
+
+// Exercise the example with the same WebKit sandbox as a real card, without showing a panel.
+@MainActor func checkCallHome(_ dest: URL, examples: URL) async throws {
+  let card = try HTMLCard(
+    examples.appendingPathComponent("CallHome.html"), Box(origin: .zero, size: CardSize.large.points),
+    definition: CardSpec(file: "CallHome.html", size: .large))
+  defer { card.stop() }
+  try await waitForCard(card)
+  let cases = [
+    ("2026-12-24T16:12:00Z", "16:12 / 00:12", "11:30 / 19:30"),
+    ("2027-03-27T12:10:00Z", "12:10 / 20:10", "11:30 / 18:30"),
+    ("2027-10-30T12:10:00Z", "13:10 / 20:10", "11:30 / 19:30"),
+  ]
+  for (iso, live, next) in cases {
+    let values = try await card.web.callAsyncJavaScript(
+      """
+      const read = () => [...document.querySelectorAll("time")].map(x => x.textContent).join(" / ");
+      Date.now = () => Date.parse(iso);
+      document.dispatchEvent(new Event("visibilitychange"));
+      const a = read();
+      document.querySelector("button").click();
+      const b = read();
+      const linked = !window.dispatchEvent(new CustomEvent("fangdeskactivate",{cancelable:true}));
+      return [a,b,linked ? read() : "unhandled"];
+      """, arguments: ["iso": iso], in: nil, contentWorld: .page)
+    assertDesk("CallHome clocks, suggested overlap and return at \(iso)", values as? [String] == [live,next,live])
+    if iso == cases[0].0 {
+      let snap = try await card.web.takeSnapshot(configuration: nil)
+      try NSBitmapImageRep(data: snap.tiffRepresentation!)!.representation(using: .png, properties: [:])!
+        .write(to: dest.appendingPathComponent("call-home.png"))
+    }
+  }
+}

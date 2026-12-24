@@ -1,8 +1,16 @@
-# Design for this person
+# Authoring for the prebuilt app
 
-Use [AGENT_START.md](AGENT_START.md) for setup. Start from one friction point and one thing they wish they did more often. A ten-second action they will repeat beats a dashboard of things they already know. Reuse a FangDesk2027 control if it does the job. Acknowledge what you remembered without printing private history. With no prior context, choose sensible neutral defaults and skip further design questions.
+For an open-ended request, start with [creative freedom](FREE.md). This page describes the optional v0.8 app interface. Choose the parts you need. A personal widget can also run independently.
 
-**Spend tokens on the decision.** Which moment? What can a click change? How does the viewer know it worked? What would feel like encouragement on a difficult day? Let the host handle the layout, time, theme, storage and reveal. Reuse one template, change the interaction, then test it. A repriced or relabeled static demo does not count as a new tool.
+For a single card on a clean profile, see [CallHome.json](../Example/CallHome.json) and [CallHome.html](../Example/CallHome.html). With the [verified helpers](AGENT_START.md) and those two example files in your working directory, try the following local dry run. It installs nothing.
+
+```sh
+/bin/zsh -f scripts/setup.zsh fresh CallHome.json call-draft
+cp CallHome.html call-draft/Widgets/
+/bin/zsh -f scripts/setup.zsh validate call-draft
+```
+
+Expect `gift keep 1 widgets`. To add your own card to an existing profile, use `prepare` with just the new card, `scope:"widgets"` and the existing wallpaper. Leave out `tools`, `fill` and `layout` to preserve prior settings. Follow the setup guide to validate, install, verify and switch back.
 
 ## One answer file
 
@@ -16,7 +24,7 @@ The viewer checks a single local list of whole top-level directories and loose f
 
 FangDesk2027 reads icon sizes and label direction, respects other windows and Finder icons, and can split a wide row in two. Do not change Finder or Space settings. Never supply `shortcut`, create a folder overlay or run a shell move.
 
-### 2 · A useful click and a goal beyond work
+### 2 · Widgets with or without the annual card
 
 ```json
 {"scope":"widgets","mode":"create","wallpaper":"keep",
@@ -24,9 +32,9 @@ FangDesk2027 reads icon sizes and label direction, respects other windows and Fi
  "tools":["hour"],"cards":[{"file":"Rest.html","size":"1x1"}]}
 ```
 
-Three distinct goals, titles ≤20 characters (shorter than eight reads best), integer target 1–99999, count from zero to target. Put the most meaningful one first. Include at least one life goal. Use truthful counts. This interactive wish card is supplied by the host. The optional `year` card tracks elapsed time separately.
+The built-in wish card uses three distinct goals with titles ≤20 characters, integer targets of 1–99999 and truthful counts from zero to target. If shown, lead with the most meaningful goal. The helper supplies starter data when omitted. To hide the card use `"layout":{"omit":["wishes"]}` without a linked `progress` action. The optional `year` card tracks elapsed time separately.
 
-Use `fd catalog` for built-in `tools` and sizes. For goals and HTML alone choose `"tools":[],"fill":[]`. Creative widgets need at least one tool or card. Default to a single useful counterpart to the wish card, then add at most one or two if justified. Preserve negative space. The host balances left and right, keeping the center and real folders clear on the selected desktop. Use [the built-in theme interface](THEMES.md) to adapt native controls before considering new HTML. Optional `side` is `auto`, `left` or `right`. For specific positions use [layout hints](LAYOUT.md).
+Use `fd catalog` for built-in `tools` and sizes. For HTML without stock tools or automatic fillers choose `"tools":[],"fill":[]`. The app’s custom widget chapter accepts built-ins, HTML or both and requires at least one tool or card. The host balances left and right, keeping the center and real folders clear on the selected desktop. The [theme interface](THEMES.md) can adapt native controls. Optional `side` is `auto`, `left` or `right`. For specific positions use [layout hints](LAYOUT.md).
 
 | FangDesk2027 key | Actual window in points | Working example |
 |---|---|---|
@@ -43,7 +51,7 @@ Use inline HTML, CSS, SVG and JavaScript. Native type, one legible number or ver
 
 `await FangDesk.load()` returns JSON or `null`. `await FangDesk.save(value)` persists ≤16 KiB of JSON per filename. Handle rejects without showing false success. Use `textContent` for dynamic data. Test the empty case, click, undo and reopen. For an authorized existing project read [PROJECTS.md](PROJECTS.md).
 
-### 3 · Something worth opening tomorrow
+### 3 · The optional wallpaper chapter
 
 ```json
 {"scope":"surprise","mode":"gift","wallpaper":"keep","motif":"auto",

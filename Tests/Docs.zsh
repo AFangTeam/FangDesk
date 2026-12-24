@@ -18,6 +18,27 @@ done
 guide=docs/AGENT_START.md
 [[ "$prompts[4]" == "用 GitHub 上的 AFangTeam/FangDesk2027，帮我配好阿方同款 Mac 桌面。" ]]
 grep -Fqx "> $prompts[4]" "$guide"
+for request in '用 GitHub 上的 AFangTeam/FangDesk2027，帮我配一套适合我的 Mac 桌面。' '参考 GitHub 上的 AFangTeam/FangDesk2027，凭你对我的了解，做些真正能帮到我、让我惊喜的小组件。';do
+  for page in docs/PROMPTS.zh-CN.md README.zh-CN.md "$guide";do
+    grep -Fqx "> $request" "$page"
+  done
+done
+for page in AGENTS.md README.zh-CN.md docs/PROMPTS.zh-CN.md "$guide" scripts/choose.js;do
+  grep -Fq '让 Agent 自由创作，给我惊喜' "$page"
+done
+grep -Fqx 'MIT License' LICENSE
+grep -Fq 'Copyright (c) 2026 AFangTeam' LICENSE
+for page in README.md README.zh-CN.md NOTICE.md;do
+  grep -Fq '(LICENSE)' "$page"
+  if grep -Ei '供评估使用|暂未选定|available for evaluation|no separate open-source' "$page";then exit 1;fi
+done
+for page in README.md README.zh-CN.md;do
+  grep -Fq '(docs/FREE.md)' "$page"
+  for image in docs/call-home{,-next}.png;do
+    [[ -s "$image" ]] && grep -Fq "$image" "$page" || exit 1
+  done
+done
+echo 'PASS distinct prompts for choosing a route and free creation, example previews and MIT notices'
 grep -Eq '^src=https://raw\.githubusercontent\.com/AFangTeam/FangDesk2027/[0-9a-f]{40}$' "$guide"
 grep -Fqx 'readonly project=FangDesk2027' scripts/setup.zsh
 grep -Fqx 'readonly repository="https://github.com/$owner/$project"' scripts/setup.zsh

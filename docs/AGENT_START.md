@@ -1,23 +1,48 @@
 # FangDesk2027 · v0.8.0 · setup on the viewer’s Mac
 
-Use the viewer’s language. You need an agent with local execution, a GUI session on macOS 14+ and access to AFangTeam/FangDesk2027. Tell them this test app is ad hoc signed and lacks Apple notarization. Stop at system dialogs or failed integrity checks. No cloning, source build, administrator privileges, package manager, developer tools or model key. Never remove quarantine, change system settings directly, scan private directories or grant permissions.
+## Choose by intent
 
-The project is **FangDesk2027**. The pinned helpers below download the original v0.8.0 asset `FangDesk-0.8.0-macOS.zip` from the renamed repository. Keep `~/Applications/FangDesk 0.8.app`, `~/Library/Application Support/FangDesk/Series7/` and its recovery journal in place. A repository rename needs no reinstall or migration.
+Use the viewer’s language. Preserve choices already made. On a general request like the one below, offer three choices with the rough token estimates. Use your question UI or the optional `fd ask` helper below, just once.
 
-## Match their one sentence
+> 用 GitHub 上的 AFangTeam/FangDesk2027，帮我配一套适合我的 Mac 桌面。
+
+| Full setup | What the viewer chooses | Estimated tokens |
+|---|---|---|
+| ① 阿方同款 · `classic` | Original mountain wallpaper, sun, prompter, widgets and layout in one pass | Low · 3–8k |
+| ② 改造我的桌面 · `create` | Adapt the existing tools to my wallpaper and routine | Medium · 5–15k+ |
+| ③ 让 Agent 自由创作，给我惊喜 · `gift` | Use what you know about me. Make widgets that genuinely help me and might surprise or move me. FangDesk2027 is just a reference. | High · 12–40k+ |
+
+For ② or ③ on a whole desktop, offer **保留当前壁纸** (`keep`), **从 Mac 选择一张图片** (`image`) or **阿方同款山景** (`mountain`) if undecided. Recommend keep for rotating wallpapers. Skip further design questions. These are unmeasured planning estimates. Integrations and revisions can cost more.
+
+### ③ or an explicit request for creative freedom
+
+> 参考 GitHub 上的 AFangTeam/FangDesk2027，凭你对我的了解，做些真正能帮到我、让我惊喜的小组件。
+
+Start from the person. Use shared memories they permit, or the current request if there is no history. Choose the purpose, appearance, number, interaction and implementation yourself. You can reuse any relevant parts, build from scratch or work outside the app. The defaults below apply only to the parts of the prebuilt app you choose. No required template, life goal, clock, sky object or 2027 ending. [Short guide and source links](FREE.md)
+
+Deliver a working result. Try the interaction and explain how it helps and how to undo it. A stock install or a `ready` receipt alone cannot demonstrate personalization. If they requested a whole desktop, still honor the wallpaper, original widgets and reversible Finder work. If they only requested a widget, leave the rest alone. Never copy conversation history into a widget, a prompt file or this repository. Keep sensitive information off screen and obtain permission for private data, screenshots and real changes.
+
+If the widget runs independently, you can skip the app instructions. To combine it with just the app’s Finder work, use `scope:"folders"`, `mode:"classic"`, `organize:"review"` and the chosen wallpaper in a fresh plan. This leaves the clock and stock cards out. For an existing FangDesk profile, extend it with `prepare` so earlier work stays intact.
+
+### ② or a request to adapt the current desktop
+
+Keep the existing widgets. Fit useful tools to their wallpaper and routine with the [theme](THEMES.md) and [layout](LAYOUT.md) controls. For the full app use `scope:"all"`, `mode:"create"` and the chosen wallpaper.
+
+### ① or a request for AFang’s complete setup
 
 > 用 GitHub 上的 AFangTeam/FangDesk2027，帮我配好阿方同款 Mac 桌面。
 
 This request already selects the complete classic setup. Use `scope:"all"`, `mode:"classic"`, `wallpaper:"mountain"`, `workspace:"merge"` and `organize:"review"`. Skip the style and wallpaper questions. Keep the local file review and macOS permissions under the viewer’s control.
 
-| Intent | Scope | Route and illustrative setup cost |
-|---|---|---|
-| 一次配好 · whole desktop | `all` | Offer three routes only if the viewer has not chosen one |
-| 先捋顺 · 3–5 real Finder folders | `folders` | `classic` · low · ~3–8k tokens |
-| 写组件 · practical tool and a life goal | `widgets` | `create` · medium · ~5–15k+ |
-| 藏彩蛋 · everyday object and focus finale | `surprise` | `gift` · high · ~12–40k+ |
+### Requests for a video chapter
 
-A single chapter adds only its scope. Widgets and surprise share one set of 2027 goals. Token ranges are unmeasured full-route budgets, not limits. Integrations and retries cost extra. The host spends no tokens in daily use.
+Each chapter adds only its scope. `folders` uses `classic` for 3–5 real Finder folders. `widgets` uses `create` for the video’s tool and life goal. `surprise` uses `gift` for the wallpaper interaction and focus finale. The third **chapter** is independent of the third **setup choice**. The app shares 2027 goals across the last two chapters.
+
+## When using the prebuilt app
+
+Use a local agent with file and command access in a macOS 14+ GUI session. The app works offline without model tokens. It needs no Xcode, clone, package manager or administrator access. Tell the viewer it is ad hoc signed and lacks Apple notarization. Stop at system dialogs or failed integrity checks. Never remove quarantine, change system settings directly, scan private directories or grant permissions.
+
+The helpers download the original v0.8.0 asset `FangDesk-0.8.0-macOS.zip`. Keep `~/Applications/FangDesk 0.8.app`, `~/Library/Application Support/FangDesk/Series7/` and its recovery journal in place. A repository rename needs no reinstall or migration.
 
 ## Fetch only the helpers
 
@@ -27,7 +52,7 @@ Run in one fresh shell. Keep the printed working directory private for later ste
 set -eu
 umask 077
 work=$(mktemp -d "${TMPDIR:-/tmp}/FangDeskSetup.XXXXXXXX")
-src=https://raw.githubusercontent.com/AFangTeam/FangDesk2027/5e02730bb179afcf334613a6f144c4336ba8ad96
+src=https://raw.githubusercontent.com/AFangTeam/FangDesk2027/59609f43803504622772cf853351ca450fd74a6b
 cd "$work"
 mkdir scripts
 for name in setup.zsh plan.js choose.js; do
@@ -35,9 +60,9 @@ for name in setup.zsh plan.js choose.js; do
     "$src/scripts/$name" -o "scripts/$name"
 done
 /usr/bin/shasum -a 256 -c - <<'SUMS'
-8eea4ad86fbdf8b2647dbcb2ea38e578894a9c0037d85d1e2e184493993e9d46  scripts/setup.zsh
-b2095a47d442834e6b30035e3e74a4773ab5b4ad3070c536cb4fbdab761e6b8e  scripts/plan.js
-4c145519fd9e1bc1870676c9149ddbec9347a24ad234ba221d10a9183917f16d  scripts/choose.js
+66f8d94514a254f26dc2e80b3cf4e5e53d651d280e8bce8d5f216bd27e3988d2  scripts/setup.zsh
+3d377b0d4f753f8724bebf6cb31636455bd598c066e544c1d0d7f075d10f7709  scripts/plan.js
+3c1b7f91bc4bfb163b4faaacf321e99011c7031dd5bced0067fd251da7c0d015  scripts/choose.js
 SUMS
 pwd
 /bin/zsh -f scripts/setup.zsh summary
@@ -45,14 +70,11 @@ pwd
 
 In this directory `fd` below means `/bin/zsh -f scripts/setup.zsh`. Summary omits personal text. Read `fd catalog` for a compact list of roles, sizes, tools, fill choices, center actions and marks. This command does not look at desktop contents. Preserve settled choices and original filenames on subsequent chapters.
 
-## Make only the choices that matter
+## Interview helper and desktop review
 
-Default to `workspace:"merge"` on this regular desktop. Run `fd inspect > geometry.json` locally for visible widget rectangles, without screenshots. For an undecided viewer, use your own question UI **or** capture the output of `fd ask zh all > answers.json` (substitute `en` or one chapter as needed). Stop on cancellation or `cancelled:true`. Never ask twice. Keep earlier answers for later chapters.
+For an undecided viewer, `fd ask zh all > answers.json` implements the choices above (or use `en` or a chapter name). Skip it if you used your own UI. Stop on cancellation or `cancelled:true`. A full third choice returns a short, fixed `agentBrief` for you to read. It contains no history. Follow the creative intent before choosing tools. The helpers discard this field when building the app profile. A draft’s `agentNote` reminds you to test your creation separately.
 
-1. For a full setup without a chosen route, offer **阿方同款** (`classic`, low, ~3–8k), **改造我的桌面** (`create`, medium, ~5–15k+) and **让 Agent 自由创作** (`gift`, high, ~12–40k+). Full classic applies the original mountain image, sun, prompter and card styling in one pass. Skip the wallpaper question for that option.
-2. Otherwise offer **保留当前壁纸** (`keep`), **从 Mac 选择一张图片** (`image`, opens a file picker) and **阿方同款山景** (`mountain`). Reuse a settled answer. Recommend keep for rotating or dynamic wallpapers. No more design questions.
-
-Existing widgets stay put. The app remeasures the target desktop. Where the viewer has already identified a tool, omit the duplicate with `"layout":{"omit":["calendar"]}`, for example. No screenshots by default. Read [LAYOUT.md](LAYOUT.md) for optional authorized crops, explicit reorganization or a new regular Space. Request a new Space only if the viewer asks for one. All Spaces share Desktop files.
+Default to `workspace:"merge"` on this regular desktop. Run `fd inspect > geometry.json` locally for visible widget rectangles, without screenshots. Existing widgets stay put. The app remeasures the target desktop. Where the viewer has already identified a tool, omit the duplicate with `"layout":{"omit":["calendar"]}`, for example. No screenshots by default. Read [LAYOUT.md](LAYOUT.md) for optional authorized crops, explicit reorganization or a new regular Space. Request a new Space only if the viewer asks for one. All Spaces share Desktop files.
 
 Tell the viewer in advance that the app will show real moves and any wallpaper change in one local checklist. The app classifies by local names, types and a limited first-level extension sample in ambiguous directories. Eligible top-level folders and files start checked. Moving changes paths, may sync via iCloud and may break project references. They can uncheck items, exclude folders and possible assets, adjust a destination or cancel. Desktop pictures are off by default. In that same review the viewer can request a preview of up to five pictures from checked files and the first level of checked folders. They select individual photos and confirm once. Never open the preview or pick pictures for them. Never confirm on their behalf. Do not list filenames or use shell commands to move files yourself. Desktop access and Finder automation prompts belong to the viewer. A minimal classic answer follows.
 
@@ -62,12 +84,12 @@ Tell the viewer in advance that the app will show real moves and any wallpaper c
  "words":["表达","好奇","呼吸","出发"]}
 ```
 
-## Design once
+## Configure the app features you chose
 
 - For `all` and `folders` use `organize:"review"`. Aim for **only 3–5 real directories**, centered toward the bottom. Use this person’s words. Leave out `folders` for the host to choose the count and merge related types locally. Supply `categoryNames` for likely roles based on permitted context. If a workflow is already clear, give [3–5 explicit categories](TOOLKIT.md) instead, with matching groups, keywords or extensions. No `shortcut`. Existing recovery records keep their physical categories until restored.
-- For `widgets` or `all`, choose the most useful `tools` first. `fill` is a ranked optional list for free space. Include `photo` in either list to try the viewer’s own work. Omit duplicates via `layout.omit`. Never put example photos in the installed profile. The host skips empty albums. Use `fill:[]` if the viewer wants open space. [Tools and examples](TOOLKIT.md)
-- In create mode adapt existing tools to the wallpaper and routine with [theme defaults](THEMES.md). In gift mode build one genuinely useful [local HTML tool](AUTHORING.md) or a new interaction. Connect a [local project](PROJECTS.md) only with permission. Keep a useful daily action and a real life goal. Aim for balanced occupied rails including existing widgets. Leave space for the picture.
-- For the [center](SKY.md) use `motif:"auto"`, one useful action and one time display on the main axis. The host chooses a compatible mark. Set three realistic goals at zero and four words of 1–4 characters from permitted context. No memory means neutral starters and no fabricated history. Customize from there. No second clock, drawings, stickers or captions.
+- For `widgets` or `all`, choose relevant built-ins (`tools`), custom `cards` or both. `fill` is a ranked optional list for free space. Include `photo` in either list to try the viewer’s own work. Omit duplicates via `layout.omit`. Never put example photos in the installed profile. The host skips empty albums. Use `fill:[]` if the viewer wants open space. [Tools and examples](TOOLKIT.md)
+- In create mode adapt existing tools to the wallpaper and routine with [theme defaults](THEMES.md). You can add [local HTML tools](AUTHORING.md) or connect a [local project](PROJECTS.md) with permission. For an isolated personal widget see the [card-only plan](../Example/CallHome.json). Aim for balanced occupied rails including existing widgets. Leave space for the picture.
+- If you use the app’s [clock chapter](SKY.md), use `motif:"auto"`, one useful action and one time display on the main axis. The host chooses a compatible mark. Set three realistic goals at zero and four words of 1–4 characters from permitted context. No memory means neutral starters and no fabricated history. Customize from there. No second clock, drawings, stickers or captions.
 
 ## Prepare, install, check
 

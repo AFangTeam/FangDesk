@@ -1,8 +1,10 @@
 # FangDesk2027
 
-[简体中文](README.zh-CN.md) · [Cross-Mac test build](https://github.com/AFangTeam/FangDesk2027/releases/latest) · [中文提示词](docs/PROMPTS.zh-CN.md) · [Setup for agents](docs/AGENT_START.md)
+[简体中文](README.zh-CN.md) · [Cross-Mac test build](https://github.com/AFangTeam/FangDesk2027/releases/latest) · [中文提示词](docs/PROMPTS.zh-CN.md) · [Setup for agents](docs/AGENT_START.md) · [MIT](LICENSE)
 
-Aim for just **3–5 real Finder folders** on your Mac desktop. Keep whole projects together and give loose files a home. The folders stay searchable after you quit. FangDesk2027 reports protected or unchecked items that remain.
+Recreate AFang’s desktop or give your agent creative freedom to build something for you. The code, examples and guides are open for reuse, including commercial projects.
+
+The prebuilt app aims for just **3–5 real Finder folders** on your Mac desktop. Keep whole projects together and give loose files a home. The folders stay searchable after you quit. FangDesk2027 reports protected or unchecked items that remain.
 
 Click the sun to focus. Drop a draft on it to rehearse. Finish a session and four words your agent picked for you appear over the mountains.
 
@@ -10,21 +12,23 @@ Click the sun to focus. Drop a draft on it to rehearse. Finish a session and fou
 
 ## Give your agent one sentence
 
-Use an agent with GitHub access, local file editing and shell execution on macOS 14 or later. The prebuilt Apple silicon and Intel app needs no Computer Use, Xcode, Command Line Tools, Git, Node, Python or model key for ordinary setup. Daily use works offline after you close your agent. Most app controls are in Chinese.
+To choose between three approaches, start here.
+
+> Use AFangTeam/FangDesk2027 on GitHub to set up a Mac desktop that suits me.
+
+For the complete setup in the video, skip straight to this prompt.
 
 ```text
 Use AFangTeam/FangDesk2027 on GitHub to set up my Mac desktop like AFang’s.
 ```
 
-For a personalized setup, use this sentence instead.
-
-> Use AFangTeam/FangDesk2027 on GitHub to sort my existing desktop folders and loose files into 3–5 real Finder folders with undo, keep my widgets and build my 2027 Mac desktop around my work, the photos I choose and my habits.
+Use an agent with GitHub access, local file editing and shell execution on macOS 14 or later. The prebuilt Apple silicon and Intel app needs no Computer Use, Xcode, Command Line Tools, Git, Node, Python or model key for ordinary setup. Daily use works offline after you close your agent. Most app controls are in Chinese. Independent projects may have their own requirements.
 
 | Choose once | What you get | Estimated setup tokens |
 |---|---|---|
 | AFang’s setup | Original mountains, sun, prompter, widget style and arrangement in one pass, with your own categories, goals and words | Low · ~3–8k |
 | Tailor my widgets | Your wallpaper or the mountains. Keep the built-in controls and change their colors, illustrations, backgrounds, sizes and positions | Medium · ~5–15k+ |
-| Agent originals | A tool or interaction based on your routines, a life goal and a personal action for a detail in the wallpaper | High · ~12–40k+ |
+| Let my agent surprise me | Your agent draws on shared memories to make widgets that genuinely help you and might move you. It chooses what to make and how. This project is just a reference | High · ~12–40k+ |
 
 These are unmeasured planning estimates. Context, revisions and integrations change the cost. Daily use of the host consumes no model tokens. A connected project may have its own costs.
 
@@ -32,7 +36,21 @@ The GitHub project is now **FangDesk2027**. The current download and menu bar st
 
 **First open.** This test build is ad hoc signed and has no Apple notarization. macOS may block it. The installer verifies the release checksum and signature integrity. Review [Apple’s guidance](https://support.apple.com/en-us/102445) and decide for yourself. Leave security protections on.
 
-**Asking for AFang’s setup selects the classic route and mountain wallpaper.** The other two routes ask which wallpaper to use. Keep your current one, select a local picture or use AFang’s mountains. Your agent handles colors, layout and personal details. A new Mac can start with neutral defaults.
+**Asking for AFang’s setup selects the classic route and mountain wallpaper.** The other two routes ask which wallpaper to use. Keep your current one, select a local picture or use AFang’s mountains. Your agent handles the design. It uses only memories you permit or the current request if you have no shared history. FangDesk does not read your chats.
+
+## What could your agent make?
+
+To go straight to a personal widget, try this.
+
+> Use AFangTeam/FangDesk2027 on GitHub as a reference and surprise me with widgets that help me, based on what you know about me.
+
+Imagine telling your agent, “By the time I finish work in London and think of calling home, everyone in Shanghai is asleep.”
+
+Your agent could find 20 minutes when your lunch break overlaps with your family’s evening. One click shows that tomorrow at 11:30 in London works out to 19:30 in Shanghai in this winter example.
+
+<p><img src="docs/call-home.png" width="312" alt="London at 16:12 and Shanghai just after midnight"> <img src="docs/call-home-next.png" width="312" alt="A call suggested during a London lunch break and Shanghai evening"></p>
+
+This fictional example runs in a browser from [one HTML file](Example/CallHome.html). It uses example routines, never reads a calendar or places a call, and stays out of default installs. Your agent can [borrow code](docs/FREE.md), change the interaction or build independently.
 
 ## Same request, different desktops
 
@@ -77,7 +95,7 @@ Two optional paths are available by request.
 <details>
 <summary>For setup agents · install and verify</summary>
 
-Start with [the short guide](docs/AGENT_START.md). Use the pinned prebuilt route. Share the token estimates and retain previous answers. Read [layout controls](docs/LAYOUT.md), [theme options](docs/THEMES.md) or [custom tools](docs/AUTHORING.md) as needed. Use a single local review for real changes. Keep screenshot consent, macOS dialogs, system widget changes and real file moves under viewer control.
+Start with [the short guide](docs/AGENT_START.md). Honor [creative freedom](docs/FREE.md) on the third choice. Use the pinned helpers for the prebuilt app. Share the token estimates and retain previous answers. Read [layout controls](docs/LAYOUT.md), [theme options](docs/THEMES.md) or [custom tools](docs/AUTHORING.md) as needed. Use a single local review for real changes. Keep screenshot consent, macOS dialogs, system widget changes and real file moves under viewer control.
 
 </details>
 
@@ -107,7 +125,7 @@ Use AFangTeam/FangDesk2027 on GitHub to fit tools around my wallpaper and existi
 
 Try “Give my calendar a pale sea-green background with a moon and move it left. Keep my events.” Your agent can edit [a small theme file](docs/THEMES.md) while you try the controls. Ask for revisions in **one live preview**. Keep or undo the look. The menu also lets you switch back to the last appearance and layout without rolling back your progress.
 
-The three Mac-style footprints are 164 × 164, 344 × 164 and 344 × 344 points. The app uses desktop panels outside WidgetKit. Your agent can also write [an offline HTML widget](docs/AUTHORING.md), such as [a reading log and a break timer](docs/creative.jpg), or connect a [local project you approve](docs/PROJECTS.md).
+In the prebuilt app, the three Mac-style footprints are 164 × 164, 344 × 164 and 344 × 344 points. The app uses desktop panels outside WidgetKit. Your agent can also write [an offline HTML widget](docs/AUTHORING.md), such as [a reading log and a break timer](docs/creative.jpg), or connect a [local project you approve](docs/PROJECTS.md).
 
 ### 3 · Make the wallpaper do something
 
@@ -137,4 +155,8 @@ Let the timer reach zero. **2027 and four personal words appear directly** for a
 
 Quit the older app first. Version 0.8 reuses the local 0.7 categories and recovery record. The next review can collect folders left behind by 0.7. To change those categories, finish recovery first. Continue organizing and restoring with 0.8 after upgrading. With your permission your agent can carry over wishes and counts from versions 0.2 through 0.6. Your original setup stays available. [Try another Mac or recover a setup](docs/TESTING.md).
 
-Gallery images use sample inputs and illustrate Finder icon sizes and labels. The two night skies in the six-detail grid are illustrated test images evaluated by the same local selector. The other four use repository test photos. The four extra scenes use illustrated test inputs. Screen size, scene recognition and typefaces affect the result. AFang’s private workbench, live studio and 3D desk are excluded. The source and test build are available for evaluation. No separate open-source license has been selected. [Credits and terms](NOTICE.md)
+Gallery images use sample inputs and illustrate Finder icon sizes and labels. The two night skies in the six-detail grid are illustrated test images evaluated by the same local selector. The other four use repository test photos. The four extra scenes use illustrated test inputs. Screen size, scene recognition and typefaces affect the result. AFang’s private workbench, live studio and 3D desk are excluded.
+
+## License
+
+The original code, examples and accompanying documentation are available under the [MIT License](LICENSE). You may modify, distribute and sell them. Retain the copyright and permission notices. Third-party photos keep their own terms. [Photo credits and terms](NOTICE.md)

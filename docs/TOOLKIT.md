@@ -1,5 +1,7 @@
 # Build a personal desktop with the prebuilt app
 
+These are the app’s built-ins. [Free creation](FREE.md) can use any of them or work independently.
+
 Use [the setup guide](AGENT_START.md) for the interview and pinned download. The viewer chooses creative freedom and, when needed, wallpaper. The agent proposes the rest from permitted context. Run `fd catalog` for keys, sizes, related actions and scene hints without inspecting a desktop.
 
 ## Let the Mac decide how many folders
@@ -67,7 +69,7 @@ Use the action and motif only with the surprise chapter. Use tools and fill only
 | `rest` | Long screen sessions | Start or end a 60-second break |
 | `milestone` | A date the viewer cares about | Edit title and day. Defaults to Saturday |
 
-A known date can use `"milestone":{"title":"第一次展览","date":"2027-04-10"}`. Avoid invented dates. Retain `hour`, `year`, `calendar` or `photo` when they already fit. Use [HTML or approved integrations](AUTHORING.md) for a missing behavior. Use one [compatible center mark](SKY.md). The clock stays centered.
+A known date can use `"milestone":{"title":"第一次展览","date":"2027-04-10"}`. Avoid invented dates. Retain `hour`, `year`, `calendar` or `photo` when they already fit. Use [HTML or approved integrations](AUTHORING.md) for a missing behavior. If you use the clock chapter, choose a [compatible center mark](SKY.md) and keep the clock centered.
 
 ## Photos and leftovers
 

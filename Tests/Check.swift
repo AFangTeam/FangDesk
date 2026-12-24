@@ -67,6 +67,10 @@ import WebKit
         let args = CommandLine.arguments
         guard args.count == 5 else { exit(64) }
         let dest = URL(fileURLWithPath: args[2], isDirectory: true)
+        if args[4] == "--call-home" {
+          try await checkCallHome(dest, examples: URL(fileURLWithPath: args[3], isDirectory: true))
+          exit(0)
+        }
         if args[4] == "--toolkit" {
           try await checkToolkit(dest, examples: URL(fileURLWithPath: args[3]).deletingLastPathComponent())
           exit(0)
@@ -148,6 +152,7 @@ import WebKit
         test("JS click", (value as? String)?.hasPrefix("✓") == true)
         card.stop()
         let examples = URL(fileURLWithPath: args[3]).deletingLastPathComponent()
+        try await checkCallHome(dest, examples: examples)
         try gallery(dest, examples: examples)
         try checkRails(dest)
         try checkOrganizer(dest)

@@ -1,0 +1,9 @@
+{
+  "scope": "widgets",
+  "mode": "gift",
+  "wallpaper": "keep",
+  "tools": [],
+  "fill": [],
+  "layout": {"omit": ["wishes"]},
+  "cards": [{"file": "CallHome.html", "size": "4x4"}]
+}

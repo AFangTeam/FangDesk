@@ -1,6 +1,8 @@
 # Credits and distribution
 
-FangDesk2027 is by AFangTeam. This repository makes the source and a macOS test build available for evaluation. No separate open-source software license has been selected. Public source availability does not grant a general license to redistribute, sublicense or sell this software.
+Copyright (c) 2026 AFangTeam. The original FangDesk2027 software, examples and accompanying documentation are licensed under the [MIT License](LICENSE). You may use, modify, distribute and sell them. Include the copyright and permission notices in copies or substantial portions of the software.
+
+The license covers AFangTeam’s contributions. Third-party photographs, including those shown in documentation and previews, retain their original terms. The project license does not grant rights to any viewer’s personal files or data.
 
 ## Photography
 

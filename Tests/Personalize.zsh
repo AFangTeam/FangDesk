@@ -38,6 +38,15 @@ for other in classic create;do
   if design_plan fresh "$HOME/not-gift" "$HOME/wrong-$other" >"$HOME/reject.log" 2>&1;then exit 4;fi
 done
 echo 'PASS creative handoff is transient and separate from the surprise chapter'
+design_plan fresh Example/CallHome.json "$HOME/call" > "$HOME/call-summary"
+cp Example/CallHome.html "$HOME/call/Widgets/"
+[[ $(design_plan validate "$HOME/call") == 'gift keep 1 widgets' ]]
+[[ $(plutil -extract layout.omit.0 raw "$HOME/call/setup.json") == wishes ]]
+for field in tools fill;do
+  [[ $(plutil -extract "$field" json -o - "$HOME/call/setup.json") == '[]' ]]
+done
+if grep -qE '"(words|folders|action|motif|agentBrief|agentNote)"' "$HOME/call/setup.json";then exit 5;fi
+echo 'PASS one personal card can run without a clock, folder moves, visible goals or filler tools'
 for route in Writer Classic Photographer Adaptive;do
   design_plan fresh "Example/$route.json" "$HOME/$route" >/dev/null
   design_plan validate "$HOME/$route"

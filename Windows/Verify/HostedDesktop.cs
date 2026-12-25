@@ -31,7 +31,43 @@ internal static class HostedDesktop {
     static string HitClass(IntPtr hwnd) {
         var b=new StringBuilder(64);GetClassNameW(hwnd,b,64);return b.ToString();
     }
+    // Compare the VM's unmodified Show Desktop behavior before testing the live host.
+    static async Task<bool> Baseline(bool owner) {
+        object shell=Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
+        void Toggle()=>shell.GetType().InvokeMember("ToggleDesktop",System.Reflection.BindingFlags.InvokeMethod,null,shell,null);
+        var bounds=ScreenInfo.Work;
+        var fixture=new Window {Title="Foreground control",Width=360,Height=240,WindowStartupLocation=WindowStartupLocation.Manual,
+            Left=bounds.CX-180,Top=bounds.CY-120};
+        Island test=null;
+        try {
+            if(owner) {
+                test=new Island("control",new Box(bounds.CX-54,bounds.CY-54,108,108),null);
+                new WindowInteropHelper(test).Owner=Explorer.DesktopRoot;
+                test.Reveal();
+            }
+            fixture.Show();fixture.Activate();
+            await Task.Delay(750);
+            var c=fixture.PointToScreen(new System.Windows.Point(180,120));
+            IntPtr At()=>WindowFromPoint(new Point {X=(int)c.X,Y=(int)c.Y});
+            var foreground=new WindowInteropHelper(fixture).Handle;
+            bool first=At()==foreground;
+            Toggle();await Task.Delay(1600);
+            bool minimized=fixture.WindowState==WindowState.Minimized;
+            string cls=HitClass(At());
+            bool reached=test!=null && At()==new WindowInteropHelper(test).Handle;
+            Toggle();await Task.Delay(1900);
+            bool returned=At()==foreground&&fixture.WindowState==WindowState.Normal;
+            Console.WriteLine("Baseline "+(owner?"owner":"plain")+": front="+first+", minimized="+minimized+
+                ", desktop class="+cls+", reaches control="+reached+", restored="+returned);
+            return first && minimized && returned;
+        }finally{
+            if(fixture.WindowState==WindowState.Minimized)fixture.WindowState=WindowState.Normal;
+            fixture.Activate();fixture.Close();test?.Close();Marshal.ReleaseComObject(shell);
+        }
+    }
     static async Task UseDesktop(string home,string bin) {
+        bool control=await Baseline(false);
+        await Baseline(true);
         var store=new Profiles(home,bin);
         var sample=Plan.Initial("classic");sample["organize"]="later";
         store.Put(Profile.Draft(Plan.Read(sample),null,store.Templates));
@@ -89,8 +125,14 @@ internal static class HostedDesktop {
             Marshal.ReleaseComObject(shell);
         }
         try {
+            if(!control && normal.WindowState==WindowState.Minimized) {
+                Console.WriteLine("VM baseline cannot restore with ToggleDesktop alone. Checking an explicit return to the ordinary app.");
+                normal.WindowState=WindowState.Normal;
+                normal.Activate();
+                await Task.Delay(1300);
+            }
             Assert(At()==app && normal.WindowState!=WindowState.Minimized,"ordinary foreground window restored above widgets");
-            Console.WriteLine("PASS Show Desktop round trip and restored foreground priority");
+            Console.WriteLine("PASS Show Desktop and restored foreground priority, automatic baseline="+control);
         }finally{normal.Close();}
         action.ClickAt(.5,.5,false);
         await Task.Delay(60);

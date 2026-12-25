@@ -4,6 +4,7 @@
     <LangVersion>latest</LangVersion>
     <OutputType>Exe</OutputType>
     <AssemblyName>FangDesk.Verification</AssemblyName>
+    <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <StartupObject>FangDesk.WindowsCheck</StartupObject>

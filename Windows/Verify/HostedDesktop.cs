@@ -50,6 +50,7 @@ internal static class HostedDesktop {
         IntPtr At()=>WindowFromPoint(new Point{X=(int)target.X,Y=(int)target.Y});
         var handle=new WindowInteropHelper(action).Handle;
         var at=At();
+        string firstClass=HitClass(at);
         Console.WriteLine("Native hit test with the runner console open: "+(handle==at)+", window class "+HitClass(at));
         // The shell action is confined to this disposable runner. A foreground terminal must
         // continue to win hit-testing until we explicitly ask Windows to show the desktop.
@@ -63,7 +64,7 @@ internal static class HostedDesktop {
             }
             for(int i=0;i<24 && At()!=handle;i++)await Task.Delay(160);
             at=At();
-            Console.WriteLine("After Show Desktop, native sun target: "+(at==handle)+", class="+HitClass(at)+
+            Console.WriteLine("After Show Desktop, native sun target: "+(at==handle)+", class="+HitClass(at)+", shell="+HitClass(Explorer.DesktopRoot)+
                 ", visible="+action.VisibleNow+", desktopForeground="+Island.IsDesktop()+", minimized="+(action.WindowState==WindowState.Minimized));
             Assert(at==handle,"Windows can target the sun through the artwork on the desktop");
             var edge=art.PointToScreen(new System.Windows.Point(art.ActualWidth*.13,art.ActualHeight*.38));
@@ -71,9 +72,11 @@ internal static class HostedDesktop {
             Assert(!surfaces.Any(w=>new WindowInteropHelper(w).Handle==sky),"outer edge passes clicks");
             Console.WriteLine("PASS native Windows hit test on the sunlight and transparent periphery");
         }finally{
-            if(toggled){Toggle();await Task.Delay(380);}
+            if(toggled){Toggle();await Task.Delay(1350);}
             Marshal.ReleaseComObject(shell);
         }
+        if(firstClass=="CASCADIA_HOSTING_WINDOW_CLASS")
+            Assert(At()!=handle,"foreground windows keep priority after returning");
         action.ClickAt(.5,.5,false);
         await Task.Delay(60);
         action.ClickAt(.5,.5,false);

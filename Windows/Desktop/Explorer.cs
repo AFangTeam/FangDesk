@@ -70,6 +70,8 @@ internal static class Explorer {
             [In,MarshalAs(UnmanagedType.LPArray,SizeParamIndex=0)]PointI[] coords,uint flags);
     }
     [DllImport("shell32.dll",CharSet=CharSet.Unicode)]static extern bool SHGetPathFromIDListW(IntPtr item,StringBuilder file);
+    [DllImport("user32.dll")]static extern IntPtr GetAncestor(IntPtr window,uint flags);
+    internal static IntPtr DesktopRoot { get; private set; }
     [DllImport("user32.dll")]static extern bool ClientToScreen(IntPtr window,ref PointI origin);
     [DllImport("shell32.dll",CharSet=CharSet.Unicode)]static extern void SHChangeNotify(int kind,uint flags,string path, IntPtr other);
     internal static void Refresh(string path) => SHChangeNotify(0x00001000,0x1005,path,IntPtr.Zero);
@@ -91,6 +93,7 @@ internal static class Explorer {
             view.GetWindow(out var window);
             var origin=new PointI();
             if(window==IntPtr.Zero || !ClientToScreen(window,ref origin))return result;
+            DesktopRoot=GetAncestor(window,2); // GA_ROOT of the live desktop folder view.
             var folder=(IFolderView)view;
             folder.ItemCount(2,out int count); // SVGIO_ALLVIEW
             if(count<0||count>12000 || folder.GetSpacing(out var spacing)!=0 || spacing.X<=0||spacing.Y<=0)return result;

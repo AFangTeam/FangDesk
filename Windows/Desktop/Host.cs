@@ -26,7 +26,7 @@ internal sealed partial class Host:IDisposable {
     WallpaperSample sample;
     Picture picture;
     Icons icons;
-    bool hidden,closing;
+    bool hidden,closing,desktopInFront;
     Island artControl,artFace,toast;
     double phase;
     string mountHash,geometry="",lastState;
@@ -174,6 +174,7 @@ internal sealed partial class Host:IDisposable {
             }
             windows.Add(win);
         }
+        desktopInFront=Island.IsDesktop();
         if(!hidden)foreach(var win in windows)win.Reveal();
         foreach(var w in windows.Where(w=>w.Html!=null))_ = LoadHtml(w,layout.Tiles.Find(t=>t.Key==w.Key).Size);
         Status();
@@ -206,7 +207,10 @@ internal sealed partial class Host:IDisposable {
             if(edge && moments.Finish && !layout.Clock.Shown)Notify(string.Join("   ·   ",active.Plan.Words));
             if(toast!=null && moments.Toast==null)CloseToast();
             if(hidden)return;
-            if(Island.IsDesktop() && windows.Any(w=>!w.VisibleNow))ShowWindows();
+            var inFront=Island.IsDesktop();
+            if(inFront && (!desktopInFront || windows.Any(w=>!w.VisibleNow)))ShowWindows();
+            else if(desktopInFront && !inFront)foreach(var win in windows)win.DesktopLevel();
+            desktopInFront=inFront;
             if(tickCount%10==0) {
                 var next=systemWallpaper.Current();var live=Explorer.Read(desktop);
                 if(!next.Same(picture) || Math.Abs(lastScale-ScreenInfo.Scale)>.01 || Geometry(live)!=geometry ||

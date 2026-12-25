@@ -53,7 +53,8 @@ internal sealed class Review {
         Icons=!reuse && !cloud && Sort;
         Window=Shell("FangDesk2027",976,sweep?680:785);
         Window.MinWidth=Math.Min(710,ScreenInfo.Work.W-20);
-        var root=new DockPanel{Margin=new Thickness(24,15,24,16)};
+        bool compact=Window.Height<735;
+        var root=new DockPanel{Margin=new Thickness(24,compact?10:15,24,compact?11:16)};
         Window.Content=root;
         var controls=new DockPanel{Margin=new Thickness(0,13,0,0)};
         DockPanel.SetDock(controls,Dock.Bottom);root.Children.Add(controls);
@@ -71,7 +72,7 @@ internal sealed class Review {
         columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.14,GridUnitType.Star)});
         columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
         stack.Children.Add(columns);
-        preview=new Image{Stretch=Stretch.Uniform,MaxHeight=sweep?148:252,VerticalAlignment=VerticalAlignment.Top};
+        preview=new Image{Stretch=Stretch.Uniform,MaxHeight=sweep?148:compact?179:252,VerticalAlignment=VerticalAlignment.Top};
         RenderOptions.SetBitmapScalingMode(preview,BitmapScalingMode.HighQuality);columns.Children.Add(preview);
         var choices=new StackPanel{Margin=new Thickness(23,0,4,0)};
         Grid.SetColumn(choices,1);columns.Children.Add(choices);
@@ -112,7 +113,7 @@ internal sealed class Review {
             bool shortcuts=entries.Any(f=>f.Eligible&&f.Shortcut);
             if(shortcuts)stack.Children.Add(Text(T("↗ 个人快捷方式默认保留。勾选时只移动快捷方式本身，程序不动。",
                 "↗ Personal shortcuts start unchecked. Moving one leaves the program in place."),13,Gray,false,4));
-            var header=new DockPanel{Margin=new Thickness(0,12,0,5)};
+            var header=new DockPanel{Margin=new Thickness(0,compact?7:12,0,5)};
             var quick=Row();DockPanel.SetDock(quick,Dock.Right);header.Children.Add(quick);
             if(shortcuts)Pair(quick,Button(T("选中快捷方式","Select shortcuts"),()=>SetAll(true,true),false,94));
             Pair(quick,Button(shortcuts?T("选中普通项","Select files"):T("全选","All"),()=>SetAll(true),false,59));

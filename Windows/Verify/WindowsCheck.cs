@@ -26,7 +26,9 @@ internal static class WindowsCheck {
     static void Screen(Window w,string name) {
         w.Show();w.UpdateLayout();
         var b=new RenderTargetBitmap((int)w.ActualWidth,(int)w.ActualHeight,96,96,PixelFormats.Pbgra32);
-        b.Render((Visual)w.Content);Save(b,name);w.Close();
+        var backdrop=new DrawingVisual();
+        using(var dc=backdrop.RenderOpen())dc.DrawRectangle(w.Background,null,new Rect(0,0,w.ActualWidth,w.ActualHeight));
+        b.Render(backdrop);b.Render((Visual)w.Content);Save(b,name);w.Close();
     }
     sealed class Fake:IWallpaper {
         internal Picture Value;

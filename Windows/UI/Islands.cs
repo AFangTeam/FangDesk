@@ -34,6 +34,7 @@ internal sealed class Island:Window {
     [DllImport("user32.dll")]static extern int SetWindowLongW(IntPtr hwnd,int index,int value);
     [DllImport("user32.dll")]static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int w,int h,uint flags);
     [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]static extern IntPtr GetWindow(IntPtr hwnd,uint command);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassNameW(IntPtr window,StringBuilder name,int size);
     [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr hwnd);
     IntPtr hwnd;
@@ -82,7 +83,25 @@ internal sealed class Island:Window {
         ToolTip=hint;ToolTipService.SetInitialShowDelay(this,620);
         AutomationProperties.SetName(this,hint);
     }
-    public void DesktopLevel() {if(!alwaysFront && hwnd!=IntPtr.Zero)SetWindowPos(hwnd,new IntPtr(1),0,0,0,0,0x13);}
+    static bool ShellLayer(IntPtr window) {
+        if(window==IntPtr.Zero)return false;
+        var name=new StringBuilder(64);
+        GetClassNameW(window,name,64);
+        return name.ToString()=="Progman" || name.ToString()=="WorkerW";
+    }
+    public void DesktopLevel() {
+        if(alwaysFront || hwnd==IntPtr.Zero)return;
+        // Show Desktop can lift the icon view above still-visible tool windows. Insert just
+        // above the real shell view, below applications. Do not activate or become topmost.
+        var desktop=Explorer.DesktopRoot;
+        IntPtr after=new IntPtr(1); // HWND_BOTTOM if the shell is restarting.
+        if(ShellLayer(desktop)) {
+            after=GetWindow(desktop,3); // GW_HWNDPREV
+            if(after==hwnd)return;
+            if(after!=IntPtr.Zero && (GetWindowLongW(after,EXSTYLE)&8)!=0)after=IntPtr.Zero;
+        }
+        SetWindowPos(hwnd,after,0,0,0,0,0x213); // NOSIZE | NOMOVE | NOACTIVATE | NOOWNERZORDER
+    }
     protected override void OnSourceInitialized(EventArgs args) {
         base.OnSourceInitialized(args);
         hwnd=new WindowInteropHelper(this).Handle;
@@ -97,10 +116,7 @@ internal sealed class Island:Window {
     }
     protected override void OnActivated(EventArgs e) {base.OnActivated(e);DesktopLevel();}
     protected override void OnClosed(EventArgs e) {Html?.Dispose();Html=null;base.OnClosed(e);}
-    internal static bool IsDesktop() {
-        var s=new StringBuilder(56); GetClassNameW(GetForegroundWindow(),s,56);
-        return s.ToString()=="Progman"||s.ToString()=="WorkerW";
-    }
+    internal static bool IsDesktop()=>ShellLayer(GetForegroundWindow());
     public void Reveal() {
         if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;
         if(!IsVisible)Show();

@@ -14,6 +14,7 @@ internal sealed class Entry {
     public bool Folder,Selected;
     public long Stamp,Length;
     public bool Eligible => Reason==null;
+    public bool Shortcut => !Folder && Categories.IsShortcut(Name);
 }
 
 internal sealed class Bucket {
@@ -36,6 +37,7 @@ internal static class Categories {
     };
     static readonly Dictionary<string,string> Kinds=Types.SelectMany(k=>k.Value.Split(' ').Select(e=>new {e,k.Key})).ToDictionary(p=>p.e,p=>p.Key,Disk.Names);
     static readonly HashSet<string> Protected=new HashSet<string>("lnk url website library-ms appref-ms exe dll com bat cmd sys ps1 scr vbs vbe msi msp mst msix appx reg cpl hta js jse wsf wsh jar pif scf shb chm partial crdownload part download tmp pfx pem key".Split(' '),Disk.Names);
+    internal static bool IsShortcut(string name)=>Check.Leaf(name) && (Ext(name)=="lnk" || Ext(name)=="url");
     internal static string Ext(string name)=>Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
     public static void Validate(JObject input) {
         if(input["folders"]!=null) {
@@ -76,17 +78,17 @@ internal static class Categories {
             return hint?.Key??"projects";
         }catch{return "projects";}
     }
-    internal static string Skip(FileSystemInfo f,string parent,IEnumerable<string> preserve) {
+    internal static string Skip(FileSystemInfo f,string parent,IEnumerable<string> preserve,bool offerShortcuts=false) {
         if(!Leaf(f.Name)||f.Name.StartsWith("~$")||f.FullName.Length>215) return T("特殊名称或长路径","Special name or long path");
         var a=f.Attributes;
         if(Disk.Link(a))return T("云占位或重定向","Cloud placeholder or link");
         if((a&(FileAttributes.System|FileAttributes.Hidden|FileAttributes.Encrypted))!=0)return T("系统或隐藏项目","Hidden or protected");
         if(preserve.Any(keep=>keep!=null&&(Disk.Names.Equals(keep,f.FullName)||keep.StartsWith(f.FullName+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))))
             return T("正在使用","In use");
-        if(f is FileInfo && (Protected.Contains(Ext(f.Name))||(a&FileAttributes.ReadOnly)!=0))return T("快捷方式、应用或受保护文件","Shortcut, app or protected file");
+        if(f is FileInfo && ((Protected.Contains(Ext(f.Name))&&!(offerShortcuts&&IsShortcut(f.Name)))||(a&FileAttributes.ReadOnly)!=0))return T("快捷方式、应用或受保护文件","Shortcut, app or protected file");
         return null;
     }
-    public static List<Entry> Scan(string desktop,IEnumerable<string> preserve, Bucket[] previous=null) {
+    public static List<Entry> Scan(string desktop,IEnumerable<string> preserve, Bucket[] previous=null,bool offerShortcuts=false) {
         var output=new List<Entry>();
         var known=previous==null?new HashSet<string>():new HashSet<string>(previous.Select(b=>b.Name),Disk.Names);
         foreach(var item in new DirectoryInfo(desktop).EnumerateFileSystemInfos()) {
@@ -96,13 +98,13 @@ internal static class Categories {
                 // Directory enumeration can return stale NTFS directory-entry metadata.
                 // Use the same path query as the final pre-move check, including for folders.
                 item.Refresh();
-                entry.Reason=Skip(item,desktop,preserve);
+                entry.Reason=Skip(item,desktop,preserve,offerShortcuts);
                 if(entry.Reason==null) {
                     entry.Id=Identity.Read(item.FullName,entry.Folder);
                     entry.Stamp=File.GetLastWriteTimeUtc(item.FullName).Ticks;
                     entry.Length=entry.Folder?0:new FileInfo(item.FullName).Length;
-                    entry.Group=entry.Folder?DirectoryKind(item.FullName):Kind(item.Name);
-                    entry.Selected=true;
+                    entry.Group=entry.Folder?DirectoryKind(item.FullName):entry.Shortcut?"other":Kind(item.Name);
+                    entry.Selected=!entry.Shortcut;
                 }
             }catch {entry.Reason=T("无法安全读取","Unavailable");}
             output.Add(entry);
@@ -140,7 +142,9 @@ internal static class Categories {
                 if(bin!=null) bin.Groups=bin.Groups.Concat(new[]{g}).ToArray();
             }
             rest=all.Except(output.SelectMany(c=>c.Groups)).ToArray();
-            if(!exact)output.Add(new Bucket((string)p.Raw["categoryNames"]?["other"]??names[8],rest));
+            bool links=input.Any(f=>f.Eligible && f.Shortcut) && input.All(f=>!f.Eligible || f.Group!="other" || f.Shortcut);
+            if(!exact)output.Add(new Bucket((string)p.Raw["categoryNames"]?["other"]??(links && rest.All(g=>g=="other"||score[g]==0)?
+                T("常用入口","Shortcuts"):names[8]),rest));
         }
         var seen=new HashSet<string>(occupied,Disk.Names);
         foreach(var b in output) {

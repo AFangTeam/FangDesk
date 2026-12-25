@@ -81,6 +81,24 @@ internal static class CoreCheck {
         var full=Layout.Make(all,new WallpaperSample(),1366,768,new Box(0,0,1366,726),new[]{new Box(0,0,1366,726)},false);
         Assert(!full.Frames().Any(),"do not cover a full desktop");
     }
+    static void Shortcuts(string root) {
+        var desktop=Path.Combine(root,"shortcut-offer","Desk");
+        var store=Path.Combine(root,"shortcut-offer","Local");
+        Directory.CreateDirectory(desktop);
+        foreach(var name in new[]{"mail.lnk","guide.url","app.exe","work.txt"})
+            File.WriteAllText(Path.Combine(desktop,name),"synthetic "+name);
+        var rows=Categories.Scan(desktop,Array.Empty<string>(),offerShortcuts:true);
+        Assert(rows.Count(f=>f.Selected)==1 && rows.Where(f=>f.Shortcut).All(f=>f.Eligible&&!f.Selected),"personal shortcuts opt in");
+        Assert(!rows.Single(f=>f.Name=="app.exe").Eligible,"applications stay protected");
+        var bins=Categories.Choose(Plan.Read(Plan.Initial("classic")),rows,rows.Select(f=>f.Name));
+        Categories.Match(rows,bins);
+        var selected=rows.Single(f=>f.Name=="mail.lnk");
+        selected.Selected=true;
+        var engine=new Organizer(desktop,store);
+        Assert(engine.Apply(bins,rows).Moved==2,"only the chosen shortcut moves");
+        Assert(File.Exists(Path.Combine(desktop,"guide.url")) && File.ReadAllText(Path.Combine(desktop,selected.Destination,"mail.lnk"))=="synthetic mail.lnk","shortcut contents preserved");
+        Assert(new Organizer(desktop,store).Restore().Returned==2 && File.Exists(Path.Combine(desktop,"mail.lnk")),"shortcut undo");
+    }
     static void Scratch(string root) {
         var plan=Plan.Read(Plan.Initial("classic"));
         foreach(var scenario in new[]{"ordinary","planned","moved","restored","collision","edited","added","replaced","changed","rescan","declined","locked"}) {
@@ -163,7 +181,7 @@ internal static class CoreCheck {
         Directory.CreateDirectory(root);
         try {
             string repo=Path.GetFullPath(args.Length==0?".":args[0]);
-            Recipes(repo);Geometry(repo);Scratch(root);
+            Recipes(repo);Geometry(repo);Scratch(root);Shortcuts(root);
             Console.WriteLine("PASS "+Passed+" portable checks with isolated files");
             return 0;
         } finally { Directory.Delete(root,true); }

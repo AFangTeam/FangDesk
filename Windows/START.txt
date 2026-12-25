@@ -3,14 +3,14 @@ https://github.com/AFangTeam/FangDesk2027
 
 Extract the complete folder to a permanent local location away from the desktop. Start FangDesk.exe as your regular user. This preview is unsigned. Respect Windows security prompts. No administrator rights, developer tools or sign-in required. HTML widgets use the Microsoft Edge WebView2 Runtime. Other widgets work without it.
 
-Choose the mountain desktop or adapt the current wallpaper. For a personal surprise, have your local agent prepare a plan and open that JSON file. The Examples folder has editable starting points with fictional data. Double-clicking the program never authorizes file moves. Review every destination. Uncheck linked work. Your own photos start off. Real file moves may sync via OneDrive and break paths.
+Choose the mountain desktop or adapt the current wallpaper. For a personal surprise, have your local agent prepare a plan and open that JSON file. The Examples folder has editable starting points with fictional data. Double-clicking the program never authorizes file moves. Review every destination. Uncheck linked work. Personal shortcuts stay unless you select them. Your own photos start off. Real file moves may sync via OneDrive and break paths.
 
-Use the notification area near the clock, including the hidden icons arrow. Right-click FangDesk to hide, switch, refresh, restore or quit. Quit leaves the wallpaper and Explorer folders in place. Restore checks for conflicts, changed files and new work. Keep your %LOCALAPPDATA%\FangDesk2027\Windows folder and this package until recovery finishes. If you have already quit, start FangDesk again or run FangDesk.exe --restore.
+Use the notification area near the clock, including the hidden icons arrow. Right-click FangDesk to review new files in your existing categories, hide widgets, refresh, restore or quit. Quit leaves the wallpaper and Explorer folders in place. Restore checks for conflicts, changed files and new work. Keep your %LOCALAPPDATA%\FangDesk2027\Windows folder and this package until recovery finishes. If you have already quit, start FangDesk again or run FangDesk.exe --restore.
 
 Windows 预览版
 
 完整解压文件夹，放到桌面以外的固定位置，用普通用户双击 FangDesk.exe。无需管理员权限。预览版尚未签名，请保留系统安全检查。HTML 卡片需要 Microsoft Edge WebView2，其他组件不依赖它。
 
-选择阿方同款或按当前桌面改造。希望收到专属惊喜时，先让自己的 Agent 按 GitHub 项目写一份方案，再打开对应的 JSON。Examples 中是可供改写的虚构示例。请在本机清单核对每项去向，取消勾选仍被项目引用的内容。文件会真正移动，OneDrive 可能同步。照片默认不展示。
+选择阿方同款或按当前桌面改造。希望收到专属惊喜时，先让自己的 Agent 按 GitHub 项目写一份方案，再打开对应的 JSON。Examples 中是可供改写的虚构示例。请在本机清单核对每项去向，取消勾选仍被项目引用的内容。个人快捷方式默认保留，勾选后只移动入口。文件会真正移动，OneDrive 可能同步。照片默认不展示。
 
-右键任务栏时钟旁的 FangDesk 图标管理桌面，图标也可能在折叠菜单里。退出会保留文件和壁纸。要撤销，请点「还原原桌面并退出」。已修改、同名冲突或后来放进分类的文件会保留。还原前请保留程序和 %LOCALAPPDATA%\FangDesk2027\Windows 中的记录。
+右键任务栏时钟旁的 FangDesk 图标管理桌面，图标也可能在折叠菜单里。点「整理新增文件」沿用之前的分类。退出会保留文件和壁纸。要撤销，请点「还原原桌面并退出」。已修改、同名冲突或后来放进分类的文件会保留。还原前请保留程序和 %LOCALAPPDATA%\FangDesk2027\Windows 中的记录。

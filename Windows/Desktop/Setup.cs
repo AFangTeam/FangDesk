@@ -84,7 +84,7 @@ internal sealed partial class Host {
                         engine.Log.Original,file==null?null:Disk.Local(file)}
                         .Concat(sweep?active.Album.Select(a=>a.Path):Enumerable.Empty<string>()).ToArray();
                     try {
-                        entries=await Task.Run(()=>Categories.Scan(desktop,preserve,engine.Log.Categories));
+                        entries=await Task.Run(()=>Categories.Scan(desktop,preserve,engine.Log.Categories,offerShortcuts:true));
                         var names=entries.Select(v=>v.Name).ToList();
                         var common=Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
                         if(Directory.Exists(common))names.AddRange(Directory.EnumerateFileSystemEntries(common).Select(Path.GetFileName));
@@ -94,7 +94,7 @@ internal sealed partial class Host {
                 }
             }
             if(sweep && (!canSort||!entries.Any(e=>e.Eligible))) {
-                MessageBox.Show(canSort?T("没有新增的可整理项目。快捷方式、云占位和正在展示的照片会留在原处。","No new eligible items. Shortcuts, placeholders and displayed photos stay put."):
+                MessageBox.Show(canSort?T("没有新增的可整理项目。云占位和正在展示的照片会留在原处。","No new eligible items. Placeholders and displayed photos stay put."):
                     warning??T("桌面暂时无法读取。","Desktop unavailable."),"FangDesk2027");
                 return;
             }

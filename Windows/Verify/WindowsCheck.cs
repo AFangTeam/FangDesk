@@ -109,7 +109,7 @@ internal static class WindowsCheck {
         Save(Preview.Image(1920,1080,Draft("Classic"),wall,new[]{"影像作品","造物工坊","灵感收藏","工作手记"},
             new Moments{Now=new DateTime(2026,12,25,16,48,0)}),"classic-zh");
         L.Chinese=false;
-        var entries=new[]{new Entry {Name="Landscape.jpg",Selected=true,Group="images"},new Entry{Name="New demo",Folder=true,Group="projects",Selected=true},new Entry{Name="Interview.docx",Group="documents",Selected=true},new Entry{Name="Link.lnk",Reason="Shortcut"}}.ToList();
+        var entries=new[]{new Entry {Name="Landscape.jpg",Selected=true,Group="images"},new Entry{Name="New demo",Folder=true,Group="projects",Selected=true},new Entry{Name="Interview.docx",Group="documents",Selected=true},new Entry{Name="Personal shortcut.lnk",Group="other"}}.ToList();
         var bins=Categories.Choose(p.Plan,entries,Array.Empty<string>());Categories.Match(entries,bins);
         var review=new Review(p,forest,wall,entries,bins,false,false,true);
         Screen(review.Window,"review");
@@ -120,7 +120,7 @@ internal static class WindowsCheck {
         L.Chinese=true;
         var cn=Draft("Classic");var rows=new[]{new Entry {Name="旅行照片.jpg",Selected=true,Group="images"},
             new Entry{Name="我的项目",Selected=true,Group="projects",Folder=true},new Entry{Name="手记与草稿.docx",Selected=true,Group="documents"},
-            new Entry{Name="应用快捷方式.lnk",Reason="快捷方式"}}.ToList();
+            new Entry{Name="个人快捷方式.lnk",Group="other"}}.ToList();
         var dest=Categories.Choose(cn.Plan,rows,Array.Empty<string>());Categories.Match(rows,dest);
         var zh=new Review(cn,forest,wall,rows,dest,false,false,true);
         Screen(zh.Window,"review-zh");
@@ -212,7 +212,7 @@ internal static class WindowsCheck {
                 var picture=new WindowsWallpaper().Current();
                 var icons=Explorer.Read(Path.Combine(root,"Only Synthetic"));
                 Console.WriteLine($"Read-only shell probe: Explorer={icons.Available}, primary monitor={picture.Monitor!=null}, still={picture.Static}");
-                if(!failed)try {await HostedDesktop.Run(root,mountain);}
+                if(!failed)try {await HostedDesktop.Run(root,mountain,app);}
                 catch(Exception error){failed=true;Console.WriteLine("FAILED Explorer "+error);}
                 try {await Cards();}catch(Exception error){failed=true;Console.WriteLine("FAILED HTML "+error);}
                 if(failed){gui.Shutdown(1);return;}

@@ -82,7 +82,7 @@ internal static class UI {
         return view;
     }
     internal static Window Choices(bool wall,Action<string> select) {
-        var win=Shell("FangDesk2027",625,530);
+        var win=Shell("FangDesk2027",625,500);
         win.Background=Paint.B("#F0F3EF");
         var stack=new StackPanel{Margin=new Thickness(31,25,31,20)};
         win.Content=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Content=stack};
@@ -109,8 +109,8 @@ internal static class UI {
             Add("mountain",T("阿方同款山景","AFang’s mountains"),T("日出、山谷和暖色的卡片。","Layers of light and warm, illustrated cards."));
         }else{
             Add("classic",T("阿方同款","AFang’s setup"),T("山景、太阳和整套组件一次配好。约 3–8k tokens。","Mountains, sun and matching widgets. About 3–8k tokens."));
-            Add("create",T("改造我的桌面","Adapt my desktop"),T("保留你的风格，按习惯调整工具。约 5–15k+ tokens。","Use familiar tools and your own colors. About 5–15k+ tokens."));
-            Add("gift",T("让 Agent 自由创作，给我惊喜","Let my agent surprise me"),T("让 Agent 按记忆写一份方案，再打开它。约 12–40k+ tokens。","Open a plan your agent made from shared context. About 12–40k+ tokens."));
+            Add("create",T("改造我的桌面","Adapt my desktop"),T("保留你的风格，按习惯调整工具。约 5–15k+ tokens。","Use familiar tools and your colors. About 5–15k+ tokens."));
+            Add("gift",T("让 Agent 自由创作，给我惊喜","Let my agent surprise me"),T("让 Agent 按记忆写一份方案，再打开它。约 12–40k+ tokens。","Open your agent’s personal plan. About 12–40k+ tokens."));
         }
         if(!wall)stack.Children.Add(Text(T("仅估算 Agent 的配置用量。直接运行和日常使用不消耗模型额度。","Estimates cover agent setup. The app itself uses no AI tokens."),12,Gray,false,14));
         win.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape)win.Close();};

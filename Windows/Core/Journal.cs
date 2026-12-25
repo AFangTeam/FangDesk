@@ -165,7 +165,7 @@ internal sealed class Organizer {
                 dest=Join(ParentOf(f.Destination),f.Name);
                 That(dest.Length<247 && !Disk.Exists(dest) && Unchanged(f,src),"Changed after review");
                 FileSystemInfo info=f.Folder?(FileSystemInfo)new DirectoryInfo(src):new FileInfo(src);
-                That(Categories.Skip(info,Desktop,Array.Empty<string>())==null,"Protected");
+                That(Categories.Skip(info,Desktop,Array.Empty<string>(),f.Shortcut&&f.Selected)==null,"Protected");
                 pending=new Transfer{Name=f.Name,Destination=f.Destination,Id=f.Id,Folder=f.Folder,
                     Length=f.Length,Stamp=f.Stamp,Hash=f.Folder?null:Identity.Hash(src)};
             }catch(Exception e) when(e is IOException || e is UnauthorizedAccessException || e is InvalidDataException) {

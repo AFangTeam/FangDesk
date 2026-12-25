@@ -16,7 +16,8 @@ internal sealed class ReviewRow:INotifyPropertyChanged {
     readonly Entry source;
     readonly Action update;
     public ReviewRow(Entry f,Action a){source=f;update=a;}
-    public string Name=>(source.Folder?"▰  ":"     ")+source.Name;
+    public bool Shortcut=>source.Shortcut;
+    public string Name=>(source.Folder?"▰  ":source.Shortcut?"↗  ":"     ")+source.Name;
     public bool Selected {get=>source.Selected;set{source.Selected=value;PropertyChanged?.Invoke(this,new PropertyChangedEventArgs("Selected"));update();}}
     public string Destination {get=>source.Destination;set{if(value!=null)source.Destination=value;}}
     public event PropertyChangedEventHandler PropertyChanged;
@@ -108,9 +109,13 @@ internal sealed class Review {
                 T("文件会真正移动，项目内的路径和引用可能失效。","These are real moves. Paths and project links may break."),14,"#92451C",true));
             stack.Children.Add(Text(T("原文件夹整夹移动。取消勾选仍在使用的工程。退出会保留改动，撤销请从托盘选择「还原原桌面」。",
                 "Folders move as units. Uncheck linked work. Quit keeps changes. Use Restore in the tray to undo."),13,Gray,false,4));
+            bool shortcuts=entries.Any(f=>f.Eligible&&f.Shortcut);
+            if(shortcuts)stack.Children.Add(Text(T("↗ 个人快捷方式默认保留。勾选时只移动快捷方式本身，程序不动。",
+                "↗ Personal shortcuts start unchecked. Moving one leaves the program in place."),13,Gray,false,4));
             var header=new DockPanel{Margin=new Thickness(0,12,0,5)};
             var quick=Row();DockPanel.SetDock(quick,Dock.Right);header.Children.Add(quick);
-            Pair(quick,Button(T("全选","All"),()=>SetAll(true),false,59));
+            if(shortcuts)Pair(quick,Button(T("选中快捷方式","Select shortcuts"),()=>SetAll(true,true),false,94));
+            Pair(quick,Button(shortcuts?T("选中普通项","Select files"):T("全选","All"),()=>SetAll(true),false,59));
             Pair(quick,Button(T("全不选","None"),()=>SetAll(false),false,68));
             header.Children.Add(Text(T("本机整理清单","Local move list"),16,Ink,true));
             stack.Children.Add(header);
@@ -181,8 +186,10 @@ internal sealed class Review {
         Pictures=selected.Where(v=>v.Key.IsChecked==true).Select(v=>v.Value).ToList();
         Update();Render();
     }
-    void SetAll(bool yes) {
-        bulk=true;try{foreach(var row in rows)row.Selected=yes;}finally{bulk=false;Update();}
+    void SetAll(bool yes,bool shortcuts=false) {
+        bulk=true;
+        try{foreach(var row in rows)if(!yes || row.Shortcut==shortcuts)row.Selected=yes;}
+        finally{bulk=false;Update();}
     }
     void Render() {
         changed.Stop();

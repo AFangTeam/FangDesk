@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Text;
 using static FangDesk.CoreCheck;
 
 namespace FangDesk;
@@ -20,7 +24,46 @@ internal static class HostedDesktop {
         }
         return current;
     }
-    internal static async Task Run(string root,string mountain) {
+    [StructLayout(LayoutKind.Sequential)]
+    struct Point { public int X,Y; }
+    [DllImport("user32.dll")]static extern IntPtr WindowFromPoint(Point pt);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassNameW(IntPtr hwnd,StringBuilder name,int size);
+    static string HitClass(IntPtr hwnd) {
+        var b=new StringBuilder(64);GetClassNameW(hwnd,b,64);return b.ToString();
+    }
+    static async Task UseDesktop(string home,string bin) {
+        var store=new Profiles(home,bin);
+        var sample=Plan.Initial("classic");sample["organize"]="later";
+        store.Put(Profile.Draft(Plan.Read(sample),null,store.Templates));
+        using var host=new Host(store);
+        host.Start("",null);
+        await Task.Delay(440);
+        var receipt=Disk.Json(store.Status);
+        Assert((bool)receipt["desktopVisible"] && (bool)receipt["clockCentered"] && (string)receipt["motif"]=="sun" &&
+            (bool)receipt["artClickThrough"] && (int)receipt["sideWidgets"]>=2,"main host layout on a real desktop");
+        var surfaces=Application.Current.Windows.OfType<Island>().ToArray();
+        var clock=surfaces.Single(w=>w.Key=="clock");
+        var action=surfaces.Single(w=>w.Key=="action");
+        var art=surfaces.Single(w=>w.Key=="art");
+        Assert(art.PassesClicks && !action.PassesClicks && !clock.PassesClicks,"desktop interaction styles");
+        var target=action.PointToScreen(new System.Windows.Point(action.ActualWidth/2,action.ActualHeight/2));
+        var at=WindowFromPoint(new Point{X=(int)target.X,Y=(int)target.Y});
+        bool hit=new WindowInteropHelper(action).Handle==at;
+        Console.WriteLine("Native hit test at the center of the sun: "+hit+", window class "+HitClass(at));
+        Assert(hit,"Windows can target the sun through the artwork");
+        action.ClickAt(.5,.5,false);
+        await Task.Delay(60);
+        action.ClickAt(.5,.5,false);
+        var wishes=surfaces.FirstOrDefault(w=>w.Key=="wishes");
+        if(wishes!=null) {
+            wishes.ClickAt(.92,.18,false);
+            Assert(store.Read(store.Current).State.Goals[0]==1,"goal increment saved");
+            wishes.ClickAt(.92,.18,true);
+            Assert(store.Read(store.Current).State.Goals[0]==0,"right-click undo saved");
+        }
+        Console.WriteLine("PASS main host opened on the real desktop, sun targeted, controls exercised");
+    }
+    internal static async Task Run(string root,string mountain,string bin) {
         if(Env("FANGDESK_DISPOSABLE_SHELL")!="github-hosted")return;
         Assert(Env("GITHUB_ACTIONS")=="true" && Env("RUNNER_ENVIRONMENT")=="github-hosted" &&
             Env("GITHUB_REPOSITORY")=="AFangTeam/FangDesk2027" && Env("RUNNER_OS")=="Windows" &&
@@ -61,6 +104,7 @@ internal static class HostedDesktop {
                 Assert(walls.Apply(engine,seen,mountain),"real wallpaper receipt");
                 Assert(Identity.Hash(system.Current().Path)==Identity.Hash(mountain),"system reads mountain");
                 Console.WriteLine("PASS actual primary wallpaper change");
+                await UseDesktop(home,bin);
             }else Console.WriteLine("No restorable static wallpaper on the hosted machine, preserved");
         } finally {
             try {

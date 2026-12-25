@@ -238,7 +238,7 @@ internal sealed partial class Host:IDisposable {
                 measuredFolders=actual,placement,autoArrange=icons?.Auto,explorerAvailable=icons?.Available==true,
                 clockCentered=shown && layout.Clock.Shown && Math.Abs(layout.Clock.CX-layout.W/2)<.1,
                 motif=shown && layout.Art.Shown?layout.Mark:"none",artwork=shown&&layout.Art.Shown?layout.Art.Array():Array.Empty<double>(),
-                action=plan?.Action,artClickThrough=artFace?.PassesClicks==true,
+                action=plan?.Action,focusActive=moments.Focus,focusPaused=moments.PausedAt!=null,artClickThrough=artFace?.PassesClicks==true,
                 sideWidgets=shown?layout.Tiles.Count:0,htmlExpected=plan?.Cards.Count??0,htmlReady=html.Count(w=>w.Html.Ready),
                 boundCardReady=plan?.Action=="card" && html.Any(w=>w.Key==plan.Target&&w.Html.Ready&&w.VisibleNow),
                 foldersReviewed=operation=="active"&&expected!=null,canRestore=organizer?.Log.HasPending==true,

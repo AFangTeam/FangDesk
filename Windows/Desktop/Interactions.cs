@@ -38,11 +38,11 @@ internal sealed partial class Host {
         if(!active.Plan.Sky){Notify(T("此方案未启用时钟。","This plan has no clock."));return;}
         moments.Now=DateTime.Now;CloseToast();
         if(moments.Focus)moments.Toggle();else moments.Start(active.Plan.Minutes);
-        Redraw();
+        Redraw();Status();
     }
     void StopFocus() {
         if(locked || !moments.Focus)return;
-        if(UI.Confirm(T("结束这次专注？","End this focus session?"))) {moments.Stop();Redraw();}
+        if(UI.Confirm(T("结束这次专注？","End this focus session?"))) {moments.Stop();Redraw();Status();}
     }
     async void Trigger() {
         if(active==null || locked)return;

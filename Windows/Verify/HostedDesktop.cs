@@ -50,8 +50,15 @@ internal static class HostedDesktop {
         IntPtr At()=>WindowFromPoint(new Point{X=(int)target.X,Y=(int)target.Y});
         var handle=new WindowInteropHelper(action).Handle;
         var at=At();
-        string firstClass=HitClass(at);
         Console.WriteLine("Native hit test with the runner console open: "+(handle==at)+", window class "+HitClass(at));
+        // Test a deterministic foreground window. Runner terminals can be hidden or resized by Actions.
+        var normal=new Window {Title="Foreground test fixture",Width=360,Height=240,
+            WindowStartupLocation=WindowStartupLocation.Manual,Left=action.Frame.CX-180,Top=action.Frame.CY-120};
+        normal.Show();normal.Activate();
+        var app=new WindowInteropHelper(normal).Handle;
+        await Task.Delay(1250);
+        Assert(At()==app && !normal.Topmost,"ordinary app above widgets");
+        at=At();
         // The shell action is confined to this disposable runner. A foreground terminal must
         // continue to win hit-testing until we explicitly ask Windows to show the desktop.
         object shell=Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
@@ -72,11 +79,19 @@ internal static class HostedDesktop {
             Assert(!surfaces.Any(w=>new WindowInteropHelper(w).Handle==sky),"outer edge passes clicks");
             Console.WriteLine("PASS native Windows hit test on the sunlight and transparent periphery");
         }finally{
-            if(toggled){Toggle();await Task.Delay(1350);}
+            if(toggled){
+                Toggle();
+                await Task.Delay(1450);
+                for(int i=0;i<17 && At()!=app;i++)await Task.Delay(150);
+                Console.WriteLine("After second Show Desktop: fixture="+(At()==app)+", class="+HitClass(At())+
+                    ", foregroundIsDesktop="+Island.IsDesktop()+", fixtureMinimized="+(normal.WindowState==WindowState.Minimized));
+            }
             Marshal.ReleaseComObject(shell);
         }
-        if(firstClass=="CASCADIA_HOSTING_WINDOW_CLASS")
-            Assert(At()!=handle,"foreground windows keep priority after returning");
+        try {
+            Assert(At()==app && normal.WindowState!=WindowState.Minimized,"ordinary foreground window restored above widgets");
+            Console.WriteLine("PASS Show Desktop round trip and restored foreground priority");
+        }finally{normal.Close();}
         action.ClickAt(.5,.5,false);
         await Task.Delay(60);
         action.ClickAt(.5,.5,false);

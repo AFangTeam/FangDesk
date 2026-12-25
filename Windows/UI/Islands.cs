@@ -94,8 +94,8 @@ internal sealed class Island:Window {
         // Show Desktop can lift the icon view above still-visible tool windows. Insert just
         // above the real shell view, below applications. Do not activate or become topmost.
         var desktop=Explorer.DesktopRoot;
-        IntPtr after=new IntPtr(1); // HWND_BOTTOM if the shell is restarting.
-        if(ShellLayer(desktop)) {
+        IntPtr after=new IntPtr(1); // Default to HWND_BOTTOM whenever a normal app has focus.
+        if(IsDesktop() && ShellLayer(desktop)) {
             after=GetWindow(desktop,3); // GW_HWNDPREV
             if(after==hwnd)return;
             if(after!=IntPtr.Zero && (GetWindowLongW(after,EXSTYLE)&8)!=0)after=IntPtr.Zero;

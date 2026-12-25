@@ -5,64 +5,75 @@
 <title>赶得上的那班车</title>
 <style>
 * {box-sizing:border-box}
-body {margin:0;min-height:100vh;display:grid;place-items:center;background:#e4e9ea;
-  font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+body {margin:0;min-height:100vh;display:grid;place-items:center;background:#e8ecee;
+  font:14px -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
 main {position:relative;isolation:isolate;container-type:inline-size;user-select:none;
-  color:#172b36;width:min(344px,100vw,209.75vh);aspect-ratio:344/164;overflow:hidden;border-radius:6.4% / 13.4%;
-  --sky:color-mix(in srgb,var(--fd-wash,#b6d8df),#91c4df 57%);
-  --hill:color-mix(in srgb,var(--fd-accent,#2e6974),#126472 40%);
-  background:linear-gradient(var(--sky),#fff3ce 53%,#ffc181)}
+  width:min(344px,100vw,209.75vh);aspect-ratio:344/164;overflow:hidden;border-radius:6.4% / 13.4%;
+  --paper:color-mix(in srgb,var(--fd-paper,#f8f9fb),#ffffff 45%);
+  --wash:color-mix(in srgb,var(--fd-wash,#d9e5ec),#e4ecf2 52%);
+  --accent:color-mix(in srgb,var(--fd-accent,#1f5c73),#205870 42%);
+  --ink:color-mix(in srgb,var(--fd-ink,#162632),#15232e 35%);
+  color:var(--ink);
+  background:radial-gradient(circle at 86% 18%,color-mix(in srgb,var(--fd-light,#ffe8c2),#fff4db 45%) 0%,transparent 52%),
+    linear-gradient(150deg,var(--paper) 0%,var(--wash) 100%)}
+main:after {content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.78),inset 0 0 0 .75px rgba(255,255,255,.45)}
 svg {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-header {position:absolute;top:9%;left:5.5%;font-size:3.7cqw;letter-spacing:.08em;font-weight:650}
-time {position:absolute;top:17.8%;left:5%;font-variant-numeric:tabular-nums;
-  font-weight:550;letter-spacing:-.065em;font-size:13.3cqw;line-height:1.2}
-#leave {position:absolute;top:47.5%;left:5.8%;font-size:3.35cqw;font-weight:650}
-footer {position:absolute;bottom:0;left:0;right:0;height:24%;display:flex;align-items:center;
-  background:#163749;color:#fff8e3;padding:0 4% 0 5.5%;justify-content:space-between}
-#detail {font-size:3.6cqw;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
-button {font:inherit;font-size:3.55cqw;color:#163749;background:#ffe5ae;border:0;
-  border-radius:6cqw;cursor:pointer;padding:1.35cqw 3.35cqw;white-space:nowrap;font-weight:650}
-button:hover {background:#fff4d9}
-button:focus-visible {outline:2px solid white;outline-offset:2px}
-#train {transition:transform .42s cubic-bezier(.22,.7,.25,1)}
-main.next #train {transform:translateX(19px)}
-@media (prefers-reduced-motion:reduce){#train{transition:none}}
+header {position:absolute;top:10.5%;left:6.2%;font-size:3.45cqw;letter-spacing:.06em;font-weight:600;
+  color:color-mix(in srgb,var(--accent),var(--ink) 30%);display:flex;align-items:center;gap:1.8cqw}
+header:before {content:"";width:1.7cqw;height:1.7cqw;border-radius:50%;background:var(--accent);opacity:.82}
+time {position:absolute;top:21.5%;left:5.8%;font-variant-numeric:tabular-nums;
+  font-weight:500;letter-spacing:-.055em;font-size:13.8cqw;line-height:1.08;color:var(--ink)}
+#leave {position:absolute;top:54.5%;left:6.2%;font-size:3.45cqw;font-weight:550;
+  color:color-mix(in srgb,var(--ink),transparent 36%);letter-spacing:.02em}
+footer {position:absolute;bottom:0;left:0;right:0;height:25.5%;display:flex;align-items:center;
+  background:rgba(255,255,255,.46);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:.75px solid rgba(255,255,255,.68);
+  color:color-mix(in srgb,var(--ink),transparent 18%);padding:0 4.8% 0 6.2%;justify-content:space-between}
+#detail {font-size:3.35cqw;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+button {font:inherit;font-size:3.25cqw;color:#fffdf9;background:var(--accent);border:0;
+  border-radius:999px;cursor:pointer;padding:1.45cqw 3.4cqw;white-space:nowrap;font-weight:550;
+  box-shadow:0 2px 8px color-mix(in srgb,var(--accent),transparent 76%);transition:transform .16s,opacity .16s}
+button:hover {opacity:.92}
+button:active {transform:scale(.97)}
+button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#train {transition:transform .46s cubic-bezier(.22,.82,.28,1)}
+main.next #train {transform:translateX(36px)}
+@media (prefers-reduced-motion:reduce){#train,button{transition:none}}
 </style>
 <main>
 <svg viewBox="0 0 344 164" aria-hidden="true">
   <defs>
-    <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#fffced"/><stop offset="1" stop-color="#b7d1db"/></linearGradient>
-    <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#ffdea2"/><stop offset="1" stop-color="#ff9570"/></linearGradient>
-    <g id="car">
-      <rect width="42" height="12" rx="2" fill="#fff3cf"/>
-      <path d="M0 8H42V11H0" fill="#d85135"/>
-      <path d="M4 5h5m2 0h5m2 0h5m2 0h5m2 0h5" stroke="#234757" stroke-width="4"/>
-      <path d="M4 12h6m21 0h6" stroke="#163749" stroke-width="2.5"/>
-    </g>
-    <path id="pole" d="M0 0v-29h14m-13 8 10-8" stroke="#244559" stroke-width="1.3" fill="none"/>
+    <radialGradient id="sunHalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff8e0" stop-opacity=".86"/>
+      <stop offset=".45" stop-color="#ffe7ba" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffe7ba" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trackLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="var(--accent)" stop-opacity=".12"/>
+      <stop offset=".5" stop-color="var(--accent)" stop-opacity=".46"/>
+      <stop offset="1" stop-color="var(--accent)" stop-opacity=".12"/>
+    </linearGradient>
+    <linearGradient id="mistRidge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--accent)" stop-opacity=".11"/>
+      <stop offset="1" stop-color="var(--accent)" stop-opacity=".02"/>
+    </linearGradient>
   </defs>
-  <circle cx="267" cy="43" r="32" fill="#fff8d1" opacity=".35"/>
-  <circle cx="267" cy="43" r="24" fill="#fff7d4"/>
-  <path d="M151 27h76l-20-2-12-4-15 3zm93 6h80l-19-2-10-3-13 2zM89 9h62l-20-2-13-2z" fill="#fff8ec" opacity=".8"/>
-  <path d="M85 99l73-32 13-3 26-15 27 12 19-6 24 9 43-27 34 17v65z" fill="#95afb3"/>
-  <path d="M94 100l48-26 21-5 23-16 19-19 6 3 9 11 12 10 27 15 41 13v29z" fill="#577f90"/>
-  <path d="M174 62l11-9 20-19 6 3 10 12 16 12-16-6 8 9-21-15-1 5-4-5-16 15 5-10z" fill="url(#snow)"/>
-  <path d="M0 112l129-20 25-9 19 3 11-7 27-8 44 13 44-12 45-24v72z" fill="var(--hill)"/>
-  <path d="M0 98l41-2 16 4 43-6 56 2 33-6 15 4 44-8 38 4 58-14v54H0Z" fill="url(#lake)"/>
-  <path d="M70 100h153m-69 3h111m-84 5h144M4 112h226m-162 6h250" stroke="#fff4bf" opacity=".7"/>
-  <path d="M0 117l29-10 21-2 23 4 35 5 18 4 63-1 102-8 53-20v44H0" fill="#1a4658"/>
-  <path d="M89 114h255m-230 0v18m55-18v18m56-18v18m55-18v18" stroke="#153647" stroke-width="4"/>
-  <path d="M108 115l31 14 32-14 27 15 29-15 27 15 23-15" fill="none" stroke="#163749" stroke-width="2"/>
-  <g stroke="#213c4a" stroke-width=".75" fill="none"><path d="M112 81q80 13 150-2t101-3"/></g>
-  <use href="#pole" x="156" y="114"/><use href="#pole" x="277" y="109"/>
+  <!-- Subtle atmospheric horizon & ambient glow -->
+  <circle cx="276" cy="40" r="56" fill="url(#sunHalo)"/>
+  <circle cx="276" cy="40" r="12" fill="#fffdf4" opacity=".78"/>
+  <path d="M132 124 Q194 82 258 98 T344 80 V126 H132Z" fill="url(#mistRidge)"/>
+  <path d="M172 126 Q238 98 296 108 T344 96 V126 H172Z" fill="var(--accent)" opacity=".06"/>
+  <!-- Minimal Apple-style transit line & moving beacon -->
+  <path d="M196 64 H316" stroke="url(#trackLine)" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="202" cy="64" r="2.8" fill="var(--accent)" opacity=".38"/>
+  <circle cx="310" cy="64" r="2.8" fill="var(--accent)" opacity=".38"/>
+  <circle cx="256" cy="64" r="2.1" fill="var(--accent)" opacity=".22"/>
   <g id="train" transform="translate(0 0)">
-    <use href="#car" x="159" y="100"/><use href="#car" x="203" y="100"/><use href="#car" x="247" y="100"/>
-    <path d="M291 100h13q5 0 10 10v2h-23z" fill="#fff3cf"/>
-    <path d="M294 103h5v4h-5zm8 0h6l3 4h-9z" fill="#244559"/>
-    <path d="M291 109h22" stroke="#d85135" stroke-width="3"/>
-    <path d="M213 100l6-7-7-6h13" fill="none" stroke="#1d3d49"/>
+    <circle cx="232" cy="64" r="11" fill="var(--accent)" opacity=".14"/>
+    <rect x="221" y="60.2" width="22" height="7.6" rx="3.8" fill="var(--accent)" opacity=".92"/>
+    <circle cx="238.5" cy="64" r="1.6" fill="#fffdf6" opacity=".94"/>
   </g>
-  <path d="M148 34q5 0 7 3 1-4 6-5m-21 12q3-1 5 2 1-3 4-4" stroke="#40525c" stroke-width="1.2" fill="none"/>
 </svg>
 <header></header>
 <time></time>

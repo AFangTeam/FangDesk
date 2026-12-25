@@ -62,7 +62,7 @@ for name in setup.zsh plan.js choose.js; do
     "$src/scripts/$name" -o "scripts/$name"
 done
 /usr/bin/shasum -a 256 -c - <<'SUMS'
-7a2a72066d7e14810b302d33fec4ab89f99b26c58538171f153913a9b9f65dba  scripts/setup.zsh
+3ac3ace9831f655b50f5db8a70b9c571fa100148c90eb89592b8f01675962773  scripts/setup.zsh
 8bd207b222b12dbf614364cae95fe5d0b4075d4384e6a2f94e36082a45ff7789  scripts/plan.js
 886c62c70f73deb795e716c83f139c14c238fa123c20b2379aecc9347d92a70b  scripts/choose.js
 SUMS

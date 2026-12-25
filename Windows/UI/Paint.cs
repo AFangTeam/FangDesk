@@ -88,10 +88,18 @@ internal sealed class Paint {
         if(theme.Pattern=="plain")return;
         D.PushClip(new RectangleGeometry(new Rect(x,y,w,h)));
         if(theme.Pattern=="orbit") {
-            for(int i=0;i<4;i++) Ring(x+w*.73,y+h*.78,h*(.32+i*.14),h*(.32+i*.14),theme.Back,1.2);
-            Dot(x+w*.74,y+h*.58,h*.21,theme.Mid);
+            Halo(x+w*.74,y+h*.66,h*.52,"#28FFF4D8");
+            for(int i=0;i<4;i++) {
+                D.PushOpacity(.28-i*.05);
+                Ring(x+w*.73,y+h*.78,h*(.32+i*.14),h*(.18+i*.08),theme.Back,.9);
+                D.Pop();
+            }
         }else if(theme.Pattern=="dots") {
-            for(int i=0;i<150;i++)Dot(x+(i%25)*w/24,y+(i/25+1)*h/7,1.5+(i*17%5)*.4,theme.Back);
+            for(int i=0;i<36;i++){
+                D.PushOpacity(i%7==0?.34:.18);
+                Dot(x+((i*37)%24)*w/24,y+((i*13)%6+1)*h/7,i%7==0?1.8:.9,theme.Back);
+                D.Pop();
+            }
         }else{
             if(sun) {
                 Halo(x+w*.694,y+h*.43,h*.52,"#B6FFF6C6");

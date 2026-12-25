@@ -52,88 +52,119 @@ extension Summit {
   }
   private func flight(_ t: CGFloat, _ ink: NSColor) {
     let ctx = NSGraphicsContext.current!.cgContext
-    let positions: [(CGFloat, CGFloat, CGFloat)] = [(-48, 14, 0.54), (0, -4, 1), (46, -18, 0.67)]
+    let positions: [(CGFloat, CGFloat, CGFloat)] = [(-48, 14, 0.44), (0, -4, 0.82), (44, -17, 0.56)]
     for (x, y, scale) in positions {
       ctx.saveGState()
-      ctx.translateBy(x: x + 12 * t, y: y - 9 * sin(t * .pi))
-      ctx.rotate(by: -0.13 + 0.15 * cos(scale * 4))
-      ctx.scaleBy(x: scale, y: scale * (1 + 0.28 * sin(t * 12 + scale * 3)))
+      ctx.translateBy(x: x + 10 * t, y: y - 7 * sin(t * .pi))
+      ctx.rotate(by: -0.13 + 0.14 * cos(scale * 4))
+      ctx.scaleBy(x: scale, y: scale * (1 + 0.22 * sin(t * 10 + scale * 3)))
       let wing = NSBezierPath()
-      wing.move(to: Pt(x: -28, y: -7))
-      wing.curve(to: .zero, controlPoint1: Pt(x: -15, y: -9), controlPoint2: Pt(x: -9, y: -6))
-      wing.curve(to: Pt(x: 26, y: -14), controlPoint1: Pt(x: 7, y: -11), controlPoint2: Pt(x: 13, y: -14))
-      wing.curve(to: Pt(x: 1, y: 4), controlPoint1: Pt(x: 12, y: -10), controlPoint2: Pt(x: 7, y: -6))
-      wing.curve(to: Pt(x: -28, y: -7), controlPoint1: Pt(x: -9, y: -3), controlPoint2: Pt(x: -14, y: -5))
+      wing.move(to: Pt(x: -26, y: -5))
+      wing.curve(to: .zero, controlPoint1: Pt(x: -14, y: -7), controlPoint2: Pt(x: -8, y: -5))
+      wing.curve(to: Pt(x: 24, y: -11), controlPoint1: Pt(x: 7, y: -9), controlPoint2: Pt(x: 13, y: -11))
+      wing.curve(to: Pt(x: 1, y: 2.5), controlPoint1: Pt(x: 11, y: -7), controlPoint2: Pt(x: 6, y: -4))
+      wing.curve(to: Pt(x: -26, y: -5), controlPoint1: Pt(x: -8, y: -2), controlPoint2: Pt(x: -13, y: -3.5))
       wing.close()
-      ink.withAlphaComponent(0.5 + 0.42 * scale).setFill()
+      ink.withAlphaComponent(0.24 + 0.42 * scale).setFill()
       wing.fill()
       ctx.restoreGState()
     }
   }
   private func planet(_ t: CGFloat, _ ink: NSColor) {
     let ctx = NSGraphicsContext.current!.cgContext
-    ctx.rotate(by: -0.37 + 0.15 * t)
-    glow(.zero, 65, ink.withAlphaComponent(0.19))
-    let orbit = Box(x: -58, y: -13, width: 116, height: 26)
+    ctx.rotate(by: -0.34 + 0.12 * t)
+    // Atmospheric celestial aura (Apple Astronomy dial feel)
+    glow(.zero, 72, color(0xdbe8ff, 0.22))
+    glow(.zero, 42, color(0xfff5db, 0.24))
+    let orbit = Box(x: -56, y: -12, width: 112, height: 24)
     let far = NSBezierPath(ovalIn: orbit)
-    far.lineWidth = 1.15
-    ink.withAlphaComponent(0.62).setStroke()
+    far.lineWidth = 0.85
+    color(0xfff7e6, 0.34).setStroke()
     far.stroke()
-    let sphere = NSBezierPath(ovalIn: Box(x: -26, y: -26, width: 52, height: 52))
-    NSGradient(colors: [color(0xffefd0), color(0xc2d6dd), color(0x435673)])!.draw(in: sphere, angle: 58)
-    let front = NSBezierPath()
-    front.move(to: Pt(x: -58, y: 0))
-    front.curve(to: Pt(x: 58, y: 0), controlPoint1: Pt(x: -58, y: 17), controlPoint2: Pt(x: 58, y: 17))
-    front.lineWidth = 2.6
-    color(0xfff4db, 0.96).setStroke()
-    front.stroke()
+    let sphere = NSBezierPath(ovalIn: Box(x: -23, y: -23, width: 46, height: 46))
+    NSGradient(
+      colors: [color(0xfffaf0, 0.94), color(0xdce6f2, 0.72), color(0x6b82a3, 0.30)],
+      atLocations: [0, 0.56, 1], colorSpace: .sRGB)!.draw(in: sphere, angle: 54)
+    // Subtle sunlit limb
+    sphere.lineWidth = 0.7
+    color(0xffffff, 0.46).setStroke()
+    sphere.stroke()
+    // Gossamer front ring with specular fade
+    for k in 0..<24 {
+      let u0 = CGFloat(k) / 24, u1 = CGFloat(k + 1) / 24
+      let a0 = u0 * .pi, a1 = u1 * .pi
+      let p0 = Pt(x: -cos(a0) * 56, y: sin(a0) * 12)
+      let p1 = Pt(x: -cos(a1) * 56, y: sin(a1) * 12)
+      let fade = sin(Double((u0 + u1) * 0.5) * .pi)
+      stroke([p0, p1], color(0xfff9ea, 0.20 + 0.62 * fade), 1.0 + 1.1 * fade)
+    }
     let phase = t * 2 * .pi + 0.44
-    point(58 * cos(phase), 13 * sin(phase), 3.6, color(0xffdfab))
-    littleStar(Pt(x: -34, y: -30), 4.7, ink)
+    let moonPt = Pt(x: 56 * cos(phase), y: 12 * sin(phase))
+    glow(moonPt, 11, color(0xfff2cc, 0.45))
+    point(moonPt.x, moonPt.y, 2.8, color(0xfffaf0, 0.94))
+    littleStar(Pt(x: -33, y: -28), 4.2, color(0xfff6dd, 0.78))
   }
   private func sprig(_ t: CGFloat, _ ink: NSColor) {
-    let branch = NSBezierPath()
-    branch.move(to: Pt(x: -39, y: 23))
-    branch.curve(to: Pt(x: 33, y: -25), controlPoint1: Pt(x: -2, y: 19), controlPoint2: Pt(x: 16, y: -6))
-    branch.lineCapStyle = .round
-    branch.lineWidth = 1.9
-    ink.setStroke()
-    branch.stroke()
+    // Translucent botanical light shadow with dewdrop bokeh—no heavy opaque clipart leaves.
+    glow(Pt(x: 4, y: 0), 56, ink.withAlphaComponent(0.11))
+    let stemPts: [Pt] = (0...24).map { i in
+      let u = CGFloat(i) / 24
+      let x = -38 + u * 72
+      let y = 21 - u * 45 + sin(u * .pi) * 6
+      return Pt(x: x, y: y)
+    }
+    for i in 0..<(stemPts.count - 1) {
+      let u = Double(i) / Double(stemPts.count - 1)
+      let fade = sin(.pi * max(0.08, u))
+      stroke([stemPts[i], stemPts[i + 1]], ink.withAlphaComponent(0.42 * fade), 1.35 * (1 - 0.45 * u))
+    }
     let ctx = NSGraphicsContext.current!.cgContext
     let leaves: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-      (-12, 15, -2.04, 1.02), (1, 9, 0.18, 1.05), (10, 2, -1.69, 0.82), (21, -11, 0.02, 0.84),
-      (30, -21, -0.80, 0.65),
+      (-12, 13, -1.96, 0.92), (2, 7, 0.22, 0.96), (11, 0, -1.62, 0.76), (22, -12, 0.08, 0.78),
+      (31, -21, -0.74, 0.58),
     ]
     for (x, y, angle, k) in leaves {
       ctx.saveGState()
       ctx.translateBy(x: x, y: y)
-      ctx.rotate(by: angle + 0.08 * sin(.pi * t))
+      ctx.rotate(by: angle + 0.07 * sin(.pi * t))
       ctx.scaleBy(x: k, y: k)
       let path = NSBezierPath()
       path.move(to: .zero)
-      path.curve(to: Pt(x: 33, y: -4), controlPoint1: Pt(x: 8, y: -13), controlPoint2: Pt(x: 22, y: -10))
-      path.curve(to: .zero, controlPoint1: Pt(x: 23, y: 8), controlPoint2: Pt(x: 10, y: 8))
+      path.curve(to: Pt(x: 30, y: -3), controlPoint1: Pt(x: 8, y: -10), controlPoint2: Pt(x: 20, y: -8))
+      path.curve(to: .zero, controlPoint1: Pt(x: 21, y: 6.5), controlPoint2: Pt(x: 9, y: 6.5))
       path.close()
-      ink.withAlphaComponent(0.48 + k * 0.36).setFill()
-      path.fill()
+      NSGradient(
+        starting: ink.withAlphaComponent(0.46 * k),
+        ending: ink.withAlphaComponent(0.14 * k))!.draw(in: path, angle: 20)
+      path.lineWidth = 0.65
+      ink.withAlphaComponent(0.28).setStroke()
+      path.stroke()
       ctx.restoreGState()
     }
+    glow(Pt(x: 32, y: -22), 10, color(0xfff9e6, 0.36))
+    point(32, -22, 1.8, color(0xfffdf5, 0.85))
   }
   private func sail(_ t: CGFloat, _ ink: NSColor) {
     let ctx = NSGraphicsContext.current!.cgContext
-    for (a, b, y) in [(-76.0, -34.0, 19.0), (36, 76, 19), (-47, 22, 25), (-21, 37, 30)] {
-      stroke([Pt(x: a, y: y), Pt(x: b, y: y)], ink.withAlphaComponent(0.48), 1.1)
+    glow(Pt(x: 0, y: -6), 44, color(0xfff4d6, 0.18))
+    for (a, b, y, op) in [(-64.0, -24.0, 18.0, 0.28), (28, 66, 18, 0.28), (-38, 18, 24, 0.22), (-16, 30, 29, 0.16)] {
+      stroke([Pt(x: a, y: y), Pt(x: b, y: y)], ink.withAlphaComponent(op), 0.9)
     }
-    ctx.translateBy(x: -4 + t * 15, y: sin(t * .pi) * 2)
+    ctx.translateBy(x: -3 + t * 12, y: sin(t * .pi) * 1.5)
     let canvas = NSBezierPath()
-    canvas.move(to: Pt(x: 0, y: -35))
-    canvas.curve(to: Pt(x: -22, y: 8), controlPoint1: Pt(x: -6, y: -18), controlPoint2: Pt(x: -17, y: -1))
-    canvas.line(to: Pt(x: 0, y: 8))
+    canvas.move(to: Pt(x: 0, y: -32))
+    canvas.curve(to: Pt(x: -20, y: 7), controlPoint1: Pt(x: -5, y: -16), controlPoint2: Pt(x: -16, y: -1))
+    canvas.line(to: Pt(x: 0, y: 7))
     canvas.close()
-    ink.withAlphaComponent(0.91).setFill()
-    canvas.fill()
-    stroke([Pt(x: 4, y: -24), Pt(x: 23, y: 8), Pt(x: 4, y: 8)], ink.withAlphaComponent(0.65), 1, close: true)
-    stroke([Pt(x: -28, y: 12), Pt(x: 29, y: 12), Pt(x: 21, y: 19), Pt(x: -20, y: 19)], ink, 1, close: true)
+    NSGradient(starting: ink.withAlphaComponent(0.76), ending: ink.withAlphaComponent(0.26))!.draw(in: canvas, angle: -15)
+    let jib = NSBezierPath()
+    jib.move(to: Pt(x: 3.5, y: -22))
+    jib.curve(to: Pt(x: 19, y: 7), controlPoint1: Pt(x: 11, y: -11), controlPoint2: Pt(x: 17, y: 0))
+    jib.line(to: Pt(x: 3.5, y: 7))
+    jib.close()
+    NSGradient(starting: ink.withAlphaComponent(0.52), ending: ink.withAlphaComponent(0.18))!.draw(in: jib, angle: 15)
+    stroke([Pt(x: -22, y: 11), Pt(x: 23, y: 11)], ink.withAlphaComponent(0.54), 1.7)
+    stroke([Pt(x: -16, y: 14.5), Pt(x: 17, y: 14.5)], ink.withAlphaComponent(0.22), 0.9)
   }
   private func glint(_ phase: CGFloat, _ ink: NSColor) {
     let gap: CGFloat = 13
@@ -182,20 +213,20 @@ extension Summit {
   }
   private func ripple(_ t: CGFloat, _ ink: NSColor) {
     let v = sin(t * .pi)
-    // A single bead approaches still water. Concentric ellipses keep a shared vanishing point.
-    let dropY = -18 + t * 32
-    point(0, dropY, max(1.5, 7 * (1 - t * 0.75)), ink)
+    let dropY = -16 + t * 28
+    glow(Pt(x: 0, y: dropY), 14, ink.withAlphaComponent(0.24))
+    point(0, dropY, max(1.4, 5.2 * (1 - t * 0.72)), ink.withAlphaComponent(0.86))
     for i in 0...2 {
       let u = CGFloat(i)
-      let r = 22 + u * 22 + v * 6
-      let h = r * 0.19
+      let r = 21 + u * 21 + v * 5
+      let h = r * 0.18
       let path = NSBezierPath(ovalIn: Box(x: -r, y: 14 - h, width: r * 2, height: h * 2))
-      path.lineWidth = 1.65 - u * 0.30
-      ink.withAlphaComponent(0.91 - u * 0.25).setStroke()
+      path.lineWidth = 1.25 - u * 0.24
+      ink.withAlphaComponent(0.58 - u * 0.17).setStroke()
       path.stroke()
     }
-    for (a, b, w) in [(3.0, 14.0, 1.7), (8, 18.5, 1.2), (5, 24.0, 1.0)] {
-      stroke([Pt(x: -a, y: b), Pt(x: a, y: b)], ink.withAlphaComponent(0.84), w)
+    for (a, b, w) in [(4.0, 14.0, 1.3), (10, 18.5, 0.9), (6, 23.5, 0.7)] {
+      stroke([Pt(x: -a, y: b), Pt(x: a, y: b)], ink.withAlphaComponent(0.46), w)
     }
   }
   private func night(_ phase: CGFloat) {
@@ -226,13 +257,22 @@ extension Summit {
   }
   private func constellation(_ t: CGFloat) {
     let stars = [Pt(x: -73, y: -12), Pt(x: -40, y: 10), Pt(x: -8, y: -13), Pt(x: 27, y: 13), Pt(x: 70, y: -20)]
-    stroke(stars, color(0xd7e7ff, 0.43), 1.05)
+    for s in 0..<(stars.count - 1) {
+      let a = stars[s], b = stars[s + 1]
+      for k in 0..<10 {
+        let u0 = CGFloat(k) / 10, u1 = CGFloat(k + 1) / 10
+        let p0 = Pt(x: a.x + (b.x - a.x) * u0, y: a.y + (b.y - a.y) * u0)
+        let p1 = Pt(x: a.x + (b.x - a.x) * u1, y: a.y + (b.y - a.y) * u1)
+        let fade = sin(.pi * Double((u0 + u1) * 0.5))
+        stroke([p0, p1], color(0xdcebff, 0.34 * fade), 0.85)
+      }
+    }
     for (index, p) in stars.enumerated() {
       let focus = 1 - min(1, abs(CGFloat(index) - 4 * t))
-      let star = index % 2 == 0 ? color(0xfff2cc) : color(0xe4f4ff)
-      glow(p, 12 + 7 * focus, star.withAlphaComponent(0.20 + 0.13 * focus))
-      littleStar(p, (index % 2 == 0 ? 6 : 4) + 2 * focus, star)
-      point(p.x, p.y, 1.9, star)
+      let star = index % 2 == 0 ? color(0xfff4d6) : color(0xe8f5ff)
+      glow(p, 14 + 8 * focus, star.withAlphaComponent(0.22 + 0.14 * focus))
+      littleStar(p, (index % 2 == 0 ? 5.2 : 3.6) + 1.8 * focus, star)
+      point(p.x, p.y, 1.6, star)
     }
   }
   private func daylight(_ t: CGFloat, _ scene: Composition, focus: Bool) {

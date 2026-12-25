@@ -6,110 +6,107 @@
 <style>
 * { box-sizing:border-box }
 body { margin:0; display:grid; place-items:center; min-height:100vh; background:#ece8e0;
-  font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; color:#fff7e4 }
+  font:14px -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;
+  color:#f7f4ec; -webkit-font-smoothing:antialiased }
 main { position:relative; width:min(344px,100vw,100vh); aspect-ratio:1; overflow:hidden;
-  background:#152541; border-radius:6.4%; container-type:inline-size; user-select:none }
-.scene { width:100%; display:block }
-header, footer { position:absolute; left:6.4%; right:6.4% }
-header { top:5.7%; display:flex; justify-content:space-between }
-header div:first-child { color:#273152 }
-header div:last-child { text-align:right; text-shadow:0 1px 6px #17275180 }
-.place { font-size:3.7cqw; font-weight:600; letter-spacing:.06em }
-time { display:block; margin-top:1cqw; font-size:10.5cqw; line-height:1.1;
-  font-variant-numeric:tabular-nums; font-weight:550; letter-spacing:-.045em }
-footer { bottom:5.8% }
-h1 { font-size:5.7cqw; line-height:1.35; margin:0; font-weight:600; letter-spacing:.02em }
-p { margin:.9cqw 0 3.9cqw; font-size:3.7cqw; line-height:1.5; color:#becde0 }
-button { font-family:inherit; font-size:4.15cqw; font-weight:600;
-  width:100%; height:11.3cqw; display:flex; align-items:center; justify-content:center; gap:2.2cqw;
-  border:0; border-radius:7cqw; background:#ffdb9f; color:#192945; cursor:pointer; padding:0 }
-button:hover { background:#ffe7bf }
-button:focus-visible { outline:2px solid #fff; outline-offset:3px }
-button:active { background:#ffcb79 }
-button svg { width:4.7cqw; height:4.7cqw }
+  background:#152033; border-radius:6.4%; container-type:inline-size; user-select:none }
+main:after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:4;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 .75px rgba(255,255,255,.14) }
+.scene { position:absolute; inset:0; width:100%; height:100%; display:block }
+header, footer { position:absolute; left:7%; right:7%; z-index:2 }
+header { top:7.2%; display:flex; justify-content:space-between; align-items:flex-start }
+header div:first-child { color:rgba(255,251,242,.94); text-shadow:0 1px 14px rgba(15,24,42,.28) }
+header div:last-child { text-align:right; color:rgba(255,251,242,.94); text-shadow:0 1px 14px rgba(10,18,36,.38) }
+.place { font-size:3.5cqw; font-weight:550; letter-spacing:.05em; opacity:.78 }
+time { display:block; margin-top:.8cqw; font-size:10.6cqw; line-height:1.06;
+  font-variant-numeric:tabular-nums; font-weight:450; letter-spacing:-.045em }
+footer { bottom:6.8% }
+h1 { font-size:5.4cqw; line-height:1.3; margin:0; font-weight:580; letter-spacing:.01em; color:rgba(255,252,246,.96) }
+p { margin:1.1cqw 0 4.4cqw; font-size:3.45cqw; line-height:1.45; color:rgba(222,232,245,.70) }
+button { font-family:inherit; font-size:3.85cqw; font-weight:560;
+  width:100%; height:11.2cqw; display:flex; align-items:center; justify-content:center; gap:2cqw;
+  border:.75px solid rgba(255,255,255,.24); border-radius:999px;
+  background:rgba(255,250,240,.16);
+  color:#fffaf0; cursor:pointer; padding:0; transition:transform .15s }
+button:hover { background:rgba(255,250,240,.25) }
+button:focus-visible { outline:2px solid rgba(255,250,240,.85); outline-offset:3px }
+button:active { transform:scale(.985); background:rgba(255,250,240,.30) }
+button svg { width:4.2cqw; height:4.2cqw }
+button[aria-pressed=true] { background:#f5e7c9; color:#182438; border-color:transparent }
+button[aria-pressed=true]:hover { background:#fbf0d9 }
 button[aria-pressed=true] svg { transform:rotate(180deg) }
+#dotA,#dotB { transition:transform .45s cubic-bezier(.22,.82,.28,1) }
+@media (prefers-reduced-motion:reduce) { button,button svg,#dotA,#dotB { transition:none } }
 </style>
 <main>
-  <!-- A postcard in two colors. The clocks use the actual dates and time zones below. -->
-  <svg class="scene" viewBox="0 0 344 226" aria-hidden="true">
+  <!-- Ambient dual-timezone astronomical arc. No skylines or cartoon stickers. -->
+  <svg class="scene" viewBox="0 0 344 344" aria-hidden="true">
     <defs>
-      <linearGradient id="sky" x2="1" y1=".35" y2=".2">
-        <stop stop-color="#ffe5b3"/><stop offset=".31" stop-color="#ffbf91"/>
-        <stop offset=".52" stop-color="#b18098"/><stop offset=".75" stop-color="#495181"/>
-        <stop offset="1" stop-color="#253661"/>
+      <linearGradient id="ambient" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#3e5676"/>
+        <stop offset=".42" stop-color="#2a3958"/>
+        <stop offset="1" stop-color="#141e32"/>
       </linearGradient>
-      <linearGradient id="haze" x2="0" y2="1">
-        <stop offset=".32" stop-color="#ffad96" stop-opacity="0"/>
-        <stop offset=".89" stop-color="#ffb58d" stop-opacity=".96"/>
+      <radialGradient id="warmAura" cx=".18" cy=".22" r=".62">
+        <stop offset="0" stop-color="#f6c78e" stop-opacity=".54"/>
+        <stop offset=".48" stop-color="#d89779" stop-opacity=".22"/>
+        <stop offset="1" stop-color="#d89779" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="coolAura" cx=".86" cy=".28" r=".55">
+        <stop offset="0" stop-color="#7fa9e6" stop-opacity=".26"/>
+        <stop offset=".55" stop-color="#4e6da8" stop-opacity=".08"/>
+        <stop offset="1" stop-color="#4e6da8" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="arcStroke" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#ffe6b5" stop-opacity=".76"/>
+        <stop offset=".5" stop-color="#ffffff" stop-opacity=".42"/>
+        <stop offset="1" stop-color="#bcd4ff" stop-opacity=".68"/>
       </linearGradient>
-      <linearGradient id="river" x2="0" y2="1">
-        <stop stop-color="#976073"/><stop offset=".28" stop-color="#4f4969"/>
-        <stop offset="1" stop-color="#152541"/>
+      <radialGradient id="sunOrb" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#fff8e0" stop-opacity="1"/>
+        <stop offset=".38" stop-color="#ffd995" stop-opacity=".48"/>
+        <stop offset="1" stop-color="#ffd995" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="moonOrb" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#eef5ff" stop-opacity=".95"/>
+        <stop offset=".42" stop-color="#a8c7ff" stop-opacity=".38"/>
+        <stop offset="1" stop-color="#a8c7ff" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="horizonFade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#141e32" stop-opacity="0"/>
+        <stop offset=".68" stop-color="#141e32" stop-opacity=".72"/>
+        <stop offset="1" stop-color="#111a2c" stop-opacity=".94"/>
       </linearGradient>
-      <linearGradient id="stone">
-        <stop stop-color="#374165"/><stop offset=".63" stop-color="#374165"/>
-        <stop offset=".64" stop-color="#76526b"/>
-      </linearGradient>
-      <pattern id="lights" width="6" height="7" patternUnits="userSpaceOnUse">
-        <path stroke="#ffcd8e" d="M0 1h1.9"/><path stroke="#b39593" d="M3 4h1.6"/>
-      </pattern>
-      <path id="spark" d="M0-4 1-1 4 0 1 1 0 4-1 1-4 0-1-1Z"/>
-      <g id="turret" fill="#3b3c59">
-        <path d="M-3 0v-16l1 1 2-10 2 10 1-1V0Z"/><path d="M0-10v6" stroke="#ffbd87"/>
-      </g>
     </defs>
-    <path fill="url(#sky)" d="M0 0h344v192H0z"/>
-    <path fill="url(#haze)" d="M0 0h344v192H0z"/>
-    <circle cx="108" cy="130" r="30" fill="#ffedbc" opacity=".34"/>
-    <circle cx="108" cy="130" r="22" fill="#fff1c6"/>
-    <path fill="#ffe2b9" opacity=".65" d="M0 102h21q7-5 13-1 11 0 12 3H0ZM58 121q11-6 17-2 7-3 14 2h11l10 2H47ZM91 141h45l14 3H80Z"/>
-    <g fill="#fff1c7">
-      <path d="M296 92a11 11 0 1 0 13 13 13 13 0 0 1-13-13"/>
-      <use href="#spark" x="197" y="27"/><use href="#spark" x="275" y="84"/><use href="#spark" x="324" y="92"/>
-      <use href="#spark" x="217" y="71"/><circle cx="258" cy="94" r="1.1"/><circle cx="312" cy="84" r=".8"/>
-      <circle cx="202" cy="53" r="1.1"/><circle cx="192" cy="78" r=".9"/><circle cx="266" cy="17" r=".8"/>
+    <rect width="344" height="344" fill="url(#ambient)"/>
+    <rect width="344" height="344" fill="url(#warmAura)"/>
+    <rect width="344" height="344" fill="url(#coolAura)"/>
+    <!-- Quiet night sky motes -->
+    <g fill="#fff8e8">
+      <circle cx="222" cy="72" r="1.1" opacity=".52"/><circle cx="264" cy="98" r=".85" opacity=".44"/>
+      <circle cx="304" cy="116" r="1.15" opacity=".56"/><circle cx="194" cy="112" r=".8" opacity=".34"/>
+      <circle cx="248" cy="134" r=".9" opacity=".38"/><circle cx="146" cy="90" r=".8" opacity=".28"/>
     </g>
-    <path fill="none" stroke="#fff2d0" stroke-width="1.25" stroke-dasharray="1 5" stroke-linecap="round"
-      d="M103 97Q159 66 224 110"/>
-    <path fill="#fff7dd" d="m158 84 25-5-11 15-3-7Z"/><path fill="#b97b75" d="m169 87 14-8-12 10-2 4Z"/>
-    <!-- The far bank -->
-    <path fill="#a96670" opacity=".66" d="M0 141h9v-8h18v12h24v5h30v-13h6v11h10v7h16v10h17v-7h12v-11h9v17h22v-6h15v-9h10v7h10v-19h9v5h18v9h18v-11h23v-9h22v14h12v-9h34v52H0Z"/>
-    <path fill="#755571" d="M0 159h42v-8h11v12h37v-8h15v10h18v5h16v-6h12l4-5 4 5h7v7h19v-8h14v-9h16v-10h8v32h80v-38h41v52H0Z"/>
-    <!-- Westminster -->
-    <path fill="#3b3c59" d="M0 162h52v-6h19v6h29v24H0Z"/>
-    <path fill="url(#lights)" d="M0 164h91v19H0Z"/>
-    <use href="#turret" x="9" y="171"/><use href="#turret" x="31" y="171"/>
-    <use href="#turret" x="80" y="171"/><use href="#turret" x="97" y="171"/>
-    <path fill="url(#stone)" d="M45 185v-63h-2l5-8 5-12 1-14 1 14 5 12 5 8h-2v63Z"/>
-    <path stroke="#273452" stroke-width="2.2" d="M44 123h20m-20 17h20m-20 4h20m-15-31h10"/>
-    <circle cx="53" cy="131.5" r="6.5" fill="#ffe4ac"/>
-    <path fill="none" stroke="#794d56" stroke-linecap="round" d="M53 127v5l4 1"/>
-    <path fill="none" stroke="#e9a373" stroke-width="1.8" d="M49 148v22m5-22v22m5-22v22"/>
-    <path fill="#233553" d="M88 172h111v15h-6c0-14-30-14-30 0h-5c0-14-30-14-30 0h-5c0-14-30-14-30 0h-5Z"/>
-    <path fill="#ffc98e" d="M88 172h111v1H88Z"/>
-    <!-- Pudong -->
-    <g fill="#303554">
-      <path d="M188 185v-16h14v-21h11v-19h9v56Zm63 0v-32h12v-23l7-10 10 10v55Zm31 0v-59l12-10 9 69Zm36 0v-49h10v-10h7v-7h3v7h6v59Z"/>
-      <path d="M301 185q10-42 3-67l9-5q10 17 6 72Z"/>
-      <path d="M284 125v-8h8v8" stroke="#303554" fill="none" stroke-width="2"/>
+    <!-- Apple World Clock / Solar Dial inspired day-night arc -->
+    <line x1="26" y1="176" x2="318" y2="176" stroke="#ffffff" stroke-opacity=".14" stroke-width=".9"/>
+    <path d="M36 176 Q172 96 308 176" fill="none" stroke="url(#arcStroke)" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M36 176 Q172 222 308 176" fill="none" stroke="#ffffff" stroke-opacity=".10" stroke-width="1" stroke-dasharray="2 5"/>
+    <!-- Subtle tick marks along horizon -->
+    <g stroke="#ffffff" stroke-opacity=".20" stroke-width="1" stroke-linecap="round">
+      <line x1="68" y1="173" x2="68" y2="179"/><line x1="120" y1="173" x2="120" y2="179"/>
+      <line x1="172" y1="171" x2="172" y2="181"/><line x1="224" y1="173" x2="224" y2="179"/>
+      <line x1="276" y1="173" x2="276" y2="179"/>
     </g>
-    <path fill="url(#lights)" d="M204 152h6v27h-6Zm62-20h10v46h-10Zm20-4h6v50h-6Zm20-4h8v56h-8Zm25 9h13v44h-13Z"/>
-    <path stroke="#ce8b90" stroke-width="1.4" fill="none" d="m270 120 1 57m34-55q8 17 12 48m-23-53 7 64"/>
-    <g fill="#663e62" stroke="#333354">
-      <path stroke-width="2" d="M236 84v85m-3-47v38l-9 25m15-63v38l9 25"/>
-      <path fill="none" stroke-width="4" d="M236 113v72"/>
-      <circle cx="236" cy="109" r="3.2"/><circle cx="236" cy="124" r="7"/><circle cx="236" cy="157" r="11"/>
+    <!-- Live celestial position markers for both cities -->
+    <g id="dotA">
+      <circle cx="104" cy="144" r="22" fill="url(#sunOrb)"/>
+      <circle cx="104" cy="144" r="5.5" fill="#fffaf0"/>
     </g>
-    <path stroke="#ffb883" fill="none" d="M229 124q7 4 14 0m-17 32q10 6 20 0m-19 5q9 5 18 0"/>
-    <circle cx="236" cy="84" r="1.5" fill="#ffc2a0"/>
-    <path fill="#172846" d="M0 178h44v3h49v4h101v-6h13v-6h13v7h24v-6h10v-8h17v9h6v-11h9v14h18v-8h18v-12h14v10h8v22H0Z"/>
-    <path fill="url(#river)" d="M0 188h344v38H0Z"/>
-    <path stroke="#ffc48d" stroke-linecap="round" stroke-dasharray="1 7 3 2 4 7" d="M-2 183h86m129 0h152"/>
-    <g fill="none" stroke-linecap="round">
-      <path stroke="#e3977c" d="M10 193h26m11 0h17m-9 4h15m27-5h36m-58 8h18m-57 3h21m156-9h16m9 4h10m11-6h13m40 4h33"/>
-      <path stroke="#ffcf90" d="M49 194h9m47-1h14m-20 4h13m-1 4h6m-12 4h3m118-13h17m-11 5h6m-12 4h15m-6 5h6m51-14h10m-3 6h6"/>
-      <path stroke="#99768a" d="M8 207h11m56-2h22m16 6h15m39-8h26m-41-12h26m12 6h13m52 9h9m27-3h23m-93 9h11"/>
+    <g id="dotB">
+      <circle cx="240" cy="144" r="20" fill="url(#moonOrb)"/>
+      <circle cx="240" cy="144" r="4.8" fill="#ebf3ff"/>
     </g>
+    <rect y="182" width="344" height="162" fill="url(#horizonFade)"/>
   </svg>
   <header aria-label="两地时间">
     <div><span class="place"></span><time></time></div>
@@ -118,7 +115,7 @@ button[aria-pressed=true] svg { transform:rotate(180deg) }
   <footer>
     <div aria-live="polite"><h1></h1><p></p></div>
     <button type="button" aria-pressed="false"><span></span>
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2 8h12m-5-5 5 5-5 5"/></svg>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2.5 8h11m-4.5-4.5L13.5 8 9 12.5"/></svg>
     </button>
   </footer>
 </main>
@@ -158,8 +155,16 @@ function nextTime(now, skipToday) {
   }
   return null;
 }
+function placeOrb(el, mins, baseX, baseY) {
+  const u = Math.max(0, Math.min(1, mins / 1440));
+  const x = 44 + u * 256;
+  const dayArc = Math.sin(Math.PI * ((mins - 360) / 720));
+  const y = mins >= 360 && mins <= 1080 ? 176 - 42 * Math.max(0, dayArc) : 176 + 18 * Math.abs(Math.sin(Math.PI * u));
+  if (el) el.setAttribute("transform", `translate(${(x - baseX).toFixed(1)} ${(y - baseY).toFixed(1)})`);
+}
 const button = document.querySelector("button");
 const labels = document.querySelectorAll(".place"), times = document.querySelectorAll("time");
+const dotA = document.getElementById("dotA"), dotB = document.getElementById("dotB");
 let preview = false;
 let slot = null;
 const availableNow = now => fits(now) && fits(Math.ceil(now/minute)*minute);
@@ -175,6 +180,7 @@ function render() {
     const when = local.day === here.day ? "今天" : local.day === here.day + 86400000 ? "明天" : local.shortDate;
     labels[i].textContent = city.name + " · " + when;
     times[i].textContent = local.time;
+    placeOrb(i === 0 ? dotA : dotB, local.mins, i === 0 ? 104 : 240, 144);
   });
   const lunch = slot !== null && localTime(clocks[0],slot).mins >= 11*60 && localTime(clocks[0],slot).mins < 14*60;
   document.querySelector("h1").textContent = preview

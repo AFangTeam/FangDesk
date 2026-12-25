@@ -185,10 +185,10 @@ prepare_cards(){
   [[ -n "$selected" ]] || return 0
   for name in ${=selected};do
     case "$name" in
-      CallHome) digest=4533e6e676dba3bf5ce78863cf3f4729b1864354466e3bf0d2c0cb2642022608;;
-      Letter) digest=21fdec4ffe6e070ed915423dd0181e4826cc92e9c92da8d71564adb5cd35bc96;;
-      NextTrain) digest=a501c254ccdf965f7ed1912c5b49aa77715b65b535585525ee35f4a771a8cf4f;;
-      Pack) digest=693fbbe07ee7625fe9c7ac66362d421b9046aed1c4b74d0bd22a828eea9c884b;;
+      CallHome) digest=a4a7cb75225bb974c56ee5d15389be25196dadd121c91c6a98dcb8b6b1236711;;
+      Letter) digest=f2d5135086d4f6838e606efd503dd71a17e6715c57d5a2ad36c1754b59eb6ef2;;
+      NextTrain) digest=3440955c6520ea387d972c978e9621fb91d7810b9ba9d9087370ecf16147474b;;
+      Pack) digest=311188c63b8a7dd4882cb4597de1d7a27ca8bbc2b95501968186d43f3ace60c2;;
       *) fail 'Unknown template.';;
     esac
     target="$dest/Widgets/$name.html"
@@ -197,7 +197,7 @@ prepare_cards(){
     if [[ ! -f "$source" || -L "$source" ]];then
       new_stage
       source="$stage/$name.html"
-      fetch "https://raw.githubusercontent.com/$owner/$project/v$version/Example/$name.html" "$source" || fail 'Cannot download the requested example.'
+      fetch "https://raw.githubusercontent.com/$owner/$project/main/Example/$name.html" "$source" || fail 'Cannot download the requested example.'
     fi
     [[ $(shasum -a 256 "$source" | awk '{print $1}') == "$digest" ]] || fail 'Card checksum mismatch.'
     (setopt noclobber; osascript -l JavaScript "$here/plan.js" fill-card "$intent" "$name" "$source" > "$target") || fail 'Could not fill card.'

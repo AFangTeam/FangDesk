@@ -68,11 +68,24 @@ internal static class Sky {
                 new Point(x+r*.16,y-r*.16),new Point(x+r,y),new Point(x+r*.14,y+r*.18),
                 new Point(x,y+r*1.48),new Point(x-r*.14,y+r*.18)},c);
         }
-        void Bird(double x,double y,double f) {
-            double flap=Math.Sin(9*motion)*3;
-            p.Path(new[]{new Point(x-8*f,y-(3+flap)*f),new Point(x-3*f,y-2*f),new Point(x,y),
-                new Point(x+3*f,y-(3+flap*.4)*f),new Point(x+9*f,y-(5+flap)*f),
-                new Point(x+4*f,y-f),new Point(x,y+1.5*f),new Point(x-4*f,y-f)},ink);
+        void Bird(double x,double y,double f,double alpha=0.65) {
+            double flap=Math.Sin(8*motion)*2.2;
+            d.PushOpacity(alpha);
+            p.Path(new[]{new Point(x-9*f,y-(2.5+flap)*f),new Point(x-3.5*f,y-1.6*f),new Point(x,y),
+                new Point(x+3.5*f,y-(2.5+flap*.4)*f),new Point(x+10*f,y-(4.5+flap)*f),
+                new Point(x+4.2*f,y-.8*f),new Point(x,y+1.1*f),new Point(x-4.2*f,y-.8*f)},ink);
+            d.Pop();
+        }
+        void FadeSegment(Point a,Point b,string col,double width,double maxAlpha) {
+            const int segs=10;
+            for(int s=0;s<segs;s++){
+                double u0=s/(double)segs,u1=(s+1)/(double)segs;
+                var p0=new Point(a.X+(b.X-a.X)*u0,a.Y+(b.Y-a.Y)*u0);
+                var p1=new Point(a.X+(b.X-a.X)*u1,a.Y+(b.Y-a.Y)*u1);
+                d.PushOpacity(maxAlpha*Math.Sin(Math.PI*(u0+u1)*0.5));
+                p.Line(p0.X,p0.Y,p1.X,p1.Y,col,width);
+                d.Pop();
+            }
         }
         void Specks(int count,Func<int,Point> get,string color,double radius) {
             for(int i=count-1;i>=0;i--){
@@ -102,24 +115,33 @@ internal static class Sky {
             p.Halo(cx,cy,r*1.31,"#CCFFF4BF");
             p.Dot(cx,cy,r*(1+wave*.025),Paint.Fade("#FFFFEA",Paint.Mix("#FFF0AB","#FFA36C",sink)));
             if(sample.Mountain && sample.Bgra!=null)d.Pop();
-            for(int i=0;i<4;i++)Bird(cx-r*(.62+.216*i)+wave*5,h*(.207+i*.073),(.39+.07*i)*k);
+            for(int i=0;i<4;i++)Bird(cx-r*(.62+.216*i)+wave*5,h*(.207+i*.073),(.36+.06*i)*k,.24+.10*i);
             break;
         }
         case "moon":
         case "planet": {
-            double r=h*.32;
-            p.Halo(cx,cy,r*1.48,"#75FEEDB4");
+            double r=h*.30;
+            p.Halo(cx,cy,r*1.75,"#58DCEAFF");
+            p.Halo(cx,cy,r*1.25,"#68FFF5DC");
             if(l.Mark=="moon") {
                 var shape=new CombinedGeometry(GeometryCombineMode.Exclude,
                     new EllipseGeometry(new Point(cx,cy),r,r),new EllipseGeometry(new Point(cx+r*.43,cy-r*.26),r*.91,r*.91));
-                d.DrawGeometry(Paint.Fade("#FFFFF3","#FFD497"),null,shape);
-                Star(cx+r*.50,cy+r*.08,r*.13,ink);
+                d.DrawGeometry(Paint.Fade("#FFFFF4","#F4DFBE"),null,shape);
+                Star(cx+r*.50,cy+r*.08,r*.12,ink);
             }else {
-                p.Dot(cx,cy,r,Paint.Fade("#FFEDD2","#A6858D",69));
-                d.PushTransform(new RotateTransform(-18-wave*4,cx,cy));
-                p.Ring(cx,cy,r*1.64,r*.31,ink,1.6*k);
-                p.Ring(cx,cy,r*1.84,r*.39,glow,.65*k);
-                d.Pop();Star(cx+r*1.42,cy-r*.72,5*k,ink);
+                d.PushTransform(new RotateTransform(-18-wave*3,cx,cy));
+                d.PushOpacity(.32);p.Ring(cx,cy,r*1.68,r*.31,"#FFF8E8",.85*k);d.Pop();
+                d.DrawEllipse(Paint.Fade("#F2FFFAF0","#667C92B0",55),Paint.Stroke("#66FFFFFF",.65*k),new Point(cx,cy),r,r);
+                for(int s=0;s<20;s++){
+                    double a0=s*Math.PI/20,a1=(s+1)*Math.PI/20;
+                    double fade=Math.Sin((a0+a1)*0.5);
+                    d.PushOpacity(.18+.62*fade);
+                    p.Line(cx-Math.Cos(a0)*r*1.68,cy+Math.Sin(a0)*r*.31,cx-Math.Cos(a1)*r*1.68,cy+Math.Sin(a1)*r*.31,"#FFF8EA",(.9+1.0*fade)*k);
+                    d.Pop();
+                }
+                d.Pop();
+                p.Halo(cx+r*1.32,cy-r*.62,10*k,"#75FFF4D2");
+                Star(cx+r*1.32,cy-r*.62,3.8*k,"#FFF9E8");
             }
             break;
         }
@@ -167,53 +189,104 @@ internal static class Sky {
             }
             Star(cx,cy,6*k,"#FFFFE7");break;
         case "ripple":
-            for(int i=0;i<4;i++) {d.PushOpacity(1-i*.19);p.Ring(cx,cy+h*.05,k*(18+i*19+wave*6),k*(6+i*7+wave*2),ink,1.4*k);d.Pop();}
-            p.Dot(cx,cy-k*12-wave*8,6*k,ink);break;
+            for(int i=0;i<3;i++) {d.PushOpacity(.56-i*.16);p.Ring(cx,cy+h*.06,k*(18+i*20+wave*5),k*(5.5+i*6.2+wave*1.6),ink,(1.15-i*.2)*k);d.Pop();}
+            p.Halo(cx,cy-k*11-wave*6,12*k,"#55FFF6DC");
+            d.PushOpacity(.84);p.Dot(cx,cy-k*11-wave*6,4.2*k,ink);d.Pop();break;
         case "flight":
-            for(int i=0;i<8;i++)Bird(cx+(i-3)*w*.102+wave*k*8,cy+(Math.Abs(i-3)*.065+Math.Sin(i*22)*.083)*h,k*(i==3?1.62:.91-(i%3)*.12));
+            for(int i=0;i<8;i++){
+                double sc=i==3?1.32:.78-(i%3)*.12;
+                Bird(cx+(i-3)*w*.102+wave*k*7,cy+(Math.Abs(i-3)*.065+Math.Sin(i*22)*.083)*h,k*sc,.22+.36*sc);
+            }
             break;
         case "sail":
-            p.Path(new[]{new Point(cx-k,cy-h*.36),new Point(cx-38*k,cy+10*k),new Point(cx-k,cy+9*k)},"#FFF5D8");
-            p.Path(new[]{new Point(cx+3*k,cy-h*.22),new Point(cx+28*k,cy+7*k),new Point(cx+3*k,cy+9*k)},glow);
-            p.Path(new[]{new Point(cx-48*k,cy+15*k),new Point(cx+38*k,cy+15*k),new Point(cx+25*k,cy+25*k),new Point(cx-32*k,cy+25*k)},ink);
-            for(int i=0;i<4;i++)p.Line(cx-(52-i*9)*k+wave*4,cy+(33+i*6)*k,cx+(38+i%2*23)*k,cy+(33+i*6)*k,ink,1.1*k);
+            p.Halo(cx-2*k,cy-8*k,44*k,"#48FFF4D8");
+            d.PushOpacity(.76);
+            d.DrawGeometry(Paint.Fade("#E8FFFBF0","#66F0D2A6",-15),null,Paint.Curve(new[]{new Point(cx-k,cy-h*.33),new Point(cx-30*k,cy+8*k),new Point(cx-k,cy+6*k)},true));
+            d.DrawGeometry(Paint.Fade("#CCFFFDF5","#44E6D3BC",15),null,Paint.Curve(new[]{new Point(cx+2.5*k,cy-h*.22),new Point(cx+22*k,cy+7*k),new Point(cx+2.5*k,cy+6*k)},true));
+            d.Pop();
+            d.PushOpacity(.32);p.Line(cx+.5*k,cy-h*.35,cx+.5*k,cy+10*k,ink,.85*k);d.Pop();
+            d.PushOpacity(.48);p.Line(cx-32*k,cy+11*k,cx+28*k,cy+11*k,ink,1.6*k);d.Pop();
+            for(int i=0;i<6;i++){
+                d.PushOpacity(.32*(1-i/6.5));
+                p.Line(cx-(28-i*4)*k+wave*3,cy+(17+i*4.6)*k,cx+(24-i*3)*k,cy+(17+i*4.6)*k,"#FFF1CF",.95*k);
+                d.Pop();
+            }
+            Star(cx,cy+11*k,3.2*k,"#FFF6DC");
             break;
         case "petals":
         case "sprig":
             bool sprig=l.Mark=="sprig";
-            if(sprig)p.Path(Enumerable.Range(0,60).Select(i=>new Point(cx+(i-30)*k*3.2,cy-h*.23*Math.Sin((i-30)*.044))),null,ink,2*k);
-            for(int i=0;i<14;i++) {
-                double x=cx+(sprig?(i-7)*k*12.6:w*.33*Math.Sin((i-7)*71.9))+wave*(sprig?1:10);
-                double y=cy+(sprig?-h*.23*Math.Sin((i-7)*.176)+(i%2==0?8:-8)*k:h*.28*Math.Cos(i*1.88)+wave*9);
-                d.PushTransform(new RotateTransform(sprig?(i%2==0?52:-27):i*19+motion*21,x,y));
-                d.DrawEllipse(Paint.Fade(sprig?"#E0E8A8":"#FFF5E8",sprig?"#4B8568":"#E99794"),null,new Point(x,y),6*k,13*k);d.Pop();
+            if(sprig){
+                p.Halo(cx,cy,44*k,"#36EEF5E6");
+                for(int i=0;i<44;i++){
+                    double u=i/44d,fade=Math.Sin(Math.PI*Math.Max(.08,u));
+                    d.PushOpacity(.42*fade);
+                    p.Line(cx+(i-22)*k*3.0,cy-h*.18*Math.Sin((i-22)*.055),cx+(i-21)*k*3.0,cy-h*.18*Math.Sin((i-21)*.055),ink,(1.35-.45*u)*k);
+                    d.Pop();
+                }
             }
+            for(int i=0;i<(sprig?7:12);i++) {
+                double x=cx+(sprig?(i-3)*k*15.5:w*.33*Math.Sin((i-6)*71.9))+wave*(sprig?1:8);
+                double y=cy+(sprig?-h*.18*Math.Sin((i-3)*.22)+(i%2==0?8:-8)*k:h*.26*Math.Cos(i*1.88)+wave*7);
+                p.Halo(x,y,(sprig?11:13)*k,sprig?"#2CEAF4E2":"#34FFDCD4");
+                d.PushTransform(new RotateTransform(sprig?(i%2==0?48:-28):i*21+motion*18,x,y));
+                d.PushOpacity(sprig?.44:.52);
+                d.DrawEllipse(Paint.Fade(sprig?"#EEFAF5E8":"#F4FFF9F2",sprig?"#6684A894":"#88E8ACA6"),null,new Point(x,y),(sprig?4.8:4.5)*k,(sprig?10.5:9.2)*k);
+                d.Pop();d.Pop();
+            }
+            if(!sprig)Star(cx,cy,3.4*k,"#FFF6E5");
             break;
         case "arc":case "mistbow": {
             var colors=l.Mark=="arc"?new[]{ink}:new[]{"#FFF3BB","#A8FFF9","#FFA28A","#BDC3FF"};
             for(int i=0;i<colors.Length;i++) {
-                d.PushOpacity(l.Mark=="arc"?.66:.42);
-                p.Path(Enumerable.Range(0,91).Select(j=>new Point(cx+w*(j-45)/120,cy+h*(.26-.47*Math.Sin(Math.PI*j/90)) +i*k*4)),null,colors[i],l.Mark=="arc"?1.4*k:5*k);
+                d.PushOpacity(l.Mark=="arc"?.52:.36);
+                p.Path(Enumerable.Range(0,91).Select(j=>new Point(cx+w*(j-45)/120,cy+h*(.26-.47*Math.Sin(Math.PI*j/90)) +i*k*4)),null,colors[i],l.Mark=="arc"?1.2*k:4.5*k);
                 d.Pop();
             }
-            Star(cx,cy-h*.186,7*k,glow);break;
+            Star(cx,cy-h*.186,6*k,glow);break;
         }
         case "constellation":
         case "trace":
         case "ink": {
             var paths=plan.HasArt?plan.Lines.Select(a=>a.Select(t=>new Point(w*(.06+.0088*(double)t[0]),h*(.08+.0084*(double)t[1]))).ToArray()).ToArray():
                new[]{new[]{new Point(.13*w,.58*h),new Point(.32*w,.31*h),new Point(cx,cy),new Point(.62*w,.22*h),new Point(.81*w,.43*h)}};
+            if(l.Mark=="ink") p.Halo(cx,cy,52*k,l.BrightArt?"#48FFF5DC":"#40FFFFFF");
             int j=0;
             foreach(var path in paths) {
                 bool closed=path.Length>2&&path[0]==path[path.Length-1] && l.Mark=="ink";
-                if(closed)d.DrawGeometry(Paint.Fade(j%2==0?"#FFFBE6":"#D9A567",j%2==0?"#ECC18B":"#94633B",55+j*17),
-                    Paint.Stroke(l.BrightArt?"#E7CE93":"#805C45",k*.7),Paint.Curve(path,true));
-                else {
-                    p.Path(path,null,ink,k*1.16);
-                    if(l.Mark!="ink")foreach(var x in path)Star(x.X,x.Y,k*(j==0?4:2)+wave,glow);
+                if(closed){
+                    double op=Math.Max(.34,(l.BrightArt?.72:.66)-j*.14);
+                    d.PushOpacity(op);
+                    var fill=Paint.Fade(j==0?"#FFFFFCF6":"#F2F5E9D6",j==0?"#B8EFE0C8":"#88C8BCA8",62+j*18);
+                    d.DrawGeometry(fill,Paint.Stroke(l.BrightArt?"#94FFFFFF":"#AEFFFFFF",k*.75),Paint.Curve(path,true));
+                    d.Pop();
+                }else if(l.Mark=="ink" && path.Length>=2){
+                    var dense=new List<Point>();
+                    for(int s=0;s<path.Length-1;s++){
+                        var p0=path[Math.Max(0,s-1)];var p1=path[s];var p2=path[s+1];var p3=path[Math.Min(path.Length-1,s+2)];
+                        for(int st=0;st<12;st++){
+                            double u=st/12d,u2=u*u,u3=u2*u;
+                            double x=.5*((2*p1.X)+(-p0.X+p2.X)*u+(2*p0.X-5*p1.X+4*p2.X-p3.X)*u2+(-p0.X+3*p1.X-3*p2.X+p3.X)*u3);
+                            double y=.5*((2*p1.Y)+(-p0.Y+p2.Y)*u+(2*p0.Y-5*p1.Y+4*p2.Y-p3.Y)*u2+(-p0.Y+3*p1.Y-3*p2.Y+p3.Y)*u3);
+                            dense.Add(new Point(x,y));
+                        }
+                    }
+                    dense.Add(path[path.Length-1]);
+                    string trailCol=l.BrightArt?"#FFF7E4":"#FFFFFF";
+                    for(int s=0;s<dense.Count-1;s++){
+                        double u=s/(double)Math.Max(1,dense.Count-1);
+                        double fade=Math.Pow(Math.Sin(Math.PI*Math.Min(1,Math.Max(0,u))),.85)*(.35+.65*u);
+                        d.PushOpacity(.46*fade);
+                        p.Line(dense[s].X,dense[s].Y,dense[s+1].X,dense[s+1].Y,trailCol,(.55+1.1*fade)*k);
+                        d.Pop();
+                    }
+                }else {
+                    for(int s=0;s<path.Length-1;s++) FadeSegment(path[s],path[s+1],l.BrightArt?"#FFF3D4":ink,.9*k,.38);
+                    foreach(var x in path) Star(x.X,x.Y,k*(j==0?3.6:2.2)+wave*.6,l.BrightArt?"#FFF4D6":glow);
                 }
                 j++;
             }
+            if(l.Mark=="ink") Star(cx,cy,3.6*k,"#FFF6DC");
             break;
         }
         }

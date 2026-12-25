@@ -121,28 +121,69 @@ extension Summit {
     sparkle(Pt(x: 0, y: min(1, edge[edge.count / 2] - 3)), 8, color(0xe5fff9), 1)
   }
 
-  // Closed paths become overlapping sheets. Open paths trace their outline or wake.
-  // All colors and motion come from the local scene. No SVG or external resource is evaluated.
+  // Closed paths become translucent glass/light-folded sheets; open paths become
+  // smooth fading atmospheric contrails. No dark outlines or harsh flat fills.
   private func paperCut(_ field: SkyField, _ t: Double, _ ink: NSColor, light: Bool) {
     guard let paths = field.lines else { return }
     let ctx = NSGraphicsContext.current!.cgContext
-    ctx.translateBy(x: 0, y: -5 * sin(t * 3))
+    ctx.translateBy(x: 0, y: -4.5 * sin(t * 3))
+    // Subtle ambient halo behind the focal point so the silhouette breathes with the sky.
+    let haloTone = light ? color(0xfff4d6, 0.24) : color(0xffffff, 0.22)
+    glow(field.focalPoint, 54, haloTone)
+    let highlight = light ? color(0xfffef8) : color(0xffffff)
+    let tint = light ? color(0xf3dec0) : ink.blended(withFraction: 0.42, of: color(0xffffff))!
+    let shade = light ? color(0xd8c3a5) : ink.blended(withFraction: 0.18, of: color(0xeef4fa))!
     for (index, path) in paths.enumerated() {
       let points = path.map(SkyField.star)
-      let opacity = max(0.40, 1 - Double(index) * 0.13)
       if points.count > 3, points.last == points.first {
         let p = NSBezierPath()
         p.move(to: points[0])
         for point in points.dropFirst() { p.line(to: point) }
         p.close()
-        let top = ink.withAlphaComponent(opacity)
-        let bottom = (light ? color(0xe1ac67) : color(0x714338)).withAlphaComponent(opacity * 0.81)
-        NSGradient(starting: top, ending: bottom)!.draw(in: p, angle: 70)
-      } else {
-        stroke(points, ink.withAlphaComponent(0.63), 1.4)
+        let layerAlpha = max(0.32, (light ? 0.72 : 0.66) - Double(index) * 0.14)
+        let top = (index == 0 ? highlight : tint).withAlphaComponent(layerAlpha)
+        let bottom = (index == 0 ? tint : shade).withAlphaComponent(layerAlpha * 0.62)
+        NSGradient(starting: top, ending: bottom)!.draw(in: p, angle: 64 + Double(index) * 18)
+        // Specular gossamer ridge highlight instead of a dark outline.
+        p.lineWidth = 0.8
+        p.lineJoinStyle = .round
+        highlight.withAlphaComponent(light ? 0.52 : 0.68).setStroke()
+        p.stroke()
+      } else if points.count >= 2 {
+        // Smooth Catmull-Rom / quadratic contrail with tapered opacity and soft glow.
+        var dense = [Pt]()
+        let stepsPerSeg = 14
+        for s in 0..<(points.count - 1) {
+          let p0 = points[max(0, s - 1)]
+          let p1 = points[s]
+          let p2 = points[s + 1]
+          let p3 = points[min(points.count - 1, s + 2)]
+          for k in 0..<stepsPerSeg {
+            let u = CGFloat(k) / CGFloat(stepsPerSeg)
+            let u2 = u * u
+            let u3 = u2 * u
+            let x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * u
+              + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * u2
+              + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * u3)
+            let y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * u
+              + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * u2
+              + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * u3)
+            dense.append(Pt(x: x, y: y))
+          }
+        }
+        dense.append(points.last!)
+        let trailTone = light ? color(0xfff7e2) : highlight
+        for k in 0..<(dense.count - 1) {
+          let u = Double(k) / Double(max(1, dense.count - 1))
+          let fade = pow(sin(.pi * min(1, max(0, u))), 0.85) * (0.35 + 0.65 * u)
+          stroke([dense[k], dense[k + 1]], trailTone.withAlphaComponent(0.46 * fade), 0.55 + 1.15 * fade)
+          if k % 6 == 0 && u > 0.35 {
+            glow(dense[k], 7.5, trailTone.withAlphaComponent(0.11 * fade))
+          }
+        }
       }
     }
-    if light { sparkle(field.focalPoint, 4.5, color(0xffefbf), 0.76 + 0.19 * sin(6 * t)) }
+    sparkle(field.focalPoint, 4.2, light ? color(0xfff3cc) : color(0xffffff), (light ? 0.82 : 0.68) + 0.14 * sin(6 * t))
   }
 
   private func meteor(_ t: Double) {
@@ -232,52 +273,55 @@ extension Summit {
   private func petals(_ t: Double, light: Bool) {
     let ctx = NSGraphicsContext.current!.cgContext
     let path = NSBezierPath()
-    path.move(to: Pt(x: 0, y: -9))
-    path.curve(to: Pt(x: 1, y: 11), controlPoint1: Pt(x: -12, y: -13), controlPoint2: Pt(x: -8, y: 5))
-    path.curve(to: Pt(x: 2, y: -10), controlPoint1: Pt(x: 6, y: 6), controlPoint2: Pt(x: 12, y: -8))
-    path.line(to: Pt(x: 1, y: -6))
+    path.move(to: Pt(x: 0, y: -8))
+    path.curve(to: Pt(x: 0.8, y: 10), controlPoint1: Pt(x: -9.5, y: -11), controlPoint2: Pt(x: -7, y: 5))
+    path.curve(to: Pt(x: 1.5, y: -8.5), controlPoint1: Pt(x: 5.5, y: 5.5), controlPoint2: Pt(x: 9.5, y: -7))
     path.close()
-    for i in 0...16 {
-      let u = i == 0 ? 0.5 : rand(i,4)
-      let phase = Double(i) + 2.8 * t
-      let x = i == 0 ? 2 : (u - 0.5) * 357 + 14 * sin(phase)
-      let y = i == 0 ? 0 : 24 * sin(u * 5.7) + (rand(i,6) - 0.5) * 79 + 9 * sin(phase)
-      let k = i == 0 ? 1.25 : 0.22 + 0.7 * rand(i,9)
+    for i in 0...14 {
+      let u = i == 0 ? 0.5 : rand(i, 4)
+      let phase = Double(i) + 2.4 * t
+      let x = i == 0 ? 2 : (u - 0.5) * 340 + 13 * sin(phase)
+      let y = i == 0 ? 0 : 22 * sin(u * 5.2) + (rand(i, 6) - 0.5) * 74 + 8 * sin(phase)
+      let k = i == 0 ? 1.05 : 0.28 + 0.62 * rand(i, 9)
+      let blush = color(light ? 0xffd5cc : 0xe8a8a2)
+      let cream = color(0xfff9f2)
+      // Soft bokeh aura for atmospheric depth.
+      glow(Pt(x: x, y: y), 10 + 14 * k, blush.withAlphaComponent(0.14 + 0.10 * k))
       ctx.saveGState()
       ctx.translateBy(x: x, y: y)
-      ctx.rotate(by: i == 0 ? 0.69 + 0.35 * t : phase)
-      ctx.scaleBy(x: k * (0.7 + 0.3 * cos(phase)), y: k)
-      ctx.setAlpha(min(1, 0.3 + k * 0.8))
-      let blush = color(light ? 0xffb7ac : 0xba525a)
-      NSGradient(starting: blush, ending: color(0xfff0de))!.draw(in: path, angle: 73)
-      stroke([Pt(x:1,y:10), Pt(x:0,y:-3)],color(0xfff8d8,0.64),0.85)
+      ctx.rotate(by: i == 0 ? 0.62 + 0.30 * t : phase)
+      ctx.scaleBy(x: k * (0.72 + 0.28 * cos(phase)), y: k)
+      ctx.setAlpha(min(0.76, 0.22 + k * 0.46))
+      NSGradient(starting: cream.withAlphaComponent(0.92), ending: blush.withAlphaComponent(0.55))!.draw(in: path, angle: 68)
       ctx.restoreGState()
     }
+    sparkle(Pt(x: 2, y: 0), 3.6, color(0xfff6e5), 0.72)
   }
 
   private func swifts(_ t: Double, _ ink: NSColor) {
     let ctx = NSGraphicsContext.current!.cgContext
-    let flock: [(Double,Double,Double)] = [
-      (-168,6,0.24),(-134,21,0.35),(-105,11,0.48),(-63,17,0.37),(-38,-9,0.64),
-      (0,3,1),(48,-20,0.69),(81,-14,0.37),(104,-35,0.42),(147,-43,0.22)
+    let flock: [(Double, Double, Double)] = [
+      (-164, 10, 0.22), (-126, 20, 0.32), (-92, 9, 0.42), (-54, 15, 0.36), (-28, -8, 0.56),
+      (0, 2, 0.84), (44, -18, 0.58), (78, -13, 0.34), (108, -32, 0.36), (144, -39, 0.20),
     ]
     for (i, bird) in flock.enumerated() {
-      let (x,y,k) = bird
-      let beat = sin(12 * t + Double(i) * 10)
+      let (x, y, k) = bird
+      let beat = sin(10 * t + Double(i) * 8)
       ctx.saveGState()
-      ctx.translateBy(x: x + 27 * t, y: y - 9 * t + 2 * beat)
+      ctx.translateBy(x: x + 24 * t, y: y - 8 * t + 1.8 * beat)
       ctx.scaleBy(x: k, y: k)
-      ctx.rotate(by: -0.15 + 0.28 * cos(Double(i)))
+      ctx.rotate(by: -0.14 + 0.22 * cos(Double(i)))
       let p = NSBezierPath()
-      p.move(to: Pt(x:-30,y:-10*beat-6))
-      p.curve(to: Pt(x:1,y:-1),controlPoint1:Pt(x:-17,y:-9*beat-4),controlPoint2:Pt(x:-8,y:-10))
-      p.curve(to: Pt(x:29,y:-13*beat-8),controlPoint1:Pt(x:8,y:-11),controlPoint2:Pt(x:16,y:-11*beat-7))
-      p.curve(to: Pt(x:3,y:2),controlPoint1:Pt(x:11,y:-8*beat),controlPoint2:Pt(x:9,y:0))
-      p.line(to: Pt(x:-1,y:5))
-      p.line(to: Pt(x:-4,y:2))
-      p.curve(to: Pt(x:-30,y:-10*beat-6),controlPoint1:Pt(x:-14,y:-3),controlPoint2:Pt(x:-19,y:-4*beat))
+      p.move(to: Pt(x: -28, y: -7 * beat - 5))
+      p.curve(to: Pt(x: 0, y: -1), controlPoint1: Pt(x: -15, y: -7 * beat - 3), controlPoint2: Pt(x: -7, y: -8))
+      p.curve(to: Pt(x: 28, y: -9 * beat - 7), controlPoint1: Pt(x: 8, y: -9), controlPoint2: Pt(x: 16, y: -9 * beat - 5))
+      p.curve(to: Pt(x: 2, y: 1.5), controlPoint1: Pt(x: 11, y: -6 * beat), controlPoint2: Pt(x: 8, y: -0.5))
+      p.line(to: Pt(x: -0.5, y: 3.5))
+      p.line(to: Pt(x: -3, y: 1.5))
+      p.curve(to: Pt(x: -28, y: -7 * beat - 5), controlPoint1: Pt(x: -12, y: -2.5), controlPoint2: Pt(x: -18, y: -3 * beat))
       p.close()
-      ink.withAlphaComponent(0.52 + 0.43 * k).setFill()
+      // Atmospheric perspective: distant birds dissolve softly into the sky.
+      ink.withAlphaComponent(0.18 + 0.44 * k).setFill()
       p.fill()
       ctx.restoreGState()
     }
@@ -287,31 +331,35 @@ extension Summit {
     let ctx = NSGraphicsContext.current!.cgContext
     ctx.saveGState()
     defer { ctx.restoreGState() }
-    ctx.translateBy(x: 20 * t - 3, y: 8 + 1.5 * sin(9 * t))
-    let hull = color(0x283641)
-    let sail = NSBezierPath()
-    sail.move(to: Pt(x: -2, y: -64))
-    sail.curve(to: Pt(x: -31, y: 5), controlPoint1: Pt(x: -9, y: -36), controlPoint2: Pt(x: -36, y: -15))
-    sail.line(to: Pt(x: -2, y: 2))
-    sail.close()
-    NSGradient(starting: color(0xd48451), ending: color(0xfff0c8))!.draw(in: sail, angle: -12)
-    stroke([Pt(x:0,y:-69),Pt(x:0,y:11)],hull,1.35)
-    stroke([Pt(x:3,y:-52),Pt(x:24,y:4),Pt(x:3,y:2)],color(0xfff6de),1,close:true)
-    stroke([Pt(x:-36,y:9),Pt(x:37,y:8),Pt(x:22,y:15),Pt(x:-23,y:15)],hull,1,close:true)
-    stroke([Pt(x:-30,y:10),Pt(x:30,y:9)], color(0xffdfa2),1.3)
-    for i in 0..<29 {
-      let y = 17 + Double(i) * 1.8
-      let x = 3 * sin(3 * y + 4 * t) - 2
-      let w = 26 * (1 - Double(i)/32) * (0.35 + rand(i,4))
-      let a = 0.43 * (1 - Double(i)/30)
-      stroke([Pt(x:x-w,y:y),Pt(x:x+w*0.44,y:y)],color(0xffcf83,a),1.2)
-      stroke([Pt(x:x+1,y:y-1.1),Pt(x:x+w,y:y-1.1)],color(0xfff5de,a),0.7)
+    ctx.translateBy(x: 16 * t - 2, y: 8 + 1.2 * sin(8 * t))
+    // Soft luminous mist behind a minimalist backlit sail silhouette.
+    glow(Pt(x: -4, y: -16), 54, color(0xfff1cf, 0.22))
+    let mainSail = NSBezierPath()
+    mainSail.move(to: Pt(x: -1, y: -56))
+    mainSail.curve(to: Pt(x: -26, y: 4), controlPoint1: Pt(x: -8, y: -32), controlPoint2: Pt(x: -28, y: -13))
+    mainSail.line(to: Pt(x: -1, y: 2))
+    mainSail.close()
+    NSGradient(starting: color(0xfff9ea, 0.78), ending: color(0xf4d2a4, 0.34))!.draw(in: mainSail, angle: -18)
+    let jib = NSBezierPath()
+    jib.move(to: Pt(x: 3, y: -44))
+    jib.curve(to: Pt(x: 20, y: 4), controlPoint1: Pt(x: 12, y: -26), controlPoint2: Pt(x: 19, y: -9))
+    jib.line(to: Pt(x: 3, y: 2))
+    jib.close()
+    NSGradient(starting: color(0xfffdf5, 0.62), ending: color(0xebd8be, 0.22))!.draw(in: jib, angle: 16)
+    // Gossamer mast and soft translucent horizon line instead of a heavy solid hull.
+    stroke([Pt(x: 0.5, y: -58), Pt(x: 0.5, y: 8)], ink.withAlphaComponent(0.32), 0.9)
+    stroke([Pt(x: -27, y: 8.5), Pt(x: 24, y: 8.5)], ink.withAlphaComponent(0.46), 1.8)
+    stroke([Pt(x: -22, y: 7.4), Pt(x: 20, y: 7.4)], color(0xfff5dc, 0.52), 0.85)
+    // Shimmering water reflection bands fading into the sea.
+    for i in 0..<24 {
+      let y = 13 + Double(i) * 1.9
+      let x = 2.5 * sin(2.6 * y + 4 * t) - 1
+      let w = 24 * (1 - Double(i) / 26) * (0.35 + rand(i, 4))
+      let a = 0.32 * (1 - Double(i) / 25)
+      stroke([Pt(x: x - w, y: y), Pt(x: x + w * 0.5, y: y)], color(0xffe7b8, a), 1.0)
+      stroke([Pt(x: x + 2, y: y - 0.9), Pt(x: x + w, y: y - 0.9)], color(0xfffaf0, a * 0.85), 0.65)
     }
-    for i in 0..<17 {
-      let x = rand(i,8)*244-122
-      let y = 17 + rand(i,3)*15
-      stroke([Pt(x:x,y:y),Pt(x:x+6+rand(i,1)*28,y:y)],ink.withAlphaComponent(0.12+rand(i,4)*0.33),0.9)
-    }
+    sparkle(Pt(x: 0, y: 9), 3.8, color(0xfff6db), 0.72)
   }
 
   private func traceSky(_ paths: [[[Double]]]?, _ t: Double, _ ink: NSColor, light: Bool) {
@@ -319,18 +367,28 @@ extension Summit {
       [[3,65],[22,39],[30,54],[47,11],[62,51],[69,39],[91,68]],
       [[25,81],[42,70],[53,77],[64,72],[97,89]],
     ]
-    let stars = light ? color(0xffedbe) : ink
+    let stars = light ? color(0xfff3d4) : ink
     let total = lines.reduce(0) { $0 + $1.count }
     var index = 0
     for line in lines {
       let points = line.map(SkyField.star)
-      stroke(points,ink.withAlphaComponent(0.53),1.05)
+      for s in 0..<max(0, points.count - 1) {
+        let a = points[s], b = points[s + 1]
+        for k in 0..<12 {
+          let u0 = CGFloat(k) / 12, u1 = CGFloat(k + 1) / 12
+          let p0 = Pt(x: a.x + (b.x - a.x) * u0, y: a.y + (b.y - a.y) * u0)
+          let p1 = Pt(x: a.x + (b.x - a.x) * u1, y: a.y + (b.y - a.y) * u1)
+          let fade = sin(.pi * Double((u0 + u1) * 0.5))
+          stroke([p0, p1], stars.withAlphaComponent(0.38 * fade), 0.9)
+        }
+      }
       for p in points {
-        let gain = max(0,1-abs(Double(index) - min(1,t)*Double(total-1)))
+        let gain = max(0, 1 - abs(Double(index) - min(1, t) * Double(total - 1)))
         if light && (index % 3 == 0 || gain > 0.2) {
-          sparkle(p, 3 + 4 * gain, stars, 0.88)
+          sparkle(p, 2.8 + 3.6 * gain, stars, 0.86)
         } else {
-          point(p.x,p.y,2.25 + 2.1*gain,stars.withAlphaComponent(0.87))
+          glow(p, 6 + 6 * gain, stars.withAlphaComponent(0.24))
+          point(p.x, p.y, 1.8 + 1.8 * gain, stars.withAlphaComponent(0.84))
         }
         index += 1
       }

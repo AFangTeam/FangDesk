@@ -1,11 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
 <style>
-*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;color:var(--fd-ink,#282436);font:13px -apple-system;background:linear-gradient(140deg,var(--fd-paper,#fff7e7),var(--fd-wash,#f4d2a3));user-select:none}
-button{display:grid;width:100%;height:100%;align-content:space-between;justify-items:start;color:inherit;background:none;border:0;text-align:left;padding:17px;cursor:pointer}
-span{font-size:13px;font-weight:500}strong{font:600 21px -apple-system}svg{width:72px;height:54px;color:var(--fd-accent,#86432e)}.hold circle{transform-origin:center;animation:easeEye 5s ease-in-out infinite alternate}
-@keyframes easeEye{to{transform:scale(.55)}}@media(prefers-reduced-motion:reduce){.hold circle{animation:none}}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;user-select:none;
+ --paper:color-mix(in srgb,var(--fd-paper,#faf6ee),#ffffff 38%);
+ --wash:color-mix(in srgb,var(--fd-wash,#efe2cf),#f2e6d5 46%);
+ --ink:color-mix(in srgb,var(--fd-ink,#262430),#1d1d26 30%);
+ --accent:color-mix(in srgb,var(--fd-accent,#8c5a3c),#7c5640 35%);
+ color:var(--ink);font:13px -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;
+ -webkit-font-smoothing:antialiased;
+ background:radial-gradient(circle at 78% 22%,color-mix(in srgb,var(--fd-light,#ffe8c4),#fff6e3 45%) 0%,transparent 58%),
+  linear-gradient(148deg,var(--paper) 0%,var(--wash) 100%)}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.78),inset 0 0 0 .75px rgba(255,255,255,.42)}
+button{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;
+ width:100%;height:100%;color:inherit;background:none;border:0;text-align:left;padding:15px 16px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+span{font-size:12px;font-weight:550;letter-spacing:.03em;color:color-mix(in srgb,var(--ink),transparent 34%)}
+strong{font:600 18px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;
+ letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+svg{width:64px;height:64px;align-self:center;margin:2px 0;color:var(--accent);overflow:visible}
+.halo{transition:transform .5s ease,opacity .5s ease;transform-origin:32px 32px}
+.hold .h1{animation:breatheA 4.6s ease-in-out infinite alternate}
+.hold .h2{animation:breatheB 4.6s ease-in-out infinite alternate}
+.hold .core{animation:breatheC 4.6s ease-in-out infinite alternate}
+@keyframes breatheA{to{transform:scale(1.18);opacity:.16}}
+@keyframes breatheB{to{transform:scale(.82);opacity:.38}}
+@keyframes breatheC{to{transform:scale(.62)}}
+@media(prefers-reduced-motion:reduce){.hold .h1,.hold .h2,.hold .core{animation:none}}
 </style>
 <button id="rest" aria-label="望向远处二十秒"><span>给眼睛放个假</span>
-<svg viewBox="0 0 96 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 33 Q48 -14 92 33 Q48 80 4 33Z"/><circle cx="48" cy="33" r="15"/><circle cx="48" cy="33" r="6" fill="currentColor"/><path d="M48 0v5M28 4l3 5M68 4l-3 5"/></svg>
+<svg viewBox="0 0 64 64" aria-hidden="true">
+ <defs>
+  <radialGradient id="g" cx=".5" cy=".5" r=".5">
+   <stop offset="0" stop-color="currentColor" stop-opacity=".34"/>
+   <stop offset=".68" stop-color="currentColor" stop-opacity=".10"/>
+   <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+  </radialGradient>
+ </defs>
+ <circle class="halo h1" cx="32" cy="32" r="28" fill="url(#g)"/>
+ <circle class="halo h2" cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="1"/>
+ <circle class="halo h2" cx="32" cy="32" r="13" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-opacity=".34" stroke-width="1"/>
+ <circle class="halo core" cx="32" cy="32" r="5.5" fill="currentColor" fill-opacity=".82"/>
+</svg>
 <strong>望远 20 秒</strong></button>
 <script>
 const button=document.querySelector('button'),title=document.querySelector('strong');
@@ -23,3 +61,4 @@ function rest(){
 button.onclick=rest;
 window.addEventListener('fangdeskactivate',event=>{event.preventDefault();rest()});
 </script>
+</html>

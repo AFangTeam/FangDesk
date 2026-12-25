@@ -145,47 +145,51 @@ struct LookSpec: Codable, Equatable {
     switch kind {
     case .plain: break
     case .orbit:
-      for i in 0...6 {
-        let r = 17 + CGFloat(i) * 13
-        let p = NSBezierPath(ovalIn: Box(x: x - r, y: y - r * 0.52, width: r * 2, height: r * 1.04))
+      let glow = NSGradient(
+        colors: [accent.withAlphaComponent(0.11), accent.withAlphaComponent(0)],
+        atLocations: [0, 1], colorSpace: .sRGB)!
+      glow.draw(fromCenter: Pt(x: x, y: y), radius: 0, toCenter: Pt(x: x, y: y), radius: 74, options: [])
+      for i in 0...5 {
+        let r = 18 + CGFloat(i) * 14
+        let p = NSBezierPath(ovalIn: Box(x: x - r, y: y - r * 0.54, width: r * 2, height: r * 1.08))
         var transform = AffineTransform()
         transform.translate(x: x, y: y)
-        transform.rotate(byDegrees: -32)
+        transform.rotate(byDegrees: -28)
         transform.translate(x: -x, y: -y)
         p.transform(using: transform)
-        accent.withAlphaComponent(0.36 - Double(i) * 0.036).setStroke()
-        p.lineWidth = i == 1 ? 1.6 : 0.9
+        accent.withAlphaComponent(0.20 - Double(i) * 0.026).setStroke()
+        p.lineWidth = i == 1 ? 1.15 : 0.75
         p.stroke()
       }
     case .stars:
-      for i in 0..<58 {
+      for i in 0..<32 {
         let a = Double(i * 97 % 347) / 347 * w
         let b = Double(i * 57 % 163) / 163 * h
-        let size = i % 8 == 0 ? 2.1 : 0.80
-        accent.withAlphaComponent(i % 8 == 0 ? 0.65 : 0.33).setFill()
+        let size = i % 9 == 0 ? 1.6 : 0.75
+        accent.withAlphaComponent(i % 9 == 0 ? 0.42 : 0.20).setFill()
         NSBezierPath(ovalIn: Box(x: a, y: b, width: size * 2, height: size * 2)).fill()
-        if i % 13 == 0 { FocusArt.emblemSmall(Pt(x: a, y: b), size: 6, paint: accent.withAlphaComponent(0.5)) }
+        if i % 15 == 0 { FocusArt.emblemSmall(Pt(x: a, y: b), size: 4.5, paint: accent.withAlphaComponent(0.32)) }
       }
     case .waves, .ridges:
-      for i in 0..<5 {
+      for i in 0..<4 {
         let path = NSBezierPath()
         let a = Double(i)
         path.move(to: Pt(x: 0, y: h))
         for n in 0...112 {
           let u = Double(n) / 112
-          let wave = sin(6 * u + 0.5 * a) + 0.6 * sin(10 * u + 0.7 * a)
+          let wave = sin(5.2 * u + 0.55 * a) + 0.5 * sin(9 * u + 0.8 * a)
           let edge =
             kind == .ridges
-            ? 12 * abs(sin(11 * u + 2 * a)) + 5 * abs(cos(32 * u + 3 * a)) + 1.5 * sin(209 * u) : 0
-          path.line(to: Pt(x: w * u, y: h - 49 + 10 * a + wave * 9 - edge))
+            ? 8.5 * abs(sin(9 * u + 1.8 * a)) + 3.5 * abs(cos(24 * u + 2.4 * a)) : 0
+          path.line(to: Pt(x: w * u, y: h - 46 + 11 * a + wave * 7.5 - edge))
         }
         path.line(to: Pt(x: w, y: h))
         path.close()
-        accent.withAlphaComponent(0.09 + 0.045 * a).setFill()
+        accent.withAlphaComponent(0.05 + 0.026 * a).setFill()
         path.fill()
       }
     }
-    if let icon = spec.symbol { glyph(icon, x, y, min(37, h * 0.23), accent.withAlphaComponent(0.69)) }
+    if let icon = spec.symbol { glyph(icon, x, y, min(32, h * 0.20), accent.withAlphaComponent(0.46)) }
     NSGraphicsContext.restoreGraphicsState()
     // Keep artwork open at the bottom/side and reserve quiet paper for small type.
     let dark = Self.luminance(ink) > 0.45

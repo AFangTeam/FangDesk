@@ -8,7 +8,7 @@ Put one of the objects below in the `cards` array of a `create` or `gift` input 
 
 ## A letter to open when the work is done
 
-<p><img src="postcard.png" width="312" alt="Sealed lighthouse letter"> <img src="postcard-open.png" width="312" alt="A short note to a photographer about keeping a moment for themselves"></p>
+<p><img src="postcard.png" width="312" alt="Minimal dusk horizon letter before opening"> <img src="postcard-open.png" width="312" alt="A short note to a photographer about keeping a moment for themselves"></p>
 
 ```json
 {"template":"Letter","data":{"title":"等你忙完了","lines":["拍了那么多次日落，","下一次，留几分钟给自己。","等天色暗下来再回去，","那几分钟不用拍给谁看。"]}}
@@ -18,7 +18,7 @@ Put one of the objects below in the `cards` array of a `create` or `gift` input 
 
 ## Leave on time
 
-<img src="next-train.png" width="344" alt="An illustrated train ticket showing the time to leave">
+<img src="next-train.png" width="344" alt="Transit departure card showing the latest time to leave">
 
 ```json
 {"template":"NextTrain","data":{"name":"海岸线","departures":["07:52","08:14","08:36","17:48","18:10","18:32"],"days":[1,2,3,4,5],"lead":18}}

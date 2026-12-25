@@ -60,7 +60,7 @@ struct LookSpec: Codable, Equatable {
       let dict = raw["widgets"] as? [String: [String: Any]],
       dict.values.allSatisfy({ Set($0.keys).isSubset(of: keys) && !$0.values.contains(where: { $0 is NSNull }) }
       )
-    else { throw SetupIssue("请检查 Theme.json 的版本和字段。") }
+    else { throw SetupIssue(L10n.text("请检查 Theme.json 的版本和字段。")) }
     func hex(_ s: String) -> Bool {
       s.count == 7 && s.range(of: "^#[0-9a-fA-F]{6}$", options: .regularExpression) != nil
     }
@@ -78,7 +78,7 @@ struct LookSpec: Codable, Equatable {
         files.allSatisfy({
           $0.range(of: #"^[A-Za-z0-9_-]{1,64}\.(jpg|jpeg|png|heic|webp)\z"#, options: .regularExpression) != nil
         })
-      else { throw SetupIssue("请检查原生卡片的名字、尺寸、颜色或本机背景图。") }
+      else { throw SetupIssue(L10n.text("请检查原生卡片的名字、尺寸、颜色或本机背景图。")) }
     }
     return result
   }
@@ -251,19 +251,19 @@ extension FocusArt {
           kCGImageSourceCreateThumbnailWithTransform: true,
           kCGImageSourceThumbnailMaxPixelSize: 1280,
         ] as CFDictionary)
-    else { throw SetupIssue("背景图请用不超过 12 MiB、4800 万像素的 JPG、PNG、HEIC 或 WebP 照片。") }
+    else { throw SetupIssue(L10n.text("背景图请用不超过 12 MiB、4800 万像素的 JPG、PNG、HEIC 或 WebP 照片。")) }
     return NSImage(cgImage: image, size: CGSize(width: image.width, height: image.height))
   }
   static func load(_ directory: URL, allowMissing: Bool = false) throws -> Self {
     let file = directory.appendingPathComponent("Theme.json")
-    guard FD.isFolder(directory) else { throw SetupIssue("主题目录不可用。") }
+    guard FD.isFolder(directory) else { throw SetupIssue(L10n.text("主题目录不可用。")) }
     if allowMissing && !Organizer.exists(file) { return Looks(root: directory) }
     let spec = try LookSpec.parse(FD.read(file, maxBytes: 65536))
     let folder = directory.appendingPathComponent("Backgrounds")
     var assets = [String: NSImage]()
     for style in spec.widgets.values {
       for image in style.images ?? [] where assets[image] == nil {
-        guard FD.isFolder(folder) else { throw SetupIssue("找不到本机背景图目录。") }
+        guard FD.isFolder(folder) else { throw SetupIssue(L10n.text("找不到本机背景图目录。")) }
         assets[image] = try readImage(folder.appendingPathComponent(image))
       }
     }

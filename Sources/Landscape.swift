@@ -269,7 +269,7 @@ enum Lettering {
     Lettering.write(clockText(start), 21, 24, timeFace, cedar, spacing: 0.18)
     glyph("arrow.right", 75, 24, 10, cedar)
     Lettering.write(clockText(end), 89, 24, timeFace, cedar, spacing: 0.18)
-    let task = plan?.text ?? "接下来一小时"
+    let task = plan?.text ?? L10n.text("接下来一小时")
     let tracking = plan == nil ? 0.018 : Lettering.cardSpacing
     let titleFont: (CGFloat) -> NSFont = {
       plan == nil ? .systemFont(ofSize: $0, weight: .medium) : Lettering.intention($0)
@@ -337,7 +337,7 @@ enum Lettering {
         index += 1
       }
     }
-    let info = life ? "\(min(current,total)) / \(total) 年" : "第 \(current+1) 天"
+    let info = life ? L10n.text("%1$@ / %2$@ 年", String(describing: min(current,total)), String(describing: total)) : L10n.text("第 %1$@ 天", String(describing: current+1))
     Lettering.write(info, 22, 274, .systemFont(ofSize: 13, weight: .medium), cocoa, spacing: 0.65)
   }
 }

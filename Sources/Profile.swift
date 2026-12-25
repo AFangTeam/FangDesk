@@ -14,26 +14,26 @@ enum Motif: String, Codable, CaseIterable {
   ]
   var name: String {
     switch self {
-    case .auto, .kite, .lantern: return "跟随壁纸"
-    case .sun: return "落日"
-    case .moon: return "弦月"
-    case .constellation: return "疏星"
-    case .ripple: return "涟漪"
-    case .arc: return "弧光"
-    case .glint: return "微光"
-    case .flight: return "归鸟"
-    case .planet: return "星环"
-    case .sprig: return "新芽"
-    case .sail: return "远帆"
-    case .aurora: return "极光"
-    case .meteor: return "流星"
-    case .fireflies: return "林间萤火"
-    case .mistbow: return "雾虹"
-    case .tide: return "浮光"
-    case .petals: return "花信"
-    case .trace: return "手绘星迹"
-    case .ink: return "剪影"
-    case .drawing: return "个人线稿"
+    case .auto, .kite, .lantern: return L10n.text("跟随壁纸")
+    case .sun: return L10n.text("落日")
+    case .moon: return L10n.text("弦月")
+    case .constellation: return L10n.text("疏星")
+    case .ripple: return L10n.text("涟漪")
+    case .arc: return L10n.text("弧光")
+    case .glint: return L10n.text("微光")
+    case .flight: return L10n.text("归鸟")
+    case .planet: return L10n.text("星环")
+    case .sprig: return L10n.text("新芽")
+    case .sail: return L10n.text("远帆")
+    case .aurora: return L10n.text("极光")
+    case .meteor: return L10n.text("流星")
+    case .fireflies: return L10n.text("林间萤火")
+    case .mistbow: return L10n.text("雾虹")
+    case .tide: return L10n.text("浮光")
+    case .petals: return L10n.text("花信")
+    case .trace: return L10n.text("手绘星迹")
+    case .ink: return L10n.text("剪影")
+    case .drawing: return L10n.text("个人线稿")
     }
   }
 }
@@ -80,22 +80,22 @@ struct DeskPlan: Codable {
       !word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && word.count <= limit
         && word.rangeOfCharacter(from: .controlCharacters) == nil
     }
-    guard [1, 2].contains(version) else { throw SetupIssue("配置版本不匹配，请让 Agent 读取当前安装说明。") }
+    guard [1, 2].contains(version) else { throw SetupIssue(L10n.text("配置版本不匹配，请让 Agent 读取当前安装说明。")) }
     if needsLetter {
       guard let words, words.count == 4, let message, valid(message, 28) else {
-        throw SetupIssue("新年惊喜需要四个关键词和一条专属寄语。")
+        throw SetupIssue(L10n.text("新年惊喜需要四个关键词和一条专属寄语。"))
       }
     }
-    if let message, !valid(message, 28) { throw SetupIssue("寄语长度为 1–28 个字符。") }
-    if let caption, !valid(caption, 16) { throw SetupIssue("元素名称长度为 1–16 个字符。") }
+    if let message, !valid(message, 28) { throw SetupIssue(L10n.text("寄语长度为 1–28 个字符。")) }
+    if let caption, !valid(caption, 16) { throw SetupIssue(L10n.text("元素名称长度为 1–16 个字符。")) }
     if let words, words.count != 4 || !words.allSatisfy({ valid($0, 4) }) {
-      throw SetupIssue("请写四个关键词，每个最多四字。")
+      throw SetupIssue(L10n.text("请写四个关键词，每个最多四字。"))
     }
     if let colors,
       colors.count != 2
         || !colors.allSatisfy({ $0.range(of: "^#[0-9a-fA-F]{6}$", options: .regularExpression) != nil })
     {
-      throw SetupIssue("配色需要两种 #RRGGBB 颜色。")
+      throw SetupIssue(L10n.text("配色需要两种 #RRGGBB 颜色。"))
     }
     if let goals,
       goals.count != 3
@@ -103,19 +103,19 @@ struct DeskPlan: Codable {
           valid($0.title, 20) && (1...99999).contains($0.target) && (0...$0.target).contains($0.count)
         })
     {
-      throw SetupIssue("需要三项有效目标，请检查目标值和完成数。")
+      throw SetupIssue(L10n.text("需要三项有效目标，请检查目标值和完成数。"))
     }
-    if let minutes, ![5, 15, 25, 45, 60, 90].contains(minutes) { throw SetupIssue("专注时长无效。") }
+    if let minutes, ![5, 15, 25, 45, 60, 90].contains(minutes) { throw SetupIssue(L10n.text("专注时长无效。")) }
     if let skyLines {
       guard version == 2 && showSky && SkyField.valid(skyLines) else {
-        throw SetupIssue("请检查壁纸星迹的点数、坐标和章节。")
+        throw SetupIssue(L10n.text("请检查壁纸星迹的点数、坐标和章节。"))
       }
     }
     try validateDesign()
     if let placement,
       placement.count != 2 || !(0.33...0.67).contains(placement[0]) || !(0.30...0.48).contains(placement[1])
     {
-      throw SetupIssue("请将元素放在屏幕中间偏上。")
+      throw SetupIssue(L10n.text("请将元素放在屏幕中间偏上。"))
     }
     if motif == .drawing || drawing != nil {
       guard motif == .drawing, let drawing, (1...16).contains(drawing.count),
@@ -125,7 +125,7 @@ struct DeskPlan: Codable {
               $0.count == 2 && $0.allSatisfy { (0...100).contains($0) }
             })
         })
-      else { throw SetupIssue("请检查图案的折线与坐标。") }
+      else { throw SetupIssue(L10n.text("请检查图案的折线与坐标。")) }
     }
   }
 }
@@ -144,9 +144,9 @@ enum FD {
     let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey])
     guard values.isRegularFile == true, values.isSymbolicLink != true,
       (values.fileSize ?? Int.max) <= maxBytes
-    else { throw SetupIssue("文件过大或类型无效。") }
+    else { throw SetupIssue(L10n.text("文件过大或类型无效。")) }
     let data = try Data(contentsOf: url)
-    guard data.count <= maxBytes else { throw SetupIssue("超过文件大小限制。") }
+    guard data.count <= maxBytes else { throw SetupIssue(L10n.text("超过文件大小限制。")) }
     return data
   }
   static func isFolder(_ url: URL) -> Bool {
@@ -173,34 +173,34 @@ struct Profile {
       let id = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
       UUID(uuidString: id)?.uuidString == id.uppercased()
     else {
-      throw SetupIssue("请让你的 Agent 参考 GitHub 上的 AFangTeam/FangDesk2027 配置桌面。")
+      throw SetupIssue(L10n.text("请让你的 Agent 参考 GitHub 上的 AFangTeam/FangDesk2027 配置桌面。"))
     }
     let folder = profiles.appendingPathComponent(id)
     guard FD.isFolder(folder), FD.isFolder(folder.appendingPathComponent("Widgets")) else {
-      throw SetupIssue("配置目录无效。")
+      throw SetupIssue(L10n.text("配置目录无效。"))
     }
     let payload = try FD.read(folder.appendingPathComponent("setup.json"), maxBytes: 65536)
     let plan = try JSONDecoder().decode(DeskPlan.self, from: payload)
     try plan.validate()
     if let raw = try JSONSerialization.jsonObject(with: payload) as? [String: Any], let spec = raw["layout"] {
-      guard let object = spec as? [String: Any] else { throw SetupIssue("排版格式不正确。") }
+      guard let object = spec as? [String: Any] else { throw SetupIssue(L10n.text("排版格式不正确。")) }
       _ = try LayoutSpec.parse(JSONSerialization.data(withJSONObject: object), for: plan)
     }
     if plan.wallpaper == .image {
       _ = try Looks.readImage(folder.appendingPathComponent("Wallpaper.image"))
     }
     let html = try cards(in: folder.appendingPathComponent("Widgets"))
-    if plan.version == 1 && plan.mode == .create && html.isEmpty { throw SetupIssue("请让 Agent 先生成至少一张原创卡片。") }
-    guard html.count <= 8 else { throw SetupIssue("最多 8 张 HTML 卡片。") }
+    if plan.version == 1 && plan.mode == .create && html.isEmpty { throw SetupIssue(L10n.text("请让 Agent 先生成至少一张原创卡片。")) }
+    guard html.count <= 8 else { throw SetupIssue(L10n.text("最多 8 张 HTML 卡片。")) }
     if plan.version == 2 {
       guard Set(html.map { $0.lastPathComponent }) == Set((plan.cards ?? []).map { $0.file }) else {
-        throw SetupIssue("组件清单与 Widgets 中的文件不一致。")
+        throw SetupIssue(L10n.text("组件清单与 Widgets 中的文件不一致。"))
       }
     }
     return Profile(id: id, folder: folder, plan: plan)
   }
   static func cards(in directory: URL) throws -> [URL] {
-    guard FD.isFolder(directory) else { throw SetupIssue("自定义组件目录不可用。") }
+    guard FD.isFolder(directory) else { throw SetupIssue(L10n.text("自定义组件目录不可用。")) }
     return try FileManager.default.contentsOfDirectory(
       at: directory, includingPropertiesForKeys: nil,
       options: .skipsHiddenFiles
@@ -225,19 +225,19 @@ struct Profile {
     }
     guard UUID(uuidString: raw)?.uuidString == raw.uppercased(), raw != id,
       FD.isFolder(profiles.appendingPathComponent(raw))
-    else { throw SetupIssue("旧配置目录不可用。") }
+    else { throw SetupIssue(L10n.text("旧配置目录不可用。")) }
     try Data((raw + "\n").utf8).write(to: pointer, options: .atomic)
   }
   func initialize() throws -> UserDefaults {
-    guard let prefs = UserDefaults(suiteName: suite) else { throw SetupIssue("无法载入配置。") }
+    guard let prefs = UserDefaults(suiteName: suite) else { throw SetupIssue(L10n.text("无法载入配置。")) }
     try restoreInheritedState(prefs)
     let store = Store(url: folder.appendingPathComponent("goals.json"))
     if !FileManager.default.fileExists(atPath: store.url.path) {
       try store.update { value in
         if plan.version == 2 || plan.mode != .classic {
           value.goals = [
-            Goal(title: "读完一本书", count: 0, target: 1), Goal(title: "去散步", count: 0, target: 12),
-            Goal(title: "记录开心的瞬间", count: 0, target: 52),
+            Goal(title: L10n.text("读完一本书"), count: 0, target: 1), Goal(title: L10n.text("去散步"), count: 0, target: 12),
+            Goal(title: L10n.text("记录开心的瞬间"), count: 0, target: 52),
           ]
           value.weeks = Array(repeating: 0, count: 52)
         }

@@ -47,9 +47,9 @@ struct ReflowProposal {
     setAccessibilityRole(.image)
     let details = zip(proposal.before, proposal.after).enumerated().compactMap { i, pair -> String? in
       guard pair.0 != pair.1 else { return nil }
-      return "第 \(i+1) 块建议移到\(pair.1.midX < proposal.screen.width/2 ? "左侧" : "右侧")"
+      return L10n.text("第 %1$@ 块建议移到%2$@", String(describing: i+1), String(describing: pair.1.midX < proposal.screen.width/2 ? L10n.text("左侧") : L10n.text("右侧")))
     }
-    setAccessibilityLabel(details.isEmpty ? "保留现有位置" : details.joined(separator: "，"))
+    setAccessibilityLabel(details.isEmpty ? L10n.text("保留现有位置") : details.joined(separator: "，"))
   }
   required init?(coder: NSCoder) { nil }
   override func draw(_ rect: Box) {
@@ -94,7 +94,7 @@ struct ReflowProposal {
       }
       NSGraphicsContext.restoreGraphicsState()
       label(
-        updated ? "建议位置" : "现在的位置", x + pairWidth / 2, bounds.height - 10, 11.5, .secondaryLabelColor, .medium,
+        updated ? L10n.text("建议位置") : L10n.text("现在的位置"), x + pairWidth / 2, bounds.height - 10, 11.5, .secondaryLabelColor, .medium,
         0.5)
     }
     label("→", bounds.midX, (bounds.height - 24) / 2, 17, .secondaryLabelColor, .medium, 0.5)

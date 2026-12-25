@@ -59,8 +59,8 @@ final class Picture: NSView {
   override init(frame b: Box) {
     super.init(frame: b)
     registerForDraggedTypes(Self.types + Self.promised)
-    setAccessibilityLabel("作品相册，拖入照片替换，双击选择照片")
-    toolTip = "拖入图片替换本页，双击选照片，点左右两侧翻页"
+    setAccessibilityLabel(L10n.text("作品相册，拖入照片替换，双击选择照片"))
+    toolTip = L10n.text("拖入图片替换本页，双击选照片，点左右两侧翻页")
   }
   required init?(coder: NSCoder) { fatalError() }
   func load(_ url: URL) {
@@ -74,7 +74,7 @@ final class Picture: NSView {
         album = a
       } catch {
         broken = true
-        flash("相册读取失败，已保留原文件")
+        flash(L10n.text("相册读取失败，已保留原文件"))
       }
     }
     refresh()
@@ -101,7 +101,7 @@ final class Picture: NSView {
   }
   func save(_ state: Replacement, to dest: Int, _ message: String) {
     guard !broken else {
-      flash("相册只读，原文件已保留")
+      flash(L10n.text("相册只读，原文件已保留"))
       return
     }
     do {
@@ -116,25 +116,25 @@ final class Picture: NSView {
       refresh()
       changed?()
       flash(message)
-    } catch { flash("未能保存，已保留原照片") }
+    } catch { flash(L10n.text("未能保存，已保留原照片")) }
   }
   func replace(_ entries: [Data], at start: Int) {
     guard (1...5).contains(entries.count) else {
-      flash("一次可选 1–5 张")
+      flash(L10n.text("一次可选 1–5 张"))
       return
     }
     var next = album
     next.previous = album.slots
     next.before = start
     for (delta, d) in entries.enumerated() { next.slots[(start + delta) % 5] = d }
-    save(next, to: start, "已更换 \(entries.count) 张 · 右键可撤销")
+    save(next, to: start, L10n.text("已更换 %1$@ 张 · 右键可撤销", String(describing: entries.count)))
   }
   func undo() {
     guard !busy, let p = album.previous else { return }
     var next = album
     next.slots = p
     next.previous = nil
-    save(next, to: album.before, "已撤销更换")
+    save(next, to: album.before, L10n.text("已撤销更换"))
   }
   func reset(_ all: Bool = false) {
     guard !busy else { return }
@@ -142,12 +142,12 @@ final class Picture: NSView {
     next.before = page
     next.previous = album.slots
     if all { next.slots = Array(repeating: nil, count: 5) } else { next.slots[page] = nil }
-    save(next, to: page, "已恢复原图")
+    save(next, to: page, L10n.text("已恢复原图"))
   }
   func ingest(_ files: [URL], blob: Data? = nil, at dest: Int? = nil) {
     guard !busy, !broken else { return }
     guard files.count <= 5 else {
-      flash("最多一次更换 5 张")
+      flash(L10n.text("最多一次更换 5 张"))
       return
     }
     let start = dest ?? page
@@ -164,7 +164,7 @@ final class Picture: NSView {
           return try files.map { try Importer.file($0) }
         }.value
         self.replace(data, at: start)
-      } catch { self.flash("无法打开图片，原照片未变") }
+      } catch { self.flash(L10n.text("无法打开图片，原照片未变")) }
     }
   }
   func pick() {
@@ -180,9 +180,9 @@ final class Picture: NSView {
     p.canChooseDirectories = false
     p.canChooseFiles = true
     p.allowsMultipleSelection = true
-    p.title = "更换照片"
-    p.prompt = "更换"
-    p.message = "从第 \(target+1) 张开始，最多选 5 张。到末尾后从第一张继续。"
+    p.title = L10n.text("更换照片")
+    p.prompt = L10n.text("更换")
+    p.message = L10n.text("从第 %1$@ 张开始，最多选 5 张。到末尾后从第一张继续。", String(describing: target+1))
     NSApp.activate(ignoringOtherApps: true)
     p.begin { [weak self] res in
       self?.picker = nil
@@ -214,7 +214,7 @@ final class Picture: NSView {
     let expected = sources.map { max(1, $0.fileTypes.count) }
     let count = expected.reduce(0, +)
     guard count <= 5 else {
-      flash("最多一次更换 5 张")
+      flash(L10n.text("最多一次更换 5 张"))
       return false
     }
     let transfer = UUID()
@@ -225,7 +225,7 @@ final class Picture: NSView {
       try FileManager.default.createDirectory(
         at: tmp, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
     } catch {
-      flash("无法接收照片")
+      flash(L10n.text("无法接收照片"))
       return false
     }
     let queue = OperationQueue()
@@ -243,7 +243,7 @@ final class Picture: NSView {
       let data = sources.indices.flatMap { self.arrivals[$0] ?? [] }
       self.arrivals = [:]
       try? FileManager.default.removeItem(at: tmp)
-      if valid && data.count == count { self.replace(data, at: position) } else { self.flash("未能接收，原照片未变") }
+      if valid && data.count == count { self.replace(data, at: position) } else { self.flash(L10n.text("未能接收，原照片未变")) }
     }
     for (i, src) in sources.enumerated() {
       src.receivePromisedFiles(atDestination: tmp, options: [:], operationQueue: queue) { url, error in
@@ -284,7 +284,7 @@ final class Picture: NSView {
       ingest([], blob: data)
       return true
     }
-    flash("请拖入图片文件")
+    flash(L10n.text("请拖入图片文件"))
     return false
   }
   override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
@@ -361,7 +361,7 @@ final class Picture: NSView {
       wash(bounds, color(paper[0]), color(paper[1]))
       glyph("photo.badge.plus", bounds.midX, bounds.midY - 14, 29, color(DeskTheme.current.accent))
       label(
-        "添加我的照片", bounds.midX, bounds.midY + 24, compact ? 24 : 16, color(DeskTheme.current.foreground),
+        L10n.text("添加我的照片"), bounds.midX, bounds.midY + 24, compact ? 24 : 16, color(DeskTheme.current.foreground),
         .medium, 0.5)
       return
     }
@@ -383,7 +383,7 @@ final class Picture: NSView {
     wash(Box(x: 0, y: bounds.height - 102, width: 344, height: 102), color(0x150F17, 0), color(0x150F17, 0.60))
     if !compact {
       label(
-        manuallySet[active] != nil ? "我的照片" : themedPictures.isEmpty ? "我的作品" : "我的收藏", 20, dotsY, 15, white,
+        manuallySet[active] != nil ? L10n.text("我的照片") : themedPictures.isEmpty ? L10n.text("我的作品") : L10n.text("我的收藏"), 20, dotsY, 15, white,
         .semibold)
     }
     let w: Double = compact ? 11 : 7
@@ -410,7 +410,7 @@ final class Picture: NSView {
       cream.setStroke()
       outline.stroke()
       glyph("photo.badge.plus", 172, bounds.midY - 19, 28, cream)
-      label(busy ? "正在保存" : "松手更换这张照片", 172, bounds.midY + 19, compact ? 24 : 17, white, .semibold, 0.5)
+      label(busy ? L10n.text("正在保存") : L10n.text("松手更换这张照片"), 172, bounds.midY + 19, compact ? 24 : 17, white, .semibold, 0.5)
     } else if !notice.isEmpty {
       capsule(
         notice, 24, compact ? 85 : 18, 296, compact ? 46 : 32, compact ? 21 : 14, color(0x131220, 0.79), white)

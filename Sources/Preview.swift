@@ -12,8 +12,8 @@ struct AppearanceState: Codable {
 @MainActor final class PreviewPanel: NSPanel {
   var decide: ((Bool) -> Void)?
   let text = NSTextField(labelWithString: "")
-  let keep = NSButton(title: "保留这套", target: nil, action: nil)
-  let back = NSButton(title: "还原", target: nil, action: nil)
+  let keep = NSButton(title: L10n.text("保留这套"), target: nil, action: nil)
+  let back = NSButton(title: L10n.text("还原"), target: nil, action: nil)
   init(first: Bool) {
     super.init(
       contentRect: Box(x: 0, y: 0, width: 494, height: 58), styleMask: [.borderless, .nonactivatingPanel],
@@ -32,11 +32,11 @@ struct AppearanceState: Codable {
     base.layer?.cornerRadius = 19
     base.layer?.masksToBounds = true
     contentView = base
-    text.stringValue = "预览中 · 可直接告诉 Agent 想改哪里"
+    text.stringValue = L10n.text("预览中 · 可直接告诉 Agent 想改哪里")
     text.font = .systemFont(ofSize: 13, weight: .medium)
     text.frame = Box(x: 19, y: 17, width: 264, height: 23)
     base.addSubview(text)
-    back.title = first ? "取消预览" : "还原"
+    back.title = first ? L10n.text("取消预览") : L10n.text("还原")
     back.frame = Box(x: 281, y: 11, width: 92, height: 34)
     back.target = self
     back.action = #selector(reject)
@@ -65,13 +65,13 @@ extension Mountain {
     let data = try FD.read(lookMarker, maxBytes: 2048)
     guard let dict = try JSONSerialization.jsonObject(with: data) as? [String: String],
       let key = dict["current"]
-    else { throw SetupIssue("主题索引无效。") }
+    else { throw SetupIssue(L10n.text("主题索引无效。")) }
     return key
   }
   func readLook(_ key: String) throws -> Looks {
     if key == "base" { return try Looks.load(FD.directory, allowMissing: true) }
     guard UUID(uuidString: key)?.uuidString == key.uppercased(), FD.isFolder(lookRoot) else {
-      throw SetupIssue("找不到这版主题。")
+      throw SetupIssue(L10n.text("找不到这版主题。"))
     }
     return try Looks.load(lookRoot.appendingPathComponent(key))
   }
@@ -118,7 +118,7 @@ extension Mountain {
     styleStatus = "rejected"
     report()
     let a = NSAlert()
-    a.messageText = "没有应用这次外观变更"
+    a.messageText = L10n.text("没有应用这次外观变更")
     a.informativeText = error.localizedDescription
     a.runModal()
   }
@@ -198,7 +198,7 @@ extension Mountain {
     guard Organizer.exists(file) else { return nil }
     let value = String(decoding: try FD.read(file, maxBytes: 80), as: UTF8.self)
       .trimmingCharacters(in: .whitespacesAndNewlines)
-    guard UUID(uuidString: value)?.uuidString == value.uppercased() else { throw SetupIssue("更新请求编号有误。") }
+    guard UUID(uuidString: value)?.uuidString == value.uppercased() else { throw SetupIssue(L10n.text("更新请求编号有误。")) }
     return value
   }
   func pendingLook() throws -> String? {
@@ -240,7 +240,7 @@ extension Mountain {
       if !Organizer.exists(lookRoot) {
         try fm.createDirectory(at: lookRoot, withIntermediateDirectories: false)
       }
-      guard FD.isFolder(lookRoot) else { throw SetupIssue("主题目录不可用。") }
+      guard FD.isFolder(lookRoot) else { throw SetupIssue(L10n.text("主题目录不可用。")) }
       let id = UUID().uuidString
       let dir = lookRoot.appendingPathComponent(id)
       let photos = dir.appendingPathComponent("Backgrounds")
@@ -264,9 +264,9 @@ extension Mountain {
       _ = try LookSpec.parse(data)
       for leaf in Set(spec.widgets.values.flatMap({ $0.images ?? [] })) where Looks.current.assets[leaf] != nil
       {
-        guard let base = Looks.current.root else { throw SetupIssue("旧主题不可用。") }
+        guard let base = Looks.current.root else { throw SetupIssue(L10n.text("旧主题不可用。")) }
         let source = base.appendingPathComponent("Backgrounds")
-        guard FD.isFolder(source) else { throw SetupIssue("背景图目录不可用。") }
+        guard FD.isFolder(source) else { throw SetupIssue(L10n.text("背景图目录不可用。")) }
         try FD.read(source.appendingPathComponent(leaf), maxBytes: 12 * 1024 * 1024).write(
           to: photos.appendingPathComponent(leaf), options: .atomic)
       }
@@ -279,7 +279,7 @@ extension Mountain {
     dialog.allowedContentTypes = [.png, .jpeg, .heic, .webP]
     dialog.allowsMultipleSelection = false
     dialog.canChooseDirectories = false
-    dialog.prompt = "预览背景"
+    dialog.prompt = L10n.text("预览背景")
     guard dialog.runModal() == .OK, let url = dialog.url else { return }
     revise(item, style: Looks.current.spec.widgets[item.styleKey] ?? StyleSpec(), newImage: url)
   }

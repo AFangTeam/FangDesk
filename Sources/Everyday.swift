@@ -53,12 +53,12 @@ extension Item {
   required init?(coder: NSCoder) { fatalError() }
   var hints: String {
     switch kind {
-    case .resume: return "写下明天从哪里继续，点开可回看记录"
-    case .rest: return "点一下休息 60 秒，再点一次提前结束"
-    case .water: return "点一下记一杯，右键可减一杯"
-    case .palette: return "点色块复制桌面配色的十六进制色值"
-    case .habit: return "点一下打卡，再点撤销。右键可以换习惯"
-    default: return "点一下设置想记住的日子"
+    case .resume: return L10n.text("写下明天从哪里继续，点开可回看记录")
+    case .rest: return L10n.text("点一下休息 60 秒，再点一次提前结束")
+    case .water: return L10n.text("点一下记一杯，右键可减一杯")
+    case .palette: return L10n.text("点色块复制桌面配色的十六进制色值")
+    case .habit: return L10n.text("点一下打卡，再点撤销。右键可以换习惯")
+    default: return L10n.text("点一下设置想记住的日子")
     }
   }
   func update(_ now: Date) {
@@ -79,7 +79,7 @@ extension Item {
     (prefs.stringArray(forKey: "reflections")?.last?.components(separatedBy: " · ").dropFirst().joined(
       separator: " · ")).flatMap { $0.isEmpty ? nil : $0 }
   }
-  var habit: String { prefs.string(forKey: "daily.name") ?? plan?.habit ?? "出门走走" }
+  var habit: String { prefs.string(forKey: "daily.name") ?? plan?.habit ?? L10n.text("出门走走") }
   var checkins: [String] { prefs.stringArray(forKey: "daily.log") ?? [] }
   func toggleHabit(_ now: Date) -> Bool {
     let day = Milestone.day(now)
@@ -116,14 +116,14 @@ extension Item {
     if let item = plan?.milestone { return item }
     let c = Milestone.calendar
     let add = (7 - c.component(.weekday, from: now)) % 7
-    return Milestone(title: "周六", date: Milestone.day(c.date(byAdding: .day, value: add, to: now) ?? now))
+    return Milestone(title: L10n.text("周六"), date: Milestone.day(c.date(byAdding: .day, value: add, to: now) ?? now))
   }
   func edit() {
     let daily = kind == .habit
     let current = event(Date())
     let dialog = NSAlert()
-    dialog.messageText = daily ? "这周，想坚持哪件小事？" : "选一个想记住的日子"
-    dialog.informativeText = daily ? "最多 12 个字。更名会保留以往的打卡。" : "例如第一次展览或和家人的旅行，最多 12 个字。"
+    dialog.messageText = daily ? L10n.text("这周，想坚持哪件小事？") : L10n.text("选一个想记住的日子")
+    dialog.informativeText = daily ? L10n.text("最多 12 个字。更名会保留以往的打卡。") : L10n.text("例如第一次展览或和家人的旅行，最多 12 个字。")
     let content = NSView(frame: Box(x: 0, y: 0, width: 316, height: daily ? 30 : 68))
     let text = NSTextField(frame: Box(x: 0, y: daily ? 2 : 40, width: 316, height: 24))
     text.stringValue = daily ? habit : current.title
@@ -136,14 +136,14 @@ extension Item {
       content.addSubview(date)
     }
     dialog.accessoryView = content
-    dialog.addButton(withTitle: "保存")
-    dialog.addButton(withTitle: "取消")
+    dialog.addButton(withTitle: L10n.text("保存"))
+    dialog.addButton(withTitle: L10n.text("取消"))
     dialog.window.initialFirstResponder = text
     NSApp.activate(ignoringOtherApps: true)
     guard dialog.runModal() == .alertFirstButtonReturn else { return }
     let value = text.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
     guard (1...12).contains(value.count), value.rangeOfCharacter(from: .controlCharacters) == nil else {
-      tell("请填 1–12 个字")
+      tell(L10n.text("请填 1–12 个字"))
       return
     }
     if daily {
@@ -151,7 +151,7 @@ extension Item {
     } else {
       let event = Milestone(title: value, date: Milestone.day(date.dateValue))
       guard event.value != nil else {
-        tell("请检查日期")
+        tell(L10n.text("请检查日期"))
         return
       }
       prefs.set(try? JSONEncoder().encode(event), forKey: "day.event")
@@ -175,7 +175,7 @@ extension Item {
       let hex = swatch(pt.x)
       let board = NSPasteboard.general
       board.clearContents()
-      tell(board.setString(hex, forType: .string) ? "已复制 " + hex : "复制失败")
+      tell(board.setString(hex, forType: .string) ? L10n.text("已复制 ") + hex : L10n.text("复制失败"))
     case .milestone: DispatchQueue.main.async { [weak self] in self?.edit() }
     default: return
     }
@@ -218,7 +218,7 @@ extension Item {
     }
     switch kind {
     case .resume:
-      let line = lastLine ?? "明天，从哪里继续？"
+      let line = lastLine ?? L10n.text("明天，从哪里继续？")
       let maxChars = wide ? 29 : 14
       let short = line.count > maxChars ? String(line.prefix(maxChars - 1)) + "…" : line
       let style = NSMutableParagraphStyle()
@@ -232,12 +232,12 @@ extension Item {
         attributes: [.font: f, .foregroundColor: fg, .paragraphStyle: style])
       a.withAlphaComponent(0.3).setFill()
       NSRect(x: x, y: 116, width: w - 36, height: 0.7).fill()
-      tip(lastLine == nil ? "留一句话" : "接着写")
+      tip(lastLine == nil ? L10n.text("留一句话") : L10n.text("接着写"))
       button("pencil")
     case .water:
       let n = cups(now)
       label(String(n), x, 76, 45, fg, .medium, 0, true, 62)
-      label("杯", x + (n < 10 ? 35 : 62), 84, 14, a, .medium)
+      label(L10n.text("杯"), x + (n < 10 ? 35 : 62), 84, 14, a, .medium)
       let start = wide ? w - 148 : w - 55
       for i in 0..<(wide ? 5 : 1) {
         let height = CGFloat(31 + (i % 3) * 9)
@@ -245,7 +245,7 @@ extension Item {
         fill(marker, a.withAlphaComponent(0.18), 9)
         if i < (wide ? min(n, 5) : min(n, 1)) { fill(marker, a.withAlphaComponent(0.85), 9) }
       }
-      tip("喝了一杯")
+      tip(L10n.text("喝了一杯"))
       button("plus")
     case .habit:
       label(habit, x, 58, wide ? 22 : 17, fg, .semibold, 0, false, w - 36)
@@ -267,14 +267,14 @@ extension Item {
           ring.stroke()
         }
       }
-      tip(hit ? "今日已打卡" : "今日打卡")
+      tip(hit ? L10n.text("今日已打卡") : L10n.text("今日打卡"))
       button(hit ? "arrow.uturn.backward" : "checkmark")
     case .milestone:
       let target = event(now)
       let n = target.days(from: now) ?? 0
       label(target.title, x, 53, 16, fg, .medium, 0, false, w - 36)
       label(
-        n == 0 ? "就是今天" : "\(n > 0 ? "还有" : "已过") \(abs(n)) 天", x, 94, wide ? 32 : 22, fg, .semibold, 0, true,
+        n == 0 ? L10n.text("就是今天") : L10n.text("%1$@ %2$@ 天", String(describing: n > 0 ? L10n.text("还有") : L10n.text("已过")), String(describing: abs(n))), x, 94, wide ? 32 : 22, fg, .semibold, 0, true,
         w - 36)
       tip(target.date.replacingOccurrences(of: "-", with: " · "))
     case .palette:
@@ -289,7 +289,7 @@ extension Item {
             span - 8)
         }
       }
-      tip("点色块复制色值")
+      tip(L10n.text("点色块复制色值"))
     case .rest:
       let remaining = restEnd.timeIntervalSince(now)
       let live = remaining > 0
@@ -310,8 +310,8 @@ extension Item {
       glyph(live ? "stop.fill" : "play.fill", center.x, center.y, wide ? 18 : 11, a)
       label(
         live ? "\(Int(ceil(remaining)))" : "60", x, 78, wide ? 45 : 36, fg, .medium, 0, true, wide ? 90 : 58)
-      label("秒", x + (wide ? 65 : 51), 86, 13, a, .medium)
-      tip(live ? "再点提前结束" : remaining > -8 ? "可以继续啦" : "抬头看一会儿远处")
+      label(L10n.text("秒"), x + (wide ? 65 : 51), 86, 13, a, .medium)
+      tip(live ? L10n.text("再点提前结束") : remaining > -8 ? L10n.text("可以继续啦") : L10n.text("抬头看一会儿远处"))
     default: break
     }
   }

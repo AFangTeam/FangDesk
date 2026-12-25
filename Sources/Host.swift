@@ -46,10 +46,10 @@ import WebKit
           }
           result = try port.send {
             let dialog = NSAlert()
-            dialog.messageText = port.spec.label ?? "本地项目操作"
-            dialog.informativeText = "只向 \(port.spec.id) 发送一次 \(port.spec.action ?? "") 请求。有效期 30 秒。"
-            dialog.addButton(withTitle: "取消")
-            dialog.addButton(withTitle: "确认发送")
+            dialog.messageText = port.spec.label ?? L10n.text("本地项目操作")
+            dialog.informativeText = L10n.text("只向 %1$@ 发送一次 %2$@ 请求。有效期 30 秒。", String(describing: port.spec.id), String(describing: port.spec.action ?? ""))
+            dialog.addButton(withTitle: L10n.text("取消"))
+            dialog.addButton(withTitle: L10n.text("确认发送"))
             return dialog.runModal() == .alertSecondButtonReturn
           }
         }
@@ -84,12 +84,12 @@ enum CardState { case loading, ready, failed }
     let spec = definition ?? CardSpec(file: file.lastPathComponent, size: .medium)
     self.spec = spec
     guard box.size == spec.size.points && spec.file == file.lastPathComponent else {
-      throw SetupIssue("卡片尺寸或名称不匹配。")
+      throw SetupIssue(L10n.text("卡片尺寸或名称不匹配。"))
     }
     guard let html = String(data: try FD.read(file, maxBytes: 524288), encoding: .utf8),
       !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     else {
-      throw SetupIssue("需要 UTF-8 的 HTML 组件。")
+      throw SetupIssue(L10n.text("需要 UTF-8 的 HTML 组件。"))
     }
     let c = WKWebViewConfiguration()
     c.websiteDataStore = .nonPersistent()
@@ -189,10 +189,10 @@ extension Mountain {
     #if !FD_TEST
       if choice != .keep || Organizer.exists(pictureChange.ledger) {
         let dialog = NSAlert()
-        dialog.messageText = choice == .keep ? "恢复原系统壁纸？" : "更改当前桌面的系统壁纸？"
-        dialog.informativeText = "仅处理当前主屏，退出后仍保留。可从菜单栏还原。"
-        dialog.addButton(withTitle: "继续")
-        dialog.addButton(withTitle: "取消")
+        dialog.messageText = choice == .keep ? L10n.text("恢复原系统壁纸？") : L10n.text("更改当前桌面的系统壁纸？")
+        dialog.informativeText = L10n.text("仅处理当前主屏，退出后仍保留。可从菜单栏还原。")
+        dialog.addButton(withTitle: L10n.text("继续"))
+        dialog.addButton(withTitle: L10n.text("取消"))
         guard dialog.runModal() == .alertFirstButtonReturn, desktop.onTarget else { return }
       }
       applyingDesktop = true
@@ -203,7 +203,7 @@ extension Mountain {
       }
       if choice == .keep {
         do { _ = try pictureChange.restore() } catch {
-          notifyFolders("已保留当前壁纸", detail: error.localizedDescription)
+          notifyFolders(L10n.text("已保留当前壁纸"), detail: error.localizedDescription)
           return
         }
       }
@@ -242,7 +242,7 @@ extension Mountain {
     summit.detached = scene.field != nil
     summit.backdrop = desktop.source
     summit.setAccessibilityLabel(
-      summit.skyTitle + "，" + summit.primaryTitle + (plan.enablesReading ? "，拖入文案试读" : ""))
+      summit.skyTitle + "，" + summit.primaryTitle + (plan.enablesReading ? L10n.text("，拖入文案试读") : ""))
     for tile in tiles.values { tile.inside.needsDisplay = true }
     let css = DeskTheme.current.css
     for card in custom {

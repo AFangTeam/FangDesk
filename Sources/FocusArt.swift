@@ -113,7 +113,7 @@ import AppKit
     -> Box
   {
     let k = min(bounds.height / 1080, bounds.width / 1450)
-    let copy = text ?? "这一刻，做什么？"
+    let copy = text ?? L10n.text("这一刻，做什么？")
     let face: (CGFloat) -> NSFont = {
       serif ? Lettering.intention($0) : .systemFont(ofSize: $0, weight: .medium)
     }

@@ -1,0 +1,3 @@
+"NSDesktopFolderUsageDescription" = "核对后整夹归类原文件夹及散文件，可还原。可选在本机从已整理图片及文件夹第一层选取作品。";
+"NSAppleEventsUsageDescription" = "读取桌面图标位置以避让现有项目，摆放 3 至 5 个分类文件夹，撤销时尽量还原文件位置。";
+"NSCalendarsFullAccessUsageDescription" = "可选功能。仅在本机读取今天的日程，供你选择接下来一小时的安排。可拒绝，仍能手动填写。";

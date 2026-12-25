@@ -7,15 +7,15 @@ enum Category: String, Codable, CaseIterable {
 
   var label: String {
     switch self {
-    case .media: return "影音创作"
-    case .audio: return "声音素材"
-    case .projects: return "手头项目"
-    case .images: return "照片与作品"
-    case .captures: return "屏幕快照"
-    case .documents: return "文稿资料"
-    case .admin: return "票据合同"
-    case .archives: return "打包归档"
-    case .other: return "日常收纳"
+    case .media: return L10n.text("影音创作")
+    case .audio: return L10n.text("声音素材")
+    case .projects: return L10n.text("手头项目")
+    case .images: return L10n.text("照片与作品")
+    case .captures: return L10n.text("屏幕快照")
+    case .documents: return L10n.text("文稿资料")
+    case .admin: return L10n.text("票据合同")
+    case .archives: return L10n.text("打包归档")
+    case .other: return L10n.text("日常收纳")
     }
   }
   var symbol: String {
@@ -84,8 +84,8 @@ enum Category: String, Codable, CaseIterable {
   static func adaptive(_ counts: [Self: Int]) -> [FolderSpec] {
     // Preserve small, distinct work streams. Collapse the least populated related pair first.
     let families: [([Self], String)] = [
-      ([.media, .audio], "影音创作"), ([.images, .captures], "照片与截图"),
-      ([.documents, .admin], "文稿与票据"), ([.archives, .other], "收纳与归档"), ([.projects], "手头项目"),
+      ([.media, .audio], L10n.text("影音创作")), ([.images, .captures], L10n.text("照片与截图")),
+      ([.documents, .admin], L10n.text("文稿与票据")), ([.archives, .other], L10n.text("收纳与归档")), ([.projects], L10n.text("手头项目")),
     ]
     let used = allCases.filter { counts[$0, default: 0] > 0 }
     var bins = used.map { [$0] }

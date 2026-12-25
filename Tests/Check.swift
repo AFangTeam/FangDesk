@@ -65,7 +65,7 @@ import WebKit
     func check() async {
       do {
         let args = CommandLine.arguments
-        guard args.count == 5 else { exit(64) }
+        guard args.count == 5 || (args.count == 7 && args[5] == "-AppleLanguages") else { exit(64) }
         let dest = URL(fileURLWithPath: args[2], isDirectory: true)
         if args[4] == "--call-home" {
           try await checkCallHome(dest, examples: URL(fileURLWithPath: args[3], isDirectory: true))

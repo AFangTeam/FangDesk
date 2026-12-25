@@ -83,14 +83,14 @@ struct LayoutSpec: Codable, Equatable {
       !(plan.action == .progress && hidden.contains("wishes")),
       !hidden.contains(plan.target ?? "")
     else {
-      throw SetupIssue("只可调整自己的侧栏组件。不能隐藏已绑定的互动，也不能移动时钟。")
+      throw SetupIssue(L10n.text("只可调整自己的侧栏组件。不能隐藏已绑定的互动，也不能移动时钟。"))
     }
     guard let basis else {
-      if !moved.isEmpty || !(reserved ?? []).isEmpty { throw SetupIssue("需要注明原画面宽高。") }
+      if !moved.isEmpty || !(reserved ?? []).isEmpty { throw SetupIssue(L10n.text("需要注明原画面宽高。")) }
       return
     }
     guard basis.count == 2, basis.allSatisfy({ $0.isFinite && (1...32768).contains($0) }) else {
-      throw SetupIssue("请检查画面宽高。")
+      throw SetupIssue(L10n.text("请检查画面宽高。"))
     }
     func inside(_ point: [CGFloat]) -> Bool {
       point.count >= 2 && (0..<basis[0]).contains(point[0]) && (0..<basis[1]).contains(point[1])
@@ -100,14 +100,14 @@ struct LayoutSpec: Codable, Equatable {
         r.count == 4 && inside(r) && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= basis[0] && r[1] + r[3] <= basis[1]
       }), (positions ?? [:]).values.allSatisfy({ $0.count == 2 && inside($0) })
     else {
-      throw SetupIssue("留白和卡片坐标须在主屏范围内。")
+      throw SetupIssue(L10n.text("留白和卡片坐标须在主屏范围内。"))
     }
   }
   static func parse(_ data: Data, for plan: DeskPlan) throws -> Self {
     guard let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any],
       Set(raw.keys).isSubset(of: ["basis", "reserved", "positions", "omit"]),
       !raw.values.contains(where: { $0 is NSNull })
-    else { throw SetupIssue("不支持的排版参数。") }
+    else { throw SetupIssue(L10n.text("不支持的排版参数。")) }
     let spec = try JSONDecoder().decode(Self.self, from: data)
     try spec.validate(for: plan)
     return spec
@@ -155,7 +155,7 @@ extension Mountain {
       guard let body = try JSONSerialization.jsonObject(with: data) as? [String: Any],
         let id = body["id"] as? String, UUID(uuidString: id)?.uuidString == id.uppercased(),
         body["profile"] as? String == FD.active?.id, body.count == 3
-      else { throw SetupIssue("排版请求不完整。") }
+      else { throw SetupIssue(L10n.text("排版请求不完整。")) }
       if id == layoutID { return }
       layoutID = id
       let next: LayoutSpec
@@ -164,7 +164,7 @@ extension Mountain {
       } else if let raw = body["layout"] as? [String: Any] {
         next = try LayoutSpec.parse(JSONSerialization.data(withJSONObject: raw), for: plan)
       } else {
-        throw SetupIssue("没有可还原的排版。")
+        throw SetupIssue(L10n.text("没有可还原的排版。"))
       }
       prefs.set(try JSONEncoder().encode(policy), forKey: "previousLayout")
       prefs.set(try JSONEncoder().encode(next), forKey: "activeLayout")

@@ -6,7 +6,7 @@ import AppKit
 @MainActor final class PlacementGuide: NSPanel {
   var place: (() -> Void)?
   var cancel: (() -> Void)?
-  let heading = NSTextField(labelWithString: "在一个新桌面上打开 FangDesk")
+  let heading = NSTextField(labelWithString: L10n.text("在一个新桌面上打开 FangDesk"))
   init(keep: Bool, readable: Bool, image: Bool = false, rearrange: ReflowProposal? = nil) {
     super.init(
       contentRect: Box(x: 0, y: 0, width: 474, height: rearrange == nil ? 258 : 391),
@@ -14,7 +14,7 @@ import AppKit
       backing: .buffered, defer: false)
     collectionBehavior =
       rearrange == nil ? [.canJoinAllSpaces, .stationary, .ignoresCycle] : [.stationary, .ignoresCycle]
-    if rearrange != nil { heading.stringValue = "先看建议，再调整原生小组件" }
+    if rearrange != nil { heading.stringValue = L10n.text("先看建议，再调整原生小组件") }
     level = .floating
     isReleasedWhenClosed = false
     hidesOnDeactivate = false
@@ -33,16 +33,16 @@ import AppKit
     heading.frame = Box(x: 25, y: frame.height - 56, width: 425, height: 29)
     content.addSubview(heading)
     var lines = [
-      "按 ⌃ ↑ 打开调度中心，在主屏顶部点 ＋ 新建桌面。",
-      "点进新建的普通桌面，看到这张卡后再继续。",
-      "如果新桌面也显示原生小组件，FangDesk 会重新避让。",
+      L10n.text("按 ⌃ ↑ 打开调度中心，在主屏顶部点 ＋ 新建桌面。"),
+      L10n.text("点进新建的普通桌面，看到这张卡后再继续。"),
+      L10n.text("如果新桌面也显示原生小组件，FangDesk 会重新避让。"),
     ]
     if let proposal = rearrange {
       let diagram = ReflowView(proposal, frame: Box(x: 25, y: 185, width: 424, height: 140))
       content.addSubview(diagram)
       lines = [
-        proposal.changed ? "按编号移动原生组件，浅橙色标出了建议的新位置。" : "现有组件可以留在原位，先保留它们。",
-        "完成后会重新测量，只在空位补充需要的卡片。",
+        proposal.changed ? L10n.text("按编号移动原生组件，浅橙色标出了建议的新位置。") : L10n.text("现有组件可以留在原位，先保留它们。"),
+        L10n.text("完成后会重新测量，只在空位补充需要的卡片。"),
       ]
     }
     for (i, line) in lines.enumerated() {
@@ -53,20 +53,20 @@ import AppKit
     }
     let note =
       image
-      ? "使用你选择的图片。"
+      ? L10n.text("使用你选择的图片。")
       : keep
-        ? "保留所选桌面的系统壁纸。" : "确认后使用阿方山景。"
+        ? L10n.text("保留所选桌面的系统壁纸。") : L10n.text("确认后使用阿方山景。")
     let message = NSTextField(
       wrappingLabelWithString: rearrange == nil
-        ? note + "组件仅在选定桌面显示。访达文件在各桌面共享。"
-        : "请手动移动原生组件。授权 Agent 代移需单独同意，每次删除都要另行确认。FangDesk 只移动自己的组件。")
+        ? note + L10n.text("组件仅在选定桌面显示。访达文件在各桌面共享。")
+        : L10n.text("请手动移动原生组件。授权 Agent 代移需单独同意，每次删除都要另行确认。FangDesk 只移动自己的组件。"))
     message.font = .systemFont(ofSize: 12)
     message.textColor = .secondaryLabelColor
     message.frame = Box(x: 25, y: 64, width: 425, height: 40)
     content.addSubview(message)
     for (title, x, w, act) in [
-      ("取消", 23, 83, #selector(leave)),
-      (rearrange == nil ? "在此桌面打开" : "已调整，开始融合", 301, 150, #selector(confirm)),
+      (L10n.text("取消"), 23, 83, #selector(leave)),
+      (rearrange == nil ? L10n.text("在此桌面打开") : L10n.text("已调整，开始融合"), 301, 150, #selector(confirm)),
     ] {
       let b = NSButton(title: title, target: self, action: act)
       b.bezelStyle = .rounded
@@ -155,7 +155,7 @@ extension Mountain {
   }
   func showProblem(_ error: Error) {
     let alert = NSAlert()
-    alert.messageText = "FangDesk · 还没有完成配置"
+    alert.messageText = L10n.text("FangDesk · 还没有完成配置")
     alert.informativeText = error.localizedDescription
     NSApp.activate(ignoringOtherApps: true)
     alert.runModal()
@@ -171,8 +171,8 @@ extension Mountain {
       try profile.revertPointer()
     } catch {
       let a = NSAlert()
-      a.messageText = "没能切回上一个方案"
-      a.informativeText = "原配置仍保留。退出后可让 Agent 用 activate 切回。"
+      a.messageText = L10n.text("没能切回上一个方案")
+      a.informativeText = L10n.text("原配置仍保留。退出后可让 Agent 用 activate 切回。")
       a.runModal()
     }
   }

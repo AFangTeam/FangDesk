@@ -3,7 +3,7 @@ import AppKit
 /// Optical primitives shared by the calibrated summit and the independent artwork.
 extension Summit {
   var skyTitle: String {
-    return scene?.motif.name ?? "日落"
+    return scene?.motif.name ?? L10n.text("日落")
   }
   var lightInk: Bool { scene?.dark == true }
   var headline: NSColor {

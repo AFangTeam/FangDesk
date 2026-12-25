@@ -343,6 +343,11 @@ import AppKit
   }
   func applicationDidFinishLaunching(_ note: Notification) {
     #if FD_TEST
+      if CommandLine.arguments.dropFirst().first == "--locale-check",
+        let language = CommandLine.arguments.dropFirst(2).first
+      {
+        checkLocalization(language)
+      }
       if CommandLine.arguments.contains("--wall-clock") {
         Task { @MainActor in await self.wallClockRun() }
         return
@@ -392,7 +397,7 @@ import AppKit
     wishes.store = Store.shared
     others = obstacles
     refreshComposition(reset: false)
-    if NSScreen.screens.isEmpty { throw SetupIssue("请在 Mac 图形界面登录后启动。") }
+    if NSScreen.screens.isEmpty { throw SetupIssue(L10n.text("请在 Mac 图形界面登录后启动。")) }
     if let data = prefs.data(forKey: key),
       let original = try? JSONDecoder().decode(Arrangement.self, from: data)
     {
@@ -424,8 +429,8 @@ import AppKit
       }
     }
     refreshWords()
-    months.toolTip = "滚动翻月，点日期回到本月"
-    wishes.toolTip = "点 +1 记录进度，点关键词切换。右键可编辑或撤销。"
+    months.toolTip = L10n.text("滚动翻月，点日期回到本月")
+    wishes.toolTip = L10n.text("点 +1 记录进度，点关键词切换。右键可编辑或撤销。")
     var views: [NSView] = [picture, months, wishes, summit, progress, hour]
     for k in Item.extras {
       let view = EverydayCard(k, host: self)
@@ -443,7 +448,7 @@ import AppKit
     tiles[.summit]?.step = { [weak self] n in self?.summit.step(n) }
     status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     status.button?.image = NSImage(systemSymbolName: "sunrise.fill", accessibilityDescription: "FangDesk")
-    status.button?.toolTip = "FangDesk · 添加或移除单个小组件"
+    status.button?.toolTip = L10n.text("FangDesk · 添加或移除单个小组件")
     hour.changed = { [weak self] text in
       guard let self else { return }
       self.session.update(text, defaults: self.prefs)
@@ -517,8 +522,8 @@ import AppKit
     for (key, view) in everyday where tiles[key]?.isVisible == true { view.update(now) }
     if plan.action == .rest, let card = everyday[.rest], !summit.timing, !summit.reading {
       let seconds = Int(ceil(card.restEnd.timeIntervalSince(now)))
-      if seconds > 0 { summit.message("休息 \(seconds) 秒 · 点按结束") }
-      if seconds == 0 { summit.message("可以继续啦") }
+      if seconds > 0 { summit.message(L10n.text("休息 %1$@ 秒 · 点按结束", String(describing: seconds))) }
+      if seconds == 0 { summit.message(L10n.text("可以继续啦")) }
     }
     summit.pulse()
     skyLayer.update()

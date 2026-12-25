@@ -116,7 +116,7 @@ struct Organizer {
     guard (3...5).contains(specs.count), Set(specs.map { $0.name.lowercased() }).count == specs.count,
       specs.allSatisfy({ Self.safe($0.name) }), let stamp = EntryStamp(desktop, directory: true),
       FD.isFolder(storage)
-    else { throw SetupIssue("桌面或分类目录不可用，没有继续整理。") }
+    else { throw SetupIssue(L10n.text("桌面或分类目录不可用，没有继续整理。")) }
     return stamp
   }
   /// Choose unused labels before the viewer sees a plan. Never adopt pre-existing folders.
@@ -127,7 +127,7 @@ struct Organizer {
       let log = try JSONDecoder().decode(MoveLog.self, from: FD.read(ledger, maxBytes: 8 * 1024 * 1024))
       guard [2, 3].contains(log.schema), log.desktop == root, (3...5).contains(log.categories.count),
         log.categories.map(\.name) == log.names, log.categories.allSatisfy({ $0.shortcut == nil })
-      else { throw SetupIssue("原整理记录与当前桌面不一致。请检查后再继续。") }
+      else { throw SetupIssue(L10n.text("原整理记录与当前桌面不一致。请检查后再继续。")) }
       let engine = Organizer(desktop: desktop, storage: storage, specs: log.categories)
       try engine.validate(log, recovery: true)
       return engine
@@ -151,7 +151,7 @@ struct Organizer {
           break
         }
       }
-      guard found else { throw SetupIssue("找不到可用的分类名称。请检查桌面权限或重名项目。") }
+      guard found else { throw SetupIssue(L10n.text("找不到可用的分类名称。请检查桌面权限或重名项目。")) }
     }
     return Organizer(desktop: desktop, storage: storage, specs: result)
   }
@@ -209,17 +209,17 @@ struct Organizer {
       let n = url.lastPathComponent
       let reason: String
       if candidate(url) == nil {
-        reason = "受保护或不可用"
+        reason = L10n.text("受保护或不可用")
       } else if choices.contains(n) {
-        reason = "同名、已变化或被占用"
+        reason = L10n.text("同名、已变化或被占用")
       } else if shown.contains(n) {
-        reason = "已取消勾选"
+        reason = L10n.text("已取消勾选")
       } else {
-        reason = "待下次整理"
+        reason = L10n.text("待下次整理")
       }
-      return reason + "　" + (Self.safe(n) ? n : "特殊名称项目")
+      return reason + "　" + (Self.safe(n) ? n : L10n.text("特殊名称项目"))
     }
-    if left.count > 50 { details.append("另有 \(left.count - 50) 项，请在访达查看。") }
+    if left.count > 50 { details.append(L10n.text("另有 %1$@ 项，请在访达查看。", String(describing: left.count - 50))) }
     return details
   }
   func preview() throws -> DeskList {
@@ -250,11 +250,11 @@ struct Organizer {
         Self.safe($0.name) && !log.names.contains($0.name) && log.directories.indices.contains($0.bin)
           && !log.retired.contains($0.bin)
       })
-    else { throw SetupIssue("整理记录与这组目录不一致。已保留原件。") }
+    else { throw SetupIssue(L10n.text("整理记录与这组目录不一致。已保留原件。")) }
     if !recovery {
-      guard log.retired.isEmpty else { throw SetupIssue("上次有部分文件未还原，请先完成还原。") }
+      guard log.retired.isEmpty else { throw SetupIssue(L10n.text("上次有部分文件未还原，请先完成还原。")) }
       for (i, id) in log.directories.enumerated() {
-        guard EntryStamp(folders[i], directory: true) == id else { throw SetupIssue("有分类目录已被替换或移动，请先检查。") }
+        guard EntryStamp(folders[i], directory: true) == id else { throw SetupIssue(L10n.text("有分类目录已被替换或移动，请先检查。")) }
       }
     }
   }
@@ -266,7 +266,7 @@ struct Organizer {
       guard Self.safe(move.name), !log.names.contains(move.name), log.directories.indices.contains(move.bin),
         EntryStamp(folders[move.bin], directory: true) == log.directories[move.bin]
       else {
-        throw SetupIssue("本次整理曾被打断，请检查分类目录。")
+        throw SetupIssue(L10n.text("本次整理曾被打断，请检查分类目录。"))
       }
       let old = desktop.appendingPathComponent(move.name)
       let new = folders[move.bin].appendingPathComponent(move.name)
@@ -277,7 +277,7 @@ struct Organizer {
       } else {
         // An edited pending file still belongs to the unresolved list. Never guess its new identity.
         if !log.moved.contains(move) { log.moved.append(move) }
-        if !recovery { throw SetupIssue("上次整理被打断，文件有变化，已保留两处原状。") }
+        if !recovery { throw SetupIssue(L10n.text("上次整理被打断，文件有变化，已保留两处原状。")) }
       }
       log.pending = nil
     }
@@ -288,15 +288,15 @@ struct Organizer {
     // Old clients must not rewrite a journal containing whole directories as a file-only journal.
     snapshot.schema = 3
     let bytes = try JSONEncoder().encode(snapshot)
-    guard bytes.count < 8 * 1024 * 1024 else { throw SetupIssue("整理记录已满。") }
+    guard bytes.count < 8 * 1024 * 1024 else { throw SetupIssue(L10n.text("整理记录已满。")) }
     try bytes.write(to: ledger, options: .atomic)
     _ = chmod(ledger.path, 0o600)
   }
   func lock<T>(_ body: () throws -> T) throws -> T {
     let file = open(storage.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-    guard file >= 0 else { throw SetupIssue("整理记录不可用。") }
+    guard file >= 0 else { throw SetupIssue(L10n.text("整理记录不可用。")) }
     defer { close(file) }
-    guard flock(file, LOCK_EX | LOCK_NB) == 0 else { throw SetupIssue("正在进行另一项整理。") }
+    guard flock(file, LOCK_EX | LOCK_NB) == 0 else { throw SetupIssue(L10n.text("正在进行另一项整理。")) }
     defer { flock(file, LOCK_UN) }
     return try body()
   }
@@ -340,7 +340,7 @@ struct Organizer {
     guard file.stamp.matches(dst), !file.stamp.matches(src),
       EntryStamp(desktop, directory: true) == log.desktop,
       EntryStamp(folders[file.bin], directory: true) == log.directories[file.bin]
-    else { throw SetupIssue("移动后无法核实文件位置。已暂停后续操作，请按本机记录核对。") }
+    else { throw SetupIssue(L10n.text("移动后无法核实文件位置。已暂停后续操作，请按本机记录核对。")) }
     return true
   }
   func apply(_ selected: [MoveItem], positions: [String: DesktopPoint] = [:]) throws -> Int {
@@ -348,17 +348,17 @@ struct Organizer {
       let root = try rootID()
       var log = try saved() ?? MoveLog(desktop: root, names: specs.map { $0.name }, categories: specs)
       guard selected.count <= 2000 && Set(selected.map { $0.name }).count == selected.count else {
-        throw SetupIssue("每次最多整理 2000 个不同的文件或文件夹。")
+        throw SetupIssue(L10n.text("每次最多整理 2000 个不同的文件或文件夹。"))
       }
       if log.schema == 2 {
         log.schema = 3
         try save(log)
       }
       let remaining = Array(folders.dropFirst(log.directories.count))
-      guard !remaining.contains(where: Self.exists) else { throw SetupIssue("桌面已有同名项目，请换一个分类名。已保留原文件。") }
+      guard !remaining.contains(where: Self.exists) else { throw SetupIssue(L10n.text("桌面已有同名项目，请换一个分类名。已保留原文件。")) }
       for url in remaining {
         try fm.createDirectory(at: url, withIntermediateDirectories: false)
-        guard let id = EntryStamp(url, directory: true) else { throw SetupIssue("请检查新建文件夹。") }
+        guard let id = EntryStamp(url, directory: true) else { throw SetupIssue(L10n.text("请检查新建文件夹。")) }
         log.directories.append(id)
         try save(log)
       }
@@ -406,20 +406,20 @@ struct Organizer {
       let destination = desktop.appendingPathComponent(item.name)
       let label = log.names[item.bin] + " / " + item.name
       if Self.exists(destination) {
-        conflicts.append("同名，保留两边　" + label)
+        conflicts.append(L10n.text("同名，保留两边　") + label)
       } else if EntryStamp(self.folders[item.bin], directory: true) != log.directories[item.bin]
         || !item.stamp.matches(source)
       {
-        conflicts.append("位置或内容有变，保留　" + label)
+        conflicts.append(L10n.text("位置或内容有变，保留　") + label)
       } else if item.isFolder {
-        folders.append("整夹移回（含新增内容）　" + label)
+        folders.append(L10n.text("整夹移回（含新增内容）　") + label)
       }
     }
     return conflicts + folders
   }
   func undo() throws -> RecoveryResult {
     try lock {
-      guard var log = try saved(recovery: true) else { throw SetupIssue("没有本机的整理记录可撤回。") }
+      guard var log = try saved(recovery: true) else { throw SetupIssue(L10n.text("没有本机的整理记录可撤回。")) }
       var result = RecoveryResult()
       for file in Array(log.moved.reversed()) {
         log.pending = file
@@ -441,7 +441,7 @@ struct Organizer {
           at: archive, withIntermediateDirectories: false,
           attributes: [.posixPermissions: 0o700])
       }
-      guard FD.isFolder(archive) else { throw SetupIssue("恢复存放目录不可用。") }
+      guard FD.isFolder(archive) else { throw SetupIssue(L10n.text("恢复存放目录不可用。")) }
       for i in log.directories.indices
       where !log.retired.contains(i) && !log.moved.contains(where: { $0.bin == i }) {
         if try retire(i, log: log, archive: archive) {
@@ -455,26 +455,26 @@ struct Organizer {
         let url = folders[bin].appendingPathComponent(file.name)
         let why: String
         if EntryStamp(folders[bin], directory: true) != log.directories[bin] {
-          why = "原分类目录已移动或被替换"
+          why = L10n.text("原分类目录已移动或被替换")
         } else if Self.exists(desktop.appendingPathComponent(file.name)) {
-          why = "桌面已有同名项目"
+          why = L10n.text("桌面已有同名项目")
         } else if !file.stamp.matches(url) {
-          why = "项目已变化、移动或不可用"
+          why = L10n.text("项目已变化、移动或不可用")
         } else {
-          why = "文件被占用或暂不可移动"
+          why = L10n.text("文件被占用或暂不可移动")
         }
         result.details.append("\(log.names[bin]) / \(file.name)　·　\(why)")
       }
       for index in log.directories.indices
       where !log.retired.contains(index) && !log.moved.contains(where: { $0.bin == index }) {
-        result.details.append("\(log.names[index])　·　有新增内容或无法核实，已保留目录")
+        result.details.append(L10n.text("%1$@　·　有新增内容或无法核实，已保留目录", String(describing: log.names[index])))
       }
       result.left = log.moved.count
       result.foldersLeft = log.directories.count - log.retired.count
       if result.left == 0 && result.foldersLeft == 0 {
         let target = archive.appendingPathComponent("Complete.json")
         guard renamex_np(ledger.path, target.path, UInt32(RENAME_EXCL)) == 0 else {
-          throw SetupIssue("文件已归位，请核对本机整理记录。")
+          throw SetupIssue(L10n.text("文件已归位，请核对本机整理记录。"))
         }
       }
       return result

@@ -7,7 +7,7 @@ extension Mountain {
       return nil
     }
     // A later profile can restore an older journal without guessing its category names.
-    let specs = plan.folders ?? ["影音创作", "项目文件", "灵感图片", "文档资料"].map { FolderSpec(name: $0) }
+    let specs = plan.folders ?? [L10n.text("影音创作"), L10n.text("项目文件"), L10n.text("灵感图片"), L10n.text("文档资料")].map { FolderSpec(name: $0) }
     return Organizer(
       desktop: desk, storage: FD.home, specs: specs, adaptive: plan.autoFolders == true,
       categoryNames: plan.categoryNames ?? [:])
@@ -17,9 +17,9 @@ extension Mountain {
   }
   var pictureDescription: String {
     switch plan.wallpaper {
-    case .keep: return "保留当前系统壁纸和原生组件。"
-    case .image: return "备份当前静态壁纸后换成你选的图片，保留原生组件。"
-    case .mountain: return "备份当前静态壁纸后换成阿方山景，保留原生组件。"
+    case .keep: return L10n.text("保留当前系统壁纸和原生组件。")
+    case .image: return L10n.text("备份当前静态壁纸后换成你选的图片，保留原生组件。")
+    case .mountain: return L10n.text("备份当前静态壁纸后换成阿方山景，保留原生组件。")
     }
   }
 
@@ -52,7 +52,7 @@ extension Mountain {
         if hasFolders {
           do {
             guard let engine = try folderEngine?.resolved(), let log = try engine.saved() else {
-              throw SetupIssue("无法核对原整理记录。")
+              throw SetupIssue(L10n.text("无法核对原整理记录。"))
             }
             if plan.folders != nil { plan.folders = engine.specs }
             nativeState.expectedFolders = log.names.count
@@ -130,8 +130,8 @@ extension Mountain {
     if nativeState.wallpaper == "review" { nativeState.wallpaper = "preserved" }
     updateMenu()
     report()
-    let hint = hasRecovery ? " 已记录的整理操作可从菜单栏还原。" : " 可从菜单栏重新核对文件。"
-    notifyFolders("请核对桌面", detail: error.localizedDescription + hint)
+    let hint = hasRecovery ? L10n.text(" 已记录的整理操作可从菜单栏还原。") : L10n.text(" 可从菜单栏重新核对文件。")
+    notifyFolders(L10n.text("请核对桌面"), detail: error.localizedDescription + hint)
   }
   func cancelDesktopReview() {
     applyingDesktop = false
@@ -151,10 +151,10 @@ extension Mountain {
   func confirmPictureOnly() {
     guard desktop.onTarget, !applyingDesktop else { return }
     let d = NSAlert()
-    d.messageText = "更新当前桌面的系统壁纸？"
-    d.informativeText = pictureDescription + " 退出后保留。菜单栏可还原原桌面。"
-    d.addButton(withTitle: "应用壁纸")
-    d.addButton(withTitle: "取消")
+    d.messageText = L10n.text("更新当前桌面的系统壁纸？")
+    d.informativeText = pictureDescription + L10n.text(" 退出后保留。菜单栏可还原原桌面。")
+    d.addButton(withTitle: L10n.text("应用壁纸"))
+    d.addButton(withTitle: L10n.text("取消"))
     NSApp.activate(ignoringOtherApps: true)
     guard d.runModal() == .alertFirstButtonReturn, desktop.onTarget else {
       cancelDesktopReview()
@@ -172,14 +172,14 @@ extension Mountain {
       return
     }
     do {
-      guard desktop.onTarget, let source = desktop.source else { throw SetupIssue("请回到原来的主桌面。") }
+      guard desktop.onTarget, let source = desktop.source else { throw SetupIssue(L10n.text("请回到原来的主桌面。")) }
       try pictureChange.apply(source)
       nativeState.wallpaper = "applied"
     } catch {
       nativeState.wallpaper = "preserved"
       plan.wallpaper = .keep
       refreshComposition(reset: true)
-      notifyFolders("系统未确认新壁纸", detail: error.localizedDescription + " 没有用全屏窗口替代壁纸。可以继续整理文件。")
+      notifyFolders(L10n.text("系统未确认新壁纸"), detail: error.localizedDescription + L10n.text(" 没有用全屏窗口替代壁纸。可以继续整理文件。"))
     }
   }
 
@@ -200,8 +200,8 @@ extension Mountain {
         && (foldersFirst || (plan.stages.contains(.widgets) && plan.requestsAlbum))
       dialog.previewEngine = engine
       dialog.previouslyApproved = approvedPhotos
-      dialog.albumPrompt = foldersFirst ? "为之后的桌面相册挑选照片 · 本次勾选项及原文件夹第一层" : "预览并勾选我的作品 · 本次勾选项及原文件夹第一层，最多 5 张"
-      if !dialog.previouslyApproved.isEmpty { dialog.albumPrompt = "重新选作品 · 最多 5 张，不打开预览则沿用上次选择" }
+      dialog.albumPrompt = foldersFirst ? L10n.text("为之后的桌面相册挑选照片 · 本次勾选项及原文件夹第一层") : L10n.text("预览并勾选我的作品 · 本次勾选项及原文件夹第一层，最多 5 张")
+      if !dialog.previouslyApproved.isEmpty { dialog.albumPrompt = L10n.text("重新选作品 · 最多 5 张，不打开预览则沿用上次选择") }
       folderReview = dialog
       folderState = "review"
       report()
@@ -211,7 +211,7 @@ extension Mountain {
         cancelDesktopReview()
         return
       }
-      guard selected.count <= 2000 else { throw SetupIssue("一次最多整理 2000 项，请减少勾选数量。") }
+      guard selected.count <= 2000 else { throw SetupIssue(L10n.text("一次最多整理 2000 项，请减少勾选数量。")) }
       applyingDesktop = true
       folderState = "applying"
       nativeState.expectedFolders = engine.specs.count
@@ -224,13 +224,13 @@ extension Mountain {
       let points = FinderDesktop.snapshot(selected)
       guard let points, points.count == selected.count else {
         folderError(
-          SetupIssue("无法记录原图标位置。本次未移动文件或更换壁纸。请核对访达自动化权限、桌面显示与叠放设置。"),
+          SetupIssue(L10n.text("无法记录原图标位置。本次未移动文件或更换壁纸。请核对访达自动化权限、桌面显示与叠放设置。")),
           reason: "finder-access-or-positions")
         return
       }
-      guard desktop.onTarget else { throw SetupIssue("已切换桌面，请在原桌面继续。") }
+      guard desktop.onTarget else { throw SetupIssue(L10n.text("已切换桌面，请在原桌面继续。")) }
       applySystemPicture()
-      guard desktop.onTarget else { throw SetupIssue("已切换桌面，请在原桌面继续。") }
+      guard desktop.onTarget else { throw SetupIssue(L10n.text("已切换桌面，请在原桌面继续。")) }
       Task { @MainActor [weak self] in
         guard let self else { return }
         do {
@@ -273,7 +273,7 @@ extension Mountain {
 
   func placeFolders(_ engine: Organizer, reviewed: [MoveItem] = [], selected: [MoveItem] = []) throws {
     guard let log = try engine.saved(), log.directories.count == engine.specs.count else {
-      throw SetupIssue("原目录不完整，请从菜单栏核对整理记录。")
+      throw SetupIssue(L10n.text("原目录不完整，请从菜单栏核对整理记录。"))
     }
     nativeState.realFolders = log.directories.count
     plan.folders = engine.specs
@@ -282,7 +282,7 @@ extension Mountain {
     nativeState.groupedFolders = log.moved.filter(\.isFolder).count
     try countDesktop(engine)
     finderNames = log.names
-    guard desktop.onTarget else { throw SetupIssue("文件已整理，请回到原桌面再排列。") }
+    guard desktop.onTarget else { throw SetupIssue(L10n.text("文件已整理，请回到原桌面再排列。")) }
     let map = FinderDesktop.settled(log.names)
     adoptFinder(map)
     var good = true
@@ -304,16 +304,16 @@ extension Mountain {
     updateMenu()
     report()
     if folderState != "positioned" {
-      var note = "已移入 \(nativeState.moved) 项，跳过 \(max(0,nativeState.selected-nativeState.moved)) 项。"
+      var note = L10n.text("已移入 %1$@ 项，跳过 %2$@ 项。", String(describing: nativeState.moved), String(describing: max(0,nativeState.selected-nativeState.moved)))
       if nativeState.remaining > 0 {
-        note += " 桌面另留 \(nativeState.remaining) 项，含 \(nativeState.remainingFolders) 个目录。未选、占用或受保护的项目未移动。"
+        note += L10n.text(" 桌面另留 %1$@ 项，含 %2$@ 个目录。未选、占用或受保护的项目未移动。", String(describing: nativeState.remaining), String(describing: nativeState.remainingFolders))
       } else if nativeState.extraIcons > 0 {
-        note += " 访达仍显示 \(nativeState.extraIcons) 个其他图标，可能包含磁盘。"
+        note += L10n.text(" 访达仍显示 %1$@ 个其他图标，可能包含磁盘。", String(describing: nativeState.extraIcons))
       }
-      if !nativeState.icons { note += " 有文件夹图标未能核实。" }
-      if !nativeState.placed { note += " 未能核实中下方位置。请检查访达权限、叠放或自动排序。不会代改系统设置。" }
+      if !nativeState.icons { note += L10n.text(" 有文件夹图标未能核实。") }
+      if !nativeState.placed { note += L10n.text(" 未能核实中下方位置。请检查访达权限、叠放或自动排序。不会代改系统设置。") }
       let entries = (try? engine.leftovers(reviewed: reviewed, selected: selected)) ?? []
-      notifyFolders("文件夹已建立，部分结果需核对", detail: note + " 菜单栏可重新整理或还原。", entries: entries)
+      notifyFolders(L10n.text("文件夹已建立，部分结果需核对"), detail: note + L10n.text(" 菜单栏可重新整理或还原。"), entries: entries)
     }
   }
 
@@ -335,7 +335,7 @@ extension Mountain {
       let prior = nativeState.remaining
       let previousFolders = nativeState.remainingFolders
       do {
-        guard let engine = try folderEngine?.resolved() else { throw SetupIssue("整理记录不可用。") }
+        guard let engine = try folderEngine?.resolved() else { throw SetupIssue(L10n.text("整理记录不可用。")) }
         try countDesktop(engine)
       } catch {
         nativeState.remaining = -1
@@ -355,22 +355,22 @@ extension Mountain {
   func reverseDesktop() {
     guard !applyingDesktop, desktop.onTarget, folderReview == nil, previewPanel == nil else { return }
     guard hasRecovery else {
-      notifyFolders("没有可还原的记录", detail: "没有找到本版的文件或壁纸改动。")
+      notifyFolders(L10n.text("没有可还原的记录"), detail: L10n.text("没有找到本版的文件或壁纸改动。"))
       if restoreOnOpen { NSApp.terminate(nil) }
       return
     }
     let dialog = NSAlert()
-    dialog.messageText = "还原原桌面并退出 FangDesk？"
+    dialog.messageText = L10n.text("还原原桌面并退出 FangDesk？")
     dialog.informativeText =
-      "移回未变动的文件。原文件夹会带着现在的全部内容一起归位，尽量还原图标位置。只收回本软件创建的空目录。桌面有同名文件时两边都保留。单独改过的文件和直接放进分类的新内容留在原处。壁纸若已被你更换，将保留新选择。"
-    dialog.addButton(withTitle: "取消")
-    dialog.addButton(withTitle: "还原原桌面")
+      L10n.text("移回未变动的文件。原文件夹会带着现在的全部内容一起归位，尽量还原图标位置。只收回本软件创建的空目录。桌面有同名文件时两边都保留。单独改过的文件和直接放进分类的新内容留在原处。壁纸若已被你更换，将保留新选择。")
+    dialog.addButton(withTitle: L10n.text("取消"))
+    dialog.addButton(withTitle: L10n.text("还原原桌面"))
     if let raw = folderEngine, Organizer.exists(raw.ledger) {
       do {
         let entries = try raw.resolved().recoveryPreview()
         addLocalDetails(entries, to: dialog)
       } catch {
-        notifyFolders("无法核对原整理记录", detail: "未开始还原。" + error.localizedDescription)
+        notifyFolders(L10n.text("无法核对原整理记录"), detail: L10n.text("未开始还原。") + error.localizedDescription)
         if restoreOnOpen { NSApp.terminate(nil) }
         return
       }
@@ -395,7 +395,7 @@ extension Mountain {
           restored = result.restored
           details = result.details
           if result.left + result.foldersLeft > 0 {
-            notes.append("保留 \(result.left) 个变化或重名文件、\(result.foldersLeft) 个含内容或无法核实的目录。")
+            notes.append(L10n.text("保留 %1$@ 个变化或重名文件、%2$@ 个含内容或无法核实的目录。", String(describing: result.left), String(describing: result.foldersLeft)))
           }
           if result.restored > 0 {
             let names = result.eligibleNames(on: engine.desktop)
@@ -418,12 +418,12 @@ extension Mountain {
                 matched += safe.filter { map.positions[$0] == result.originals[$0] }.count
               }
             }
-            if matched < result.restored { notes.append("文件已回到桌面，有 \(result.restored - matched) 项的原图标位置未能核对。") }
+            if matched < result.restored { notes.append(L10n.text("文件已回到桌面，有 %1$@ 项的原图标位置未能核对。", String(describing: result.restored - matched))) }
           }
         } catch { notes.append(error.localizedDescription) }
       }
       do {
-        guard self.desktop.onTarget else { throw SetupIssue("请回到原桌面再还原壁纸。") }
+        guard self.desktop.onTarget else { throw SetupIssue(L10n.text("请回到原桌面再还原壁纸。")) }
         if try self.pictureChange.restore() { self.nativeState.wallpaper = "restored" }
       } catch { notes.append(error.localizedDescription) }
       self.applyingDesktop = false
@@ -445,7 +445,7 @@ extension Mountain {
       self.folderDetail = "restored \(restored), warnings \(notes.count)"
       self.report()
       if !notes.isEmpty {
-        self.notifyFolders("已还原 \(restored) 项，部分内容需核对", detail: notes.joined(separator: "\n"), entries: details)
+        self.notifyFolders(L10n.text("已还原 %1$@ 项，部分内容需核对", String(describing: restored)), detail: notes.joined(separator: "\n"), entries: details)
       }
       NSApp.terminate(nil)
     }

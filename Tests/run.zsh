@@ -56,8 +56,14 @@ plutil -convert xml1 -o - "$dest/rights.plist" | grep -F -A1 '<key>com.apple.sec
 echo 'PASS bundled calendar entitlement and full-access description'
 # The test process itself has no developer tool search path. This does not emulate a clean Mac.
 mkdir "$dest/TestHome"
+for locale in zh-TW zh-CN en-US; do
+  expected=zh-Hans
+  if [[ $locale == zh-TW ]]; then expected=zh-Hant-TW; fi
+  /usr/bin/env -i HOME="$dest/TestHome" CFFIXED_USER_HOME="$dest/TestHome" PATH=/nonexistent \
+    "$app/Contents/MacOS/FangDesk" --locale-check "$expected" -AppleLanguages "($locale)"
+done
 HOME="$dest/TestHome" CFFIXED_USER_HOME="$dest/TestHome" \
   /bin/zsh -f scripts/setup.zsh fresh Example/PaperPlane.json "$dest/Plane" >/dev/null
 /usr/bin/env -i HOME="$dest/TestHome" CFFIXED_USER_HOME="$dest/TestHome" TMPDIR="${TMPDIR:-/tmp}" PATH=/nonexistent DEVELOPER_DIR=/absent SDKROOT=/absent \
-  "$app/Contents/MacOS/FangDesk" --check "$dest" "$PWD/Example/Reading.html" 每天读十页书 2>&1 | tee "$dest/results.log"
+  "$app/Contents/MacOS/FangDesk" --check "$dest" "$PWD/Example/Reading.html" 每天读十页书 -AppleLanguages "(zh-CN)" 2>&1 | tee "$dest/results.log"
 echo "Application checks passed: $(grep -c '^PASS ' "$dest/results.log")"

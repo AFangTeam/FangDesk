@@ -47,10 +47,33 @@ internal static class HostedDesktop {
         var art=surfaces.Single(w=>w.Key=="art");
         Assert(art.PassesClicks && !action.PassesClicks && !clock.PassesClicks,"desktop interaction styles");
         var target=action.PointToScreen(new System.Windows.Point(action.ActualWidth/2,action.ActualHeight/2));
-        var at=WindowFromPoint(new Point{X=(int)target.X,Y=(int)target.Y});
-        bool hit=new WindowInteropHelper(action).Handle==at;
-        Console.WriteLine("Native hit test at the center of the sun: "+hit+", window class "+HitClass(at));
-        Assert(hit,"Windows can target the sun through the artwork");
+        IntPtr At()=>WindowFromPoint(new Point{X=(int)target.X,Y=(int)target.Y});
+        var handle=new WindowInteropHelper(action).Handle;
+        var at=At();
+        Console.WriteLine("Native hit test with the runner console open: "+(handle==at)+", window class "+HitClass(at));
+        // The shell action is confined to this disposable runner. A foreground terminal must
+        // continue to win hit-testing until we explicitly ask Windows to show the desktop.
+        object shell=Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
+        void Toggle()=>shell.GetType().InvokeMember("ToggleDesktop",System.Reflection.BindingFlags.InvokeMethod,null,shell,null);
+        bool toggled=false;
+        try {
+            if(at!=handle || !Island.IsDesktop()){
+                Toggle();toggled=true;
+                await Task.Delay(1000);
+            }
+            for(int i=0;i<24 && At()!=handle;i++)await Task.Delay(160);
+            at=At();
+            Console.WriteLine("After Show Desktop, native sun target: "+(at==handle)+", class="+HitClass(at)+
+                ", visible="+action.VisibleNow+", desktopForeground="+Island.IsDesktop()+", minimized="+(action.WindowState==WindowState.Minimized));
+            Assert(at==handle,"Windows can target the sun through the artwork on the desktop");
+            var edge=art.PointToScreen(new System.Windows.Point(art.ActualWidth*.13,art.ActualHeight*.38));
+            var sky=WindowFromPoint(new Point {X=(int)edge.X,Y=(int)edge.Y});
+            Assert(!surfaces.Any(w=>new WindowInteropHelper(w).Handle==sky),"outer edge passes clicks");
+            Console.WriteLine("PASS native Windows hit test on the sunlight and transparent periphery");
+        }finally{
+            if(toggled){Toggle();await Task.Delay(380);}
+            Marshal.ReleaseComObject(shell);
+        }
         action.ClickAt(.5,.5,false);
         await Task.Delay(60);
         action.ClickAt(.5,.5,false);

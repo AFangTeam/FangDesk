@@ -2,7 +2,7 @@
 
 [中文说明](../Windows/README.zh-CN.md) · [Windows user guide](../Windows/README.md) · [macOS agent guide](AGENT_START.md)
 
-Use a regular Windows session with access to this PC. Leave the Mac app, scripts and GitHub's default Mac release alone. A Windows **preview** is available at [windows-v0.1.0](https://github.com/AFangTeam/FangDesk2027/releases/tag/windows-v0.1.0). Prefer Windows 11 x64. The app targets .NET Framework 4.8 on Windows. The developer SDK, Git, Node, Python, an administrator session and Computer Use are unnecessary. HTML cards need the [Microsoft Edge WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution). Built-in cards and the wallpaper use WPF.
+Use a regular Windows session with access to this PC. Leave the Mac app, scripts and GitHub's default Mac release alone. A Windows **preview** is available at [windows-v0.1.1](https://github.com/AFangTeam/FangDesk2027/releases/tag/windows-v0.1.1). Prefer Windows 11 x64. The app targets .NET Framework 4.8 on Windows. The developer SDK, Git, Node, Python, an administrator session and Computer Use are unnecessary. HTML cards need the [Microsoft Edge WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution). Built-in cards and the wallpaper use WPF.
 
 > 用 GitHub 上的 AFangTeam/FangDesk2027，帮我配一套适合我的 Windows 桌面。
 
@@ -14,13 +14,13 @@ Use a regular Windows session with access to this PC. Leave the Mac app, scripts
 
 ## Get the Windows release
 
-The tag `windows-v0.1.0` and the asset `FangDesk2027-Windows-0.1.0.zip` are specific to Windows. Prefer a matching, verified copy outside the desktop if one already exists. Inspect the download and commands. The preview has no Authenticode signature. Preserve download markings and Windows security choices. Stop for a block, cancellation, unexpected shell dialog or failed verification. No execution-policy changes, elevated session, unblock commands or click automation.
+The tag `windows-v0.1.1` and the asset `FangDesk2027-Windows-0.1.1.zip` are specific to Windows. Prefer a matching, verified copy outside the desktop if one already exists. Inspect the download and commands. The preview has no Authenticode signature. Preserve download markings and Windows security choices. Stop for a block, cancellation, unexpected shell dialog or failed verification. No execution-policy changes, elevated session, unblock commands or click automation.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
 $repo = 'AFangTeam/FangDesk2027'
-$tag = 'windows-v0.1.0'
-$label = 'FangDesk2027-Windows-0.1.0'
+$tag = 'windows-v0.1.1'
+$label = 'FangDesk2027-Windows-0.1.1'
 $info = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$repo/releases/tags/$tag"
 if ($info.draft -or $info.tag_name -ne $tag -or !$info.prerelease) { throw 'Unexpected tag' }
 $assets = @($info.assets | Where-Object { $_.name -eq "$label.zip" -and $_.state -eq 'uploaded' })

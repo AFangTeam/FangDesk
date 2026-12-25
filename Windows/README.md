@@ -1,6 +1,6 @@
 # FangDesk2027 for Windows
 
-[简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.0/FangDesk2027-Windows-0.1.0.zip) · [Release notes and checksum](https://github.com/AFangTeam/FangDesk2027/releases/tag/windows-v0.1.0) · [Agent instructions](../docs/WINDOWS.md) · [Mac app](../README.md)
+[简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.1/FangDesk2027-Windows-0.1.1.zip) · [Release notes and checksum](https://github.com/AFangTeam/FangDesk2027/releases/tag/windows-v0.1.1) · [Agent instructions](../docs/WINDOWS.md) · [Mac app](../README.md)
 
 ## Ask your local agent
 
@@ -63,7 +63,7 @@ A paper plane can open a letter in a side widget. The image below shows the Chin
 <details>
 <summary>Open the example letter and see the shape library</summary>
 
-![An illustrated letter with fictional copy](../docs/windows-letter.jpg)
+![An opened personal letter with fictional copy](../docs/windows-letter.jpg)
 
 ![Eighteen wallpaper accents including two custom path examples](../docs/windows-shapes.png)
 

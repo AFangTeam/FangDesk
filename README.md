@@ -4,7 +4,7 @@
 
 Recreate AFang’s desktop or give your agent creative freedom to build something for you. The code, examples and guides are open for reuse, including commercial projects.
 
-**Windows preview** · [Download the Windows ZIP](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.0/FangDesk2027-Windows-0.1.0.zip) · [First steps and undo](Windows/README.md) · [Setup for Windows agents](docs/WINDOWS.md)
+**Windows preview** · [Download the Windows ZIP](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.1/FangDesk2027-Windows-0.1.1.zip) · [First steps and undo](Windows/README.md) · [Setup for Windows agents](docs/WINDOWS.md)
 
 > Use AFangTeam/FangDesk2027 on GitHub to set up a Windows desktop that suits me.
 

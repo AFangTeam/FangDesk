@@ -1,4 +1,4 @@
-# FangDesk2027 · v0.9.0 · setup on the viewer’s Mac
+# FangDesk2027 · v0.9.1 · setup on the viewer’s Mac
 
 **Setting up Windows?** Use the [Windows agent guide](WINDOWS.md) and its dedicated release. The rest of this page applies to macOS.
 
@@ -44,7 +44,7 @@ Each chapter adds only its scope. `folders` uses `classic` for 3–5 real Finder
 
 Use a local agent with file and command access in a macOS 14+ GUI session. The app works offline without model tokens. It needs no Xcode, clone, package manager or administrator access. Tell the viewer it is ad hoc signed and lacks Apple notarization. Stop at system dialogs or failed integrity checks. Never remove quarantine, change system settings directly, scan private directories or grant permissions.
 
-The helpers download `FangDesk-0.9.0-macOS.zip` for v0.9.0. Optional preset cards are also fetched by name and checked against their pinned digests. The app is `~/Applications/FangDesk 0.9.app`. Keep the existing `~/Library/Application Support/FangDesk/Series7/` directory and its recovery journal.
+The helpers download `FangDesk-0.9.1-macOS.zip` for v0.9.1. Optional preset cards are also fetched by name and checked against their pinned digests. The app is `~/Applications/FangDesk 0.9.app`. Keep the existing `~/Library/Application Support/FangDesk/Series7/` directory and its recovery journal.
 
 ## Fetch only the helpers
 
@@ -62,7 +62,7 @@ for name in setup.zsh plan.js choose.js; do
     "$src/scripts/$name" -o "scripts/$name"
 done
 /usr/bin/shasum -a 256 -c - <<'SUMS'
-3ac3ace9831f655b50f5db8a70b9c571fa100148c90eb89592b8f01675962773  scripts/setup.zsh
+834d945cfce4739c15468acc048d3d70618cab051d125b7790bcc04311989944  scripts/setup.zsh
 8bd207b222b12dbf614364cae95fe5d0b4075d4384e6a2f94e36082a45ff7789  scripts/plan.js
 886c62c70f73deb795e716c83f139c14c238fa123c20b2379aecc9347d92a70b  scripts/choose.js
 SUMS

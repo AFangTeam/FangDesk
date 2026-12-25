@@ -1,6 +1,6 @@
 # FangDesk2027 · Windows 预览版
 
-[English](README.md) · [下载 ZIP](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.0/FangDesk2027-Windows-0.1.0.zip) · [版本说明与校验值](https://github.com/AFangTeam/FangDesk2027/releases/tag/windows-v0.1.0) · [给 Agent 的说明](../docs/WINDOWS.md) · [Mac 版](../README.zh-CN.md)
+[English](README.md) · [下载 ZIP](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.1/FangDesk2027-Windows-0.1.1.zip) · [版本说明与校验值](https://github.com/AFangTeam/FangDesk2027/releases/tag/windows-v0.1.1) · [给 Agent 的说明](../docs/WINDOWS.md) · [Mac 版](../README.zh-CN.md)
 
 ## 把这句话交给你的 Agent
 

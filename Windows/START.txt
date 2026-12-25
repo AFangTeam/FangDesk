@@ -1,4 +1,4 @@
-FangDesk2027  ·  Windows preview 0.1.0
+FangDesk2027  ·  Windows preview 0.1.1
 https://github.com/AFangTeam/FangDesk2027
 
 Extract the complete folder to a permanent local location away from the desktop. Start FangDesk.exe as your regular user. This preview is unsigned. Respect Windows security prompts. No administrator rights, developer tools or sign-in required. HTML widgets use the Microsoft Edge WebView2 Runtime. Other widgets work without it.

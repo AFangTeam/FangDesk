@@ -6,7 +6,7 @@ setopt pipefail
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 readonly here=${0:A:h}
-readonly version=0.9.0
+readonly version=0.9.1
 readonly owner=AFangTeam
 # The public project name changed. The published app, asset names and recovery paths stay stable.
 readonly project=FangDesk2027
@@ -197,7 +197,7 @@ prepare_cards(){
     if [[ ! -f "$source" || -L "$source" ]];then
       new_stage
       source="$stage/$name.html"
-      fetch "https://raw.githubusercontent.com/$owner/$project/main/Example/$name.html" "$source" || fail 'Cannot download the requested example.'
+      fetch "https://raw.githubusercontent.com/$owner/$project/v$version/Example/$name.html" "$source" || fail 'Cannot download the requested example.'
     fi
     [[ $(shasum -a 256 "$source" | awk '{print $1}') == "$digest" ]] || fail 'Card checksum mismatch.'
     (setopt noclobber; osascript -l JavaScript "$here/plan.js" fill-card "$intent" "$name" "$source" > "$target") || fail 'Could not fill card.'

@@ -7,9 +7,9 @@ import AppKit
   let table = NSTableView()
   let toggle = NSButton()
   let summary = NSTextField(labelWithString: "")
-  let albumOption = NSButton(checkboxWithTitle: "预览并勾选我的作品", target: nil, action: nil)
+  let albumOption = NSButton(checkboxWithTitle: L10n.text("预览并勾选我的作品"), target: nil, action: nil)
   var offerAlbum = false
-  var albumPrompt = "预览并勾选我的作品 · 仅本机，最多 5 张"
+  var albumPrompt = L10n.text("预览并勾选我的作品 · 仅本机，最多 5 张")
   var useAlbum: Bool { offerAlbum && albumOption.state == .on }
   var previewEngine: Organizer?
   var previouslyApproved = [AlbumRef]()
@@ -44,12 +44,12 @@ import AppKit
     let f = snapshot.files[row]
     if col?.identifier.rawValue == "source" {
       let checkbox = NSButton(
-        checkboxWithTitle: (f.isFolder ? "文件夹 · " : f.projectSource ? "工程素材 · " : "") + f.name,
+        checkboxWithTitle: (f.isFolder ? L10n.text("文件夹 · ") : f.projectSource ? L10n.text("工程素材 · ") : "") + f.name,
         target: self, action: #selector(pick(_:)))
       checkbox.tag = row
       checkbox.state = chosen.contains(row) ? .on : .off
       checkbox.toolTip =
-        f.isFolder ? f.name + "　整夹移动，保留子目录。外部引用路径可能失效。" : f.possibleAsset ? f.name + "　如有工程引用，请勿移动。" : f.name
+        f.isFolder ? f.name + L10n.text("　整夹移动，保留子目录。外部引用路径可能失效。") : f.possibleAsset ? f.name + L10n.text("　如有工程引用，请勿移动。") : f.name
       checkbox.lineBreakMode = .byTruncatingMiddle
       return checkbox
     }
@@ -109,9 +109,9 @@ import AppKit
     let folders = chosen.filter { snapshot.files[$0].isFolder }.count
     summary.stringValue =
       left == 0
-      ? "选中 \(folders) 个原文件夹、\(chosen.count-folders) 份文件　·　预计只留 \(spec.count) 个分类"
-      : "预计另留 \(left) 项　·　未选 \(snapshot.files.count-chosen.count)　·　受保护或不可用 \(snapshot.excluded)"
-    toggle.title = chosen.isEmpty ? "全选本批项目" : "取消全选（已选 \(chosen.count) 项）"
+      ? L10n.text("选中 %1$@ 个原文件夹、%2$@ 份文件　·　预计只留 %3$@ 个分类", String(describing: folders), String(describing: chosen.count-folders), String(describing: spec.count))
+      : L10n.text("预计另留 %1$@ 项　·　未选 %2$@　·　受保护或不可用 %3$@", String(describing: left), String(describing: snapshot.files.count-chosen.count), String(describing: snapshot.excluded))
+    toggle.title = chosen.isEmpty ? L10n.text("全选本批项目") : L10n.text("取消全选（已选 %1$@ 项）", String(describing: chosen.count))
   }
   @objc func requestPhotos() {
     if !touchedPhotos { selectedPhotos = previouslyApproved }
@@ -164,8 +164,8 @@ import AppKit
       if !b.isHidden {
         b.photo = NSImage(data: projected.photos[i])
         b.chosen = selectedPhotos.contains(projected.refs[i])
-        b.setAccessibilityLabel("照片 \(i+1)" + (b.chosen ? " 已选中" : " 未选中"))
-        b.toolTip = b.chosen ? "点按取消这张照片" : "点按展示这张照片"
+        b.setAccessibilityLabel(L10n.text("照片 %1$@", String(describing: i+1)) + (b.chosen ? L10n.text(" 已选中") : L10n.text(" 未选中")))
+        b.toolTip = b.chosen ? L10n.text("点按取消这张照片") : L10n.text("点按展示这张照片")
         b.needsDisplay = true
       }
     }
@@ -173,10 +173,10 @@ import AppKit
       !useAlbum
       ? albumPrompt
       : loadingPhotos
-        ? "正在本机筛选作品…取消勾选可以跳过"
+        ? L10n.text("正在本机筛选作品…取消勾选可以跳过")
         : open
-          ? "点照片勾选 · 已选 \(approved.count) 张，桌面展示时录屏或投屏可见"
-          : "没有适合展示的照片 · 留给其他实用工具"
+          ? L10n.text("点照片勾选 · 已选 %1$@ 张，桌面展示时录屏或投屏可见", String(describing: approved.count))
+          : L10n.text("没有适合展示的照片 · 留给其他实用工具")
   }
   func accessory() -> NSView {
     let content = NSView(frame: Box(x: 0, y: 0, width: 496, height: 350))
@@ -206,7 +206,7 @@ import AppKit
     let assets = snapshot.files.filter(\.possibleAsset).count
     if assets > 0 {
       let skip = NSButton(
-        title: "暂留文件夹、影音和工程素材（\(assets)）", target: self,
+        title: L10n.text("暂留文件夹、影音和工程素材（%1$@）", String(describing: assets)), target: self,
         action: #selector(excludeAssets))
       skip.bezelStyle = .rounded
       skip.frame = Box(x: 214, y: 0, width: 282, height: 30)
@@ -220,7 +220,7 @@ import AppKit
     content.addSubview(summary)
     if offerAlbum {
       albumOption.title = albumPrompt
-      albumOption.toolTip = "候选照片只在这里预览。选中的照片会显示在桌面上，投屏或录屏时他人也能看到。"
+      albumOption.toolTip = L10n.text("候选照片只在这里预览。选中的照片会显示在桌面上，投屏或录屏时他人也能看到。")
       thumbs = (0..<5).map { i in
         let button = PhotoChoice(frame: Box(x: CGFloat(2 + i * 99), y: 33, width: 94, height: 61))
         button.target = self
@@ -240,10 +240,10 @@ import AppKit
     scroll.borderType = .bezelBorder
     scroll.hasVerticalScroller = true
     let left = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("source"))
-    left.title = snapshot.folders > 0 ? "前 \(snapshot.folders) 项为原文件夹 · 移动后路径将改变" : "桌面文件 · 移动后路径将改变"
+    left.title = snapshot.folders > 0 ? L10n.text("前 %1$@ 项为原文件夹 · 移动后路径将改变", String(describing: snapshot.folders)) : L10n.text("桌面文件 · 移动后路径将改变")
     left.width = 322
     let right = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("bin"))
-    right.title = "移入"
+    right.title = L10n.text("移入")
     right.width = 143
     table.addTableColumn(left)
     table.addTableColumn(right)
@@ -259,15 +259,15 @@ import AppKit
   }
   func confirm(wallpaper: String) -> [MoveItem]? {
     let alert = NSAlert()
-    alert.messageText = "整理到桌面的 \(spec.count) 个访达文件夹"
+    alert.messageText = L10n.text("整理到桌面的 %1$@ 个访达文件夹", String(describing: spec.count))
     let scope =
       snapshot.files.isEmpty
-      ? "没有可移动项目。只补齐分类，保留受保护的项目。"
-      : "原文件夹整夹移入。分类参考名称和第一层文件类型。移动会改变路径并可能同步到 iCloud，请取消勾选正在引用的项目。"
-    alert.informativeText = wallpaper + "\n" + scope + "\n所有桌面共享文件。需允许访达记录位置，菜单栏可还原。"
+      ? L10n.text("没有可移动项目。只补齐分类，保留受保护的项目。")
+      : L10n.text("原文件夹整夹移入。分类参考名称和第一层文件类型。移动会改变路径并可能同步到 iCloud，请取消勾选正在引用的项目。")
+    alert.informativeText = wallpaper + "\n" + scope + L10n.text("\n所有桌面共享文件。需允许访达记录位置，菜单栏可还原。")
     alert.accessoryView = accessory()
-    confirmButton = alert.addButton(withTitle: "整理并应用")
-    alert.addButton(withTitle: "取消")
+    confirmButton = alert.addButton(withTitle: L10n.text("整理并应用"))
+    alert.addButton(withTitle: L10n.text("取消"))
     // The table recycles buttons while scrolling. Break the old key-view chain while its
     // rows are still alive so AppKit never follows a stale link when the panel is released.
     let panel = alert.window

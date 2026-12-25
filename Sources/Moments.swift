@@ -82,7 +82,7 @@ final class ProgressCard: MomentCard {
     let index = life ? max(0, cal.dateComponents([.year], from: from, to: now).year!) : h.index
     let count = life ? years : h.days
     Landscape.calendar(
-      bounds, title: life ? "人生进度" : String(h.year), ratio: pct, current: index, total: count,
+      bounds, title: life ? L10n.text("人生进度") : String(h.year), ratio: pct, current: index, total: count,
       life: life, yearStart: h.start)
 
   }
@@ -93,14 +93,14 @@ private struct LifeEditor: View {
   var save: (Date, Int) -> Void
   var body: some View {
     VStack(spacing: 14) {
-      DatePicker("生日", selection: $birthday, in: ...Date(), displayedComponents: .date)
-      Stepper("人生刻度  \(years) 年", value: $years, in: 10...120)
+      DatePicker(L10n.text("生日"), selection: $birthday, in: ...Date(), displayedComponents: .date)
+      Stepper(L10n.text("人生刻度  %1$@ 年", String(describing: years)), value: $years, in: 10...120)
       HStack {
-        Text("仅保存在本机").foregroundStyle(.secondary)
+        Text(L10n.text("仅保存在本机")).foregroundStyle(.secondary)
         Spacer()
-        Button("显示进度") { save(birthday, years) }.keyboardShortcut(.defaultAction)
+        Button(L10n.text("显示进度")) { save(birthday, years) }.keyboardShortcut(.defaultAction)
       }
-    }.padding(20).environment(\.locale, Locale(identifier: "zh_CN"))
+    }.padding(20).environment(\.locale, L10n.locale)
   }
 }
 struct Appointment: Equatable {
@@ -122,11 +122,11 @@ enum Agenda {
       return $0.title.localizedStandardCompare($1.title) == .orderedAscending
     }.map { event in
       let name = event.title.trimmingCharacters(in: .whitespacesAndNewlines)
-      let start = event.start < day.start ? "昨天" : clockText(event.start)
+      let start = event.start < day.start ? L10n.text("昨天") : clockText(event.start)
       let end = event.end >= day.end ? "24:00" : clockText(event.end)
       return OptionRow(
-        text: name.isEmpty ? "未命名日程" : name,
-        hint: event.allDay ? "全天" : start + " – " + end)
+        text: name.isEmpty ? L10n.text("未命名日程") : name,
+        hint: event.allDay ? L10n.text("全天") : start + " – " + end)
     }
   }
 }
@@ -139,7 +139,7 @@ final class HourCard: MomentCard {
   var prefs = UserDefaults.standard
   var changed: ((String?) -> Void)?
   override func isAccessibilityElement() -> Bool { true }
-  override func accessibilityLabel() -> String? { active?.text ?? "接下来一小时" }
+  override func accessibilityLabel() -> String? { active?.text ?? L10n.text("接下来一小时") }
   override func accessibilityRole() -> NSAccessibility.Role? { .button }
   override func accessibilityPerformPress() -> Bool {
     edit()
@@ -228,7 +228,7 @@ final class HourCard: MomentCard {
       if !NSWorkspace.shared.open(
         URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
       {
-        failure = "请打开系统设置 › 隐私与安全性 › 日历，允许完全访问。"
+        failure = L10n.text("请打开系统设置 › 隐私与安全性 › 日历，允许完全访问。")
       }
       return
     }
@@ -243,14 +243,14 @@ final class HourCard: MomentCard {
       if status != .fullAccess {
         let allowed = try await store.requestFullAccessToEvents()
         if !allowed && EKEventStore.authorizationStatus(for: .event) == .notDetermined {
-          failure = "未取得日历权限。可以重试或直接输入安排。"
+          failure = L10n.text("未取得日历权限。可以重试或直接输入安排。")
           return
         }
       }
       load()
     } catch {
       status = EKEventStore.authorizationStatus(for: .event)
-      failure = "无法读取日历。\(error.localizedDescription)"
+      failure = L10n.text("无法读取日历。%1$@", String(describing: error.localizedDescription))
     }
   }
   func load() {
@@ -293,16 +293,16 @@ struct Planner: View {
       ? Color(red: 1, green: 0.77, blue: 0.50) : Color(red: 0.61, green: 0.23, blue: 0.13)
   }
   private var link: String {
-    if reader.busy { return "正在读取…" }
-    if reader.settings { return "打开设置" }
-    if reader.failure != nil { return "重试" }
-    return reader.status == .fullAccess ? "刷新" : "从今天的日历选"
+    if reader.busy { return L10n.text("正在读取…") }
+    if reader.settings { return L10n.text("打开设置") }
+    if reader.failure != nil { return L10n.text("重试") }
+    return reader.status == .fullAccess ? L10n.text("刷新") : L10n.text("从今天的日历选")
   }
   private var help: String {
     if let failure = reader.failure { return failure }
-    if reader.settings { return "日历需要「完全访问」。可在隐私与安全性中开启，也可以直接输入任务。" }
-    if reader.status == .fullAccess { return "今天没有日程。给自己留一段时间吧。" }
-    return "选择后会请求日历权限，只在这台 Mac 上读取今天的日程。也可以直接输入。"
+    if reader.settings { return L10n.text("日历需要「完全访问」。可在隐私与安全性中开启，也可以直接输入任务。") }
+    if reader.status == .fullAccess { return L10n.text("今天没有日程。给自己留一段时间吧。") }
+    return L10n.text("选择后会请求日历权限，只在这台 Mac 上读取今天的日程。也可以直接输入。")
   }
   private func choice(_ row: OptionRow, _ index: Int) -> some View {
     Button {
@@ -324,13 +324,13 @@ struct Planner: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 11) {
       HStack {
-        Text("接下来一小时").font(.system(size: 15, weight: .semibold))
+        Text(L10n.text("接下来一小时")).font(.system(size: 15, weight: .semibold))
         Spacer()
         Text(clockText(now) + "  →  " + clockText(now.addingTimeInterval(3600)))
           .font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(tint)
       }.padding(.horizontal, 3)
       HStack(spacing: 8) {
-        TextField("想做点什么？", text: $text).textFieldStyle(.plain).font(.system(size: 16)).focused(
+        TextField(L10n.text("想做点什么？"), text: $text).textFieldStyle(.plain).font(.system(size: 16)).focused(
           $focus
         )
         .onSubmit { if !empty { save(text) } }
@@ -339,13 +339,13 @@ struct Planner: View {
         } label: {
           Image(systemName: "checkmark.circle.fill").font(.system(size: 24)).foregroundStyle(
             empty ? Color.secondary.opacity(0.45) : tint)
-        }.accessibilityLabel("保存安排").buttonStyle(.plain).disabled(empty)
+        }.accessibilityLabel(L10n.text("保存安排")).buttonStyle(.plain).disabled(empty)
       }.padding(.horizontal, 12).frame(height: 44)
         .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 13))
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 7) {
           Image(systemName: "calendar")
-          Text(reader.status == .fullAccess ? "今天的日程  ·  \(reader.rows.count)" : "Apple 日历")
+          Text(reader.status == .fullAccess ? L10n.text("今天的日程  ·  %1$@", String(describing: reader.rows.count)) : L10n.text("Apple 日历"))
             .fontWeight(.medium)
           Spacer()
           if reader.busy { ProgressView().controlSize(.small) }
@@ -361,9 +361,9 @@ struct Planner: View {
               ForEach(Array(reader.rows.enumerated()), id: \.offset) { i, row in choice(row, i) }
             }
             Divider().padding(.vertical, 4)
-            Text("快速安排").font(.caption).foregroundStyle(.secondary)
-            choice(OptionRow(text: "专心做一件事", hint: "60 分钟"), -1)
-            choice(OptionRow(text: "出去走走", hint: "留点空白"), -2)
+            Text(L10n.text("快速安排")).font(.caption).foregroundStyle(.secondary)
+            choice(OptionRow(text: L10n.text("专心做一件事"), hint: L10n.text("60 分钟")), -1)
+            choice(OptionRow(text: L10n.text("出去走走"), hint: L10n.text("留点空白")), -2)
           }.padding(.trailing, 6)
         }.frame(height: 174).scrollIndicators(.visible)
       }

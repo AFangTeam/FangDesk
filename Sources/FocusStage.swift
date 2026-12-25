@@ -168,10 +168,10 @@ struct FocusSession {
     guard let stop = controls.arrangedSubviews.last as? NSButton,
       let pause = controls.arrangedSubviews.first as? NSButton
     else { return }
-    let title = armed ? "确认结束" : "结束专注"
+    let title = armed ? L10n.text("确认结束") : L10n.text("结束专注")
     stop.attributedTitle = Lettering.note(" " + title, stop.font!, armed ? color(0xffbd98) : color(0xfff3d9))
     stop.setAccessibilityLabel(title)
-    let first = armed ? "继续" : "暂停"
+    let first = armed ? L10n.text("继续") : L10n.text("暂停")
     pause.attributedTitle = Lettering.note(" " + first, pause.font!, color(0xfff3d9))
     pause.setAccessibilityLabel(first)
     pause.image = NSImage(systemSymbolName: armed ? "play.fill" : "pause.fill", accessibilityDescription: nil)
@@ -222,9 +222,9 @@ struct FocusSession {
     controls.layer?.cornerRadius = 18
     controls.layer?.backgroundColor = color(0x1b1429, 0.58).cgColor
     for (title, icon, action) in [
-      ("暂停", "pause.fill", #selector(pausePressed)),
-      ("暂看桌面", "rectangle.on.rectangle", #selector(peekPressed)),
-      ("结束专注", "xmark", #selector(endPressed)),
+      (L10n.text("暂停"), "pause.fill", #selector(pausePressed)),
+      (L10n.text("暂看桌面"), "rectangle.on.rectangle", #selector(peekPressed)),
+      (L10n.text("结束专注"), "xmark", #selector(endPressed)),
     ] {
       let button = NSButton(title: title, target: self, action: action)
       button.isBordered = false
@@ -241,7 +241,7 @@ struct FocusSession {
     addSubview(controls)
     setAccessibilityElement(true)
     setAccessibilityRole(.group)
-    setAccessibilityHelp("点图案暂停，点任务修改，点空白处或按 Esc 暂看桌面，计时继续。")
+    setAccessibilityHelp(L10n.text("点图案暂停，点任务修改，点空白处或按 Esc 暂看桌面，计时继续。"))
   }
   required init?(coder: NSCoder) { fatalError() }
   override func accessibilityPerformPress() -> Bool {
@@ -299,7 +299,7 @@ struct FocusSession {
       if changed { animateIn() }
     } else if changed || words.task != title || accessibilityLabel() == nil {
       words.task = title
-      setAccessibilityLabel("专注，" + (title ?? "点击填写安排"))
+      setAccessibilityLabel(L10n.text("专注，") + (title ?? L10n.text("点击填写安排")))
     }
     if sun.amount != amount || sun.needsDisplay {
       sun.amount = amount
@@ -387,7 +387,7 @@ struct FocusSession {
     super.init(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
       defer: false)
-    title = "山间专注"
+    title = L10n.text("山间专注")
     level = DesktopLevel.focus
     collectionBehavior = [.stationary, .ignoresCycle]
     isReleasedWhenClosed = false

@@ -14,7 +14,7 @@ enum DesktopLevel {
 enum Item: Int, CaseIterable, Codable {
   case picture, months, wishes, summit, progress, hour, resume, rest, water, palette, habit, milestone
   var title: String {
-    ["作品相册", "山景月历", "新年心愿", "互动时钟", "人生进度", "接下来一小时", "上次做到哪", "休息一下", "今天喝水", "桌面配色", "一周一件事", "重要日子"][
+    [L10n.text("作品相册"), L10n.text("山景月历"), L10n.text("新年心愿"), L10n.text("互动时钟"), L10n.text("人生进度"), L10n.text("接下来一小时"), L10n.text("上次做到哪"), L10n.text("休息一下"), L10n.text("今天喝水"), L10n.text("桌面配色"), L10n.text("一周一件事"), L10n.text("重要日子")][
       rawValue]
   }
   var symbol: String {

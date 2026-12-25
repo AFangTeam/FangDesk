@@ -58,7 +58,7 @@ struct PictureState: Codable, Equatable {
       },
       write: { state in
         guard let screen = NSScreen.screens.first, number(screen) == state.screen else {
-          throw SetupIssue("主显示器已经变化，请在原显示器上还原壁纸。")
+          throw SetupIssue(L10n.text("主显示器已经变化，请在原显示器上还原壁纸。"))
         }
         var options: [NSWorkspace.DesktopImageOptionKey: Any] = [
           .imageScaling: NSNumber(value: state.scaling), .allowClipping: NSNumber(value: state.clip),
@@ -92,7 +92,7 @@ private struct PictureRecord: Codable {
       [log.target, log.previous].compactMap({ $0 }).allSatisfy({
         $0.deletingLastPathComponent().standardizedFileURL.path == root.standardizedFileURL.path
       })
-    else { throw SetupIssue("壁纸记录已变化，已保留当前画面。") }
+    else { throw SetupIssue(L10n.text("壁纸记录已变化，已保留当前画面。")) }
     return log
   }
   private func save(_ log: PictureRecord) throws {
@@ -102,7 +102,7 @@ private struct PictureRecord: Codable {
   private func archive(_ log: PictureRecord) throws {
     let target = folder(log.id).appendingPathComponent("Restored.json")
     guard renamex_np(ledger.path, target.path, UInt32(RENAME_EXCL)) == 0 else {
-      throw SetupIssue("壁纸已恢复，请核对本机恢复记录。")
+      throw SetupIssue(L10n.text("壁纸已恢复，请核对本机恢复记录。"))
     }
   }
   private func picture(_ url: URL) throws -> (Data, String) {
@@ -116,7 +116,7 @@ private struct PictureRecord: Codable {
         "public.jpeg": "jpg", "public.png": "png", "public.heic": "heic", "public.tiff": "tiff",
         "org.webmproject.webp": "webp",
       ][type]
-    else { throw SetupIssue("无法可靠还原原壁纸，已保留系统当前画面。") }
+    else { throw SetupIssue(L10n.text("无法可靠还原原壁纸，已保留系统当前画面。")) }
     return (data, ext)
   }
   private func hash(_ bytes: Data) -> String {
@@ -144,7 +144,7 @@ private struct PictureRecord: Codable {
   /// The chosen picture remains outside the versioned app bundle after the app quits.
   func apply(_ source: URL) throws {
     guard FD.isFolder(storage), let live = system.current() else {
-      throw SetupIssue("无法读取原壁纸，已保留系统当前画面。")
+      throw SetupIssue(L10n.text("无法读取原壁纸，已保留系统当前画面。"))
     }
     let desired = try picture(source)
     let prior = try load()
@@ -152,7 +152,7 @@ private struct PictureRecord: Codable {
       guard live.screen == prior.original.screen,
         live.sameFile(prior.target) || prior.previous.map(live.sameFile) == true
       else {
-        throw SetupIssue("壁纸或桌面已由你更改，已保留现状。")
+        throw SetupIssue(L10n.text("壁纸或桌面已由你更改，已保留现状。"))
       }
       if matches(source) { return }
     }
@@ -172,17 +172,17 @@ private struct PictureRecord: Codable {
       let backup = root.appendingPathComponent("Original." + original.1)
       try original.0.write(to: backup, options: .withoutOverwriting)
       let digest = hash(original.0)
-      guard hash(try picture(backup).0) == digest else { throw SetupIssue("无法验证原图备份，已保留壁纸。") }
+      guard hash(try picture(backup).0) == digest else { throw SetupIssue(L10n.text("无法验证原图备份，已保留壁纸。")) }
       log = PictureRecord(id: id, original: live, digest: digest, target: target)
     }
     try desired.0.write(to: target, options: .withoutOverwriting)
     guard let stillHere = system.current(), stillHere.screen == live.screen, stillHere.sameFile(live.file),
       hash(try picture(target).0) == hash(desired.0)
-    else { throw SetupIssue("桌面在确认期间发生变化。") }
+    else { throw SetupIssue(L10n.text("桌面在确认期间发生变化。")) }
     try save(log)
     do {
       try system.write(PictureState(file: target, screen: live.screen))
-      guard match(target, screen: live.screen) else { throw SetupIssue("系统尚未确认新壁纸，请核对当前桌面。") }
+      guard match(target, screen: live.screen) else { throw SetupIssue(L10n.text("系统尚未确认新壁纸，请核对当前桌面。")) }
     } catch {
       if let now = system.current(), now.screen == live.screen, now.sameFile(live.file) {
         if let prior { try save(prior) } else { try archive(log) }
@@ -196,15 +196,15 @@ private struct PictureRecord: Codable {
   @discardableResult func restore() throws -> Bool {
     guard let log = try load() else { return false }
     guard let live = system.current(), live.screen == log.original.screen else {
-      throw SetupIssue("请在设置壁纸时的主显示器上还原。")
+      throw SetupIssue(L10n.text("请在设置壁纸时的主显示器上还原。"))
     }
     if live.sameFile(log.original.file) {
-      guard log.original.sameOptions(live) else { throw SetupIssue("原图已恢复，系统显示选项已变化，请核对。") }
+      guard log.original.sameOptions(live) else { throw SetupIssue(L10n.text("原图已恢复，系统显示选项已变化，请核对。")) }
       try archive(log)
       return true
     }
     guard live.sameFile(log.target) || log.previous.map(live.sameFile) == true else {
-      throw SetupIssue("当前壁纸已改变。为保留新选择，没有覆盖它。")
+      throw SetupIssue(L10n.text("当前壁纸已改变。为保留新选择，没有覆盖它。"))
     }
     var state = log.original
     if (try? hash(picture(state.file).0)) != log.digest {
@@ -213,14 +213,14 @@ private struct PictureRecord: Codable {
         let backup = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
           .first(where: { $0.deletingPathExtension().lastPathComponent == "Original" }),
         hash(try picture(backup).0) == log.digest
-      else { throw SetupIssue("无法核实原壁纸或备份。保留当前画面。") }
+      else { throw SetupIssue(L10n.text("无法核实原壁纸或备份。保留当前画面。")) }
       state = PictureState(
         file: backup, screen: state.screen, scaling: state.scaling, clip: state.clip, fill: state.fill)
     }
     try system.write(state)
-    guard match(state.file, screen: state.screen) else { throw SetupIssue("系统尚未确认原壁纸。") }
+    guard match(state.file, screen: state.screen) else { throw SetupIssue(L10n.text("系统尚未确认原壁纸。")) }
     guard let confirmed = system.current(), state.sameOptions(confirmed) else {
-      throw SetupIssue("系统已切回原图，显示选项仍需核对。")
+      throw SetupIssue(L10n.text("系统已切回原图，显示选项仍需核对。"))
     }
     try archive(log)
     return true

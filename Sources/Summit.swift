@@ -80,10 +80,10 @@ final class Summit: NSView {
   var primaryTitle: String {
     if plan?.action == .card {
       switch plan?.target {
-      case "Letter.html": return "拆信或收好"
-      case "NextTrain.html": return "切换要赶的班次"
-      case "Pack.html": return "看看还缺什么"
-      case "CallHome.html": return "找个时间打回家"
+      case "Letter.html": return L10n.text("拆信或收好")
+      case "NextTrain.html": return L10n.text("切换要赶的班次")
+      case "Pack.html": return L10n.text("看看还缺什么")
+      case "CallHome.html": return L10n.text("找个时间打回家")
       default: break
       }
     }
@@ -95,7 +95,7 @@ final class Summit: NSView {
   var sceneVisible = false
   var focusLine: String?
   var finale: Bool { finished != nil && !demo }
-  var yearWords = "聚焦   造物   出发   留白"
+  var yearWords = L10n.text("聚焦   造物   出发   留白")
   var effect: ((Bool) -> Void)?
   var style = 0
   var demo = false, demoTimer: Timer?
@@ -141,7 +141,7 @@ final class Summit: NSView {
     registerForDraggedTypes([.string, .fileURL])
     setAccessibilityElement(true)
     setAccessibilityRole(.button)
-    setAccessibilityLabel(skyTitle + "，" + primaryTitle + (plan?.enablesReading == false ? "" : "，拖入文案试读"))
+    setAccessibilityLabel(skyTitle + "，" + primaryTitle + (plan?.enablesReading == false ? "" : L10n.text("，拖入文案试读")))
     pulse()
   }
   func save() {
@@ -229,7 +229,7 @@ final class Summit: NSView {
           return
         }
         NSAccessibility.post(
-          element: self, notification: .announcementRequested, userInfo: [.announcement: "本轮专注结束"])
+          element: self, notification: .announcementRequested, userInfo: [.announcement: L10n.text("本轮专注结束")])
       }
       needsDisplay = true
     }
@@ -360,16 +360,16 @@ final class Summit: NSView {
   }
   func read(_ content: String) -> Bool {
     guard !timing else {
-      message("请先结束专注")
+      message(L10n.text("请先结束专注"))
       return false
     }
     guard content.utf8.count <= 80000 && content.count <= 20000 else {
-      message("请分段拖入，最多两万字")
+      message(L10n.text("请分段拖入，最多两万字"))
       return false
     }
     let lines = Cue.parse(content)
     guard !lines.isEmpty else {
-      message("没有可试读的文字")
+      message(L10n.text("没有可试读的文字"))
       return false
     }
     if reading { pauseReading() } else { clear() }
@@ -393,7 +393,7 @@ final class Summit: NSView {
     return true
   }
   func paste() {
-    if let s = NSPasteboard.general.string(forType: .string) { _ = read(s) } else { message("请先复制文案") }
+    if let s = NSPasteboard.general.string(forType: .string) { _ = read(s) } else { message(L10n.text("请先复制文案")) }
   }
   func file(_ board: NSPasteboard) -> URL? {
     guard
@@ -411,7 +411,7 @@ final class Summit: NSView {
         attr.isRegularFile == true, (attr.fileSize ?? .max) <= 80000,
         let content = try? String(contentsOf: url, encoding: .utf8)
       else {
-        message("需要 UTF-8 的短文稿")
+        message(L10n.text("需要 UTF-8 的短文稿"))
         return false
       }
       return read(content)
@@ -629,8 +629,8 @@ final class Summit: NSView {
     let timeLabel = String(
       format: "%02d:%02d", cal.component(.hour, from: now), cal.component(.minute, from: now))
     let date =
-      "\(cal.component(.month,from:now)) 月 \(cal.component(.day,from:now)) 日    星期"
-      + ["日", "一", "二", "三", "四", "五", "六"][cal.component(.weekday, from: now) - 1]
+      L10n.text("%1$@ 月 %2$@ 日    星期", String(describing: cal.component(.month,from:now)), String(describing: cal.component(.day,from:now)))
+      + [L10n.text("日"), L10n.text("一"), L10n.text("二"), L10n.text("三"), L10n.text("四"), L10n.text("五"), L10n.text("六")][cal.component(.weekday, from: now) - 1]
     let complete = finished != nil
     let ratio = demo ? 1 - remaining / 12 : complete ? 1 : (timing ? 1 - remaining / Double(minutes * 60) : 0)
     if !detached { scenery(ratio) }
@@ -681,7 +681,7 @@ final class Summit: NSView {
       if sceneVisible { return }
       inked(
         time(remaining), 43, .monospacedDigitSystemFont(ofSize: 50, weight: .regular), -0.6, umber, clock: true)
-      let line = focusLine ?? (run ? "专注" : "继续专注")
+      let line = focusLine ?? (run ? L10n.text("专注") : L10n.text("继续专注"))
       let (parts, size) = Lettering.fit(
         line, width: 302, maxSize: 24, minSize: 16, spacing: Lettering.cardSpacing, face: Lettering.intention)
       for (idx, part) in parts.enumerated() {
@@ -701,9 +701,9 @@ final class Summit: NSView {
       inked(timeLabel, 87, custom, -1.8, tone, clock: true)
     }
     if scene?.ridge == false {
-      if hasLetter && over { label("拆信", giftRect.midX, giftRect.midY, 13, headline, .medium, 1) }
+      if hasLetter && over { label(L10n.text("拆信"), giftRect.midX, giftRect.midY, 13, headline, .medium, 1) }
       if lit || over || artHover || !note.isEmpty {
-        let hint = !note.isEmpty ? note : lit ? "松手试读" : primaryTitle
+        let hint = !note.isEmpty ? note : lit ? L10n.text("松手试读") : primaryTitle
         inked(hint, 149, .systemFont(ofSize: 13, weight: .semibold), 0.5, headline)
       }
       return
@@ -712,13 +712,13 @@ final class Summit: NSView {
       let f = giftRect.insetBy(dx: over ? 2 : 12, dy: over ? 5 : 6)
       fill(f, lightInk ? color(0x292436, 0.72) : color(0xfff5dc, 0.85), 13)
       if over {
-        label("拆信", f.midX, f.midY, 14, headline, .semibold, 0.5)
+        label(L10n.text("拆信"), f.midX, f.midY, 14, headline, .semibold, 0.5)
       } else {
         glyph("envelope.fill", f.midX, f.midY, 14, headline)
       }
     }
     if lit || (over && !timing && !complete) || !note.isEmpty {
-      let hint = !note.isEmpty ? note : lit ? "松手试读" : primaryTitle
+      let hint = !note.isEmpty ? note : lit ? L10n.text("松手试读") : primaryTitle
       if !note.isEmpty || complete || timing {
         capsule(hint, 56, 165, 232, 31, 14, color(0x51293b, 0.89), white)
       } else {

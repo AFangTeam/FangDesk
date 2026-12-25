@@ -39,15 +39,15 @@ enum SkyAction: String, Codable, CaseIterable {
   case focus, plan, progress, reflection, unfold, card, rest, water, habit
   func title(_ minutes: Int) -> String {
     switch self {
-    case .focus: return "专注 \(minutes) 分钟"
-    case .plan: return "写下下一小时"
-    case .progress: return "点亮一个心愿"
-    case .reflection: return "给明天留一句"
-    case .unfold: return "拆开新年信"
-    case .card: return "轻触联动卡片"
-    case .rest: return "休息一分钟"
-    case .water: return "记一杯水"
-    case .habit: return "今天打个卡"
+    case .focus: return L10n.text("专注 %1$@ 分钟", String(describing: minutes))
+    case .plan: return L10n.text("写下下一小时")
+    case .progress: return L10n.text("点亮一个心愿")
+    case .reflection: return L10n.text("给明天留一句")
+    case .unfold: return L10n.text("拆开新年信")
+    case .card: return L10n.text("轻触联动卡片")
+    case .rest: return L10n.text("休息一分钟")
+    case .water: return L10n.text("记一杯水")
+    case .habit: return L10n.text("今天打个卡")
     }
   }
 }
@@ -86,33 +86,33 @@ extension DeskPlan {
         chapters == nil && cards == nil && action == nil && folders == nil && tools == nil && organize == nil
           && fill == nil && autoFolders == nil && categoryNames == nil && habit == nil && milestone == nil
           && target == nil && rehearse == nil && workspace == nil && layout == nil && wallpaper != .image,
-        "新选项需要 version 2。")
+        L10n.text("新选项需要 version 2。"))
       return
     }
-    try require(!stages.isEmpty && stages.count == chapters?.count, "请选择章节。")
+    try require(!stages.isEmpty && stages.count == chapters?.count, L10n.text("请选择章节。"))
     try layout?.validate(for: self)
     let names = tools ?? []
     try require(
       Set(names).isSubset(of: ["hour", "calendar", "photo", "year"] + Item.extras.map(\.styleKey))
         && names.count == Set(names).count,
-      "系统卡片名称不正确。")
+      L10n.text("系统卡片名称不正确。"))
     try require(
       stages.contains(.widgets)
         || (names.isEmpty && (cards ?? []).isEmpty && fill == nil && milestone == nil && habit == nil),
-      "先启用组件章节。")
+      L10n.text("先启用组件章节。"))
     let optional = fill ?? []
     try require(
       Set(optional).count == optional.count
-        && Set(optional).isSubset(of: ["photo"] + Item.extras.map(\.styleKey)), "补位清单只能包含相册或不同的实用工具。")
+        && Set(optional).isSubset(of: ["photo"] + Item.extras.map(\.styleKey)), L10n.text("补位清单只能包含相册或不同的实用工具。"))
     for value in [habit, milestone?.title].compactMap({ $0 }) {
       try require(
         (1...12).contains(value.count) && value.rangeOfCharacter(from: .controlCharacters) == nil
-          && !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "习惯与重要日子名称限 1–12 个字。")
+          && !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, L10n.text("习惯与重要日子名称限 1–12 个字。"))
     }
-    if let milestone { try require(milestone.value != nil, "请检查重要日子的年月日。") }
+    if let milestone { try require(milestone.value != nil, L10n.text("请检查重要日子的年月日。")) }
     if stages.contains(.folders) {
       guard let folders, (3...5).contains(folders.count), organize != nil else {
-        throw SetupIssue("请配置 3 至 5 个分类和整理选项。")
+        throw SetupIssue(L10n.text("请配置 3 至 5 个分类和整理选项。"))
       }
       if let categoryNames {
         var labels = Set<String>()
@@ -124,11 +124,11 @@ extension DeskPlan {
                   != nil
                 && n == n.trimmingCharacters(in: .whitespacesAndNewlines)
                 && labels.insert(n.precomposedStringWithCanonicalMapping.lowercased()).inserted
-            }, "请给自动分类提供不同的简短名称。")
+            }, L10n.text("请给自动分类提供不同的简短名称。"))
       }
       let roles = folders.flatMap { $0.groups ?? [] }
-      try require(roles.count == Set(roles).count, "同一类内容只能指定一个去向。")
-      try require(folders.allSatisfy { $0.shortcut == nil }, "请使用真实文件夹名称，移除 shortcut 字段。")
+      try require(roles.count == Set(roles).count, L10n.text("同一类内容只能指定一个去向。"))
+      try require(folders.allSatisfy { $0.shortcut == nil }, L10n.text("请使用真实文件夹名称，移除 shortcut 字段。"))
       var unique = Set<String>()
       for folder in folders {
         let n = folder.name
@@ -136,9 +136,9 @@ extension DeskPlan {
           n.range(of: #"^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} _-]{0,15}$"#, options: .regularExpression) != nil
             && n == n.trimmingCharacters(in: .whitespacesAndNewlines)
             && unique.insert(n.precomposedStringWithCanonicalMapping.lowercased()).inserted,
-          "分类名字须简短、互不重复且不能包含路径。")
+          L10n.text("分类名字须简短、互不重复且不能包含路径。"))
         if let symbol = folder.symbol {
-          try require(symbol.range(of: #"^[a-z0-9.]{1,64}$"#, options: .regularExpression) != nil, "无效的文件夹符号。")
+          try require(symbol.range(of: #"^[a-z0-9.]{1,64}$"#, options: .regularExpression) != nil, L10n.text("无效的文件夹符号。"))
         }
         let extensions = folder.extensions ?? []
         let keywords = folder.keywords ?? []
@@ -148,48 +148,48 @@ extension DeskPlan {
             && keywords.count <= 12
             && keywords.allSatisfy {
               !$0.isEmpty && $0.count <= 20 && $0.rangeOfCharacter(from: .controlCharacters) == nil
-            }, "请检查分类规则。")
+            }, L10n.text("请检查分类规则。"))
       }
     } else {
       try require(
-        folders == nil && organize == nil && autoFolders == nil && categoryNames == nil, "整理需要启用文件夹章节。")
+        folders == nil && organize == nil && autoFolders == nil && categoryNames == nil, L10n.text("整理需要启用文件夹章节。"))
     }
     let list = cards ?? []
     try require(
-      list.count <= 8 && Set(list.map { $0.file.lowercased() }).count == list.count, "最多八个卡片文件，名称不能重复。")
+      list.count <= 8 && Set(list.map { $0.file.lowercased() }).count == list.count, L10n.text("最多八个卡片文件，名称不能重复。"))
     for item in list {
       try require(
-        item.file.range(of: #"^[A-Za-z0-9_-]{1,64}\.html$"#, options: .regularExpression) != nil, "组件文件名不正确。")
+        item.file.range(of: #"^[A-Za-z0-9_-]{1,64}\.html$"#, options: .regularExpression) != nil, L10n.text("组件文件名不正确。"))
       if let port = item.project {
         try require(
-          Port.permitted(port.id) && (port.action == nil || Port.permitted(port.action!)), "项目或动作标识无效。")
+          Port.permitted(port.id) && (port.action == nil || Port.permitted(port.action!)), L10n.text("项目或动作标识无效。"))
         try require(
           (port.action == nil && port.label == nil)
             || (port.action != nil && (1...32).contains(port.label?.count ?? 0)
               && port.label?.rangeOfCharacter(from: .controlCharacters) == nil),
-          "请给项目动作写一个明白的名称。")
+          L10n.text("请给项目动作写一个明白的名称。"))
       }
     }
     if stages.contains(.widgets) && mode != .classic {
-      try require(!list.isEmpty || !names.isEmpty, "请至少写一件实用工具，或明确选择可复用的工具。")
-      try require(goals != nil, "请为观众写三条自己的年度目标。")
+      try require(!list.isEmpty || !names.isEmpty, L10n.text("请至少写一件实用工具，或明确选择可复用的工具。"))
+      try require(goals != nil, L10n.text("请为观众写三条自己的年度目标。"))
     }
     if showSky {
       try require(
         words?.count == 4
           && Set(words?.map({ $0.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) }) ?? []).count
             == 4,
-        "请让你的 Agent 提炼四个不同的 2027 关键词。")
-      try require(action != .card || list.contains(where: { $0.file == target }), "互动图案需要绑定存在的卡片。")
-      try require(action == .card || target == nil, "无效的互动目标。")
-      try require(action != .plan || toolsToShow.contains("hour"), "下一小时功能需要 hour 卡片。")
-      try require((message == nil) || words != nil, "新年寄语需要四个关键词。")
+        L10n.text("请让你的 Agent 提炼四个不同的 2027 关键词。"))
+      try require(action != .card || list.contains(where: { $0.file == target }), L10n.text("互动图案需要绑定存在的卡片。"))
+      try require(action == .card || target == nil, L10n.text("无效的互动目标。"))
+      try require(action != .plan || toolsToShow.contains("hour"), L10n.text("下一小时功能需要 hour 卡片。"))
+      try require((message == nil) || words != nil, L10n.text("新年寄语需要四个关键词。"))
     } else {
       try require(
         [
           action == nil, target == nil, message == nil, motif == nil, drawing == nil, placement == nil,
           caption == nil, rehearse == nil, colors == nil, minutes == nil,
-        ].allSatisfy { $0 }, "互动选项需要第三章。")
+        ].allSatisfy { $0 }, L10n.text("互动选项需要第三章。"))
     }
   }
 }
@@ -208,7 +208,7 @@ extension Profile {
       in: .whitespacesAndNewlines)
     guard let uuid = UUID(uuidString: parent), uuid.uuidString == parent.uppercased(), parent != id,
       FD.isFolder(folder.deletingLastPathComponent().appendingPathComponent(parent))
-    else { throw SetupIssue("原配置不可用，新配置未接管。") }
+    else { throw SetupIssue(L10n.text("原配置不可用，新配置未接管。")) }
     let domain = "com.afangteam.FangDesk.series7.profile." + parent
     let keep: Set<String> = [
       "lifeBirth", "lifeYears", "lifeMode", "currentHourV9", "cueSpeed", "cueSize", "sunTypography",

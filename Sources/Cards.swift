@@ -122,10 +122,10 @@ final class Months: NSView {
       if bounds.width != 164 { mountain(0, 0, 119, 164) }
     }
     let day = cal.component(.day, from: now)
-    let names = ["日", "一", "二", "三", "四", "五", "六"]
+    let names = [L10n.text("日"), L10n.text("一"), L10n.text("二"), L10n.text("三"), L10n.text("四"), L10n.text("五"), L10n.text("六")]
     if bounds.width == 164 {
       label(
-        "\(cal.component(.year,from:month)) 年 \(cal.component(.month,from:month)) 月", 13, 21, 13, ink, .bold, 0,
+        L10n.text("%1$@ 年 %2$@ 月", String(describing: cal.component(.year,from:month)), String(describing: cal.component(.month,from:month))), 13, 21, 13, ink, .bold, 0,
         false, 85)
       label("‹", 118, 20, 23, orange, .medium, 0.5)
       label("›", 144, 20, 23, orange, .medium, 0.5)
@@ -140,10 +140,10 @@ final class Months: NSView {
       }
       return
     }
-    label("星期" + names[cal.component(.weekday, from: today) - 1], 59, 23, 14, ink, .semibold, 0.5)
+    label(L10n.text("星期") + names[cal.component(.weekday, from: today) - 1], 59, 23, 14, ink, .semibold, 0.5)
     label(String(day), 59, 59, 50, ink, .bold, 0.5, true)
-    label("距元旦 \(left) 天", 59, 146, 12, skin?.ink ?? white, .semibold, 0.5)
-    label("\(cal.component(.year,from:month)) 年 \(cal.component(.month,from:month)) 月", 134, 22, 14, ink, .bold)
+    label(L10n.text("距元旦 %1$@ 天", String(describing: left)), 59, 146, 12, skin?.ink ?? white, .semibold, 0.5)
+    label(L10n.text("%1$@ 年 %2$@ 月", String(describing: cal.component(.year,from:month)), String(describing: cal.component(.month,from:month))), 134, 22, 14, ink, .bold)
     label("‹", 284, 20, 24, orange, .medium, 0.5)
     label("›", 317, 20, 24, orange, .medium, 0.5)
     for i in 0..<7 { label(names[(i + 1) % 7], 148 + 29 * Double(i), 46, 11, quiet, .medium, 0.5) }
@@ -240,15 +240,15 @@ final class Wishes: NSView {
       wash(bounds, color(palette.paper[0]), color(palette.paper[1]), 66)
     }
     guard let d = goals else {
-      label("请检查愿望配置", 20, 76, 15, ink)
+      label(L10n.text("请检查愿望配置"), 20, 76, 15, ink)
       return
     }
     if bounds.width == 164 {
-      label("新年心愿", 14, 20, 15, ink, .bold)
-      capsule(error ? "未保存" : d.words[d.focus], 94, 10, 57, 21, 11, ink, skin?.paper.first ?? cream)
+      label(L10n.text("新年心愿"), 14, 20, 15, ink, .bold)
+      capsule(error ? L10n.text("未保存") : d.words[d.focus], 94, 10, 57, 21, 11, ink, skin?.paper.first ?? cream)
       for (i, g) in d.goals.enumerated() {
         let y = Double(54 + i * 38)
-        let name = g.title == Goals().goals[i].title ? ["代表作", "实物创作", "户外公里"][i] : g.title
+        let name = d.summaryTitle(at: i)
         label(name, 14, y - 6, 12, ink, .semibold, 0, false, 50)
         label("\(g.count)/\(g.target)", 110, y - 6, 11, orange, .bold, 1, true, 46)
         fill(Box(x: 14, y: y + 6, width: 96, height: 4), low, 2)
@@ -296,13 +296,13 @@ final class Wishes: NSView {
     let font = NSFont.systemFont(ofSize: 32, weight: .semibold)
     let attrs: [NSAttributedString.Key: Any] = [.font: font, .kern: -1, .foregroundColor: ink]
     text.draw(at: Pt(x: (114 - text.size(withAttributes: attrs).width) / 2, y: 7), withAttributes: attrs)
-    label("新 年 心 愿", 57, 54, 12, ink, .medium, 0.5)
-    label(error ? "未保存" : d.words[d.focus], 51, 140, 14, tag, .semibold, 0.5, false, 66)
+    label(L10n.text("新 年 心 愿"), 57, 54, 12, ink, .medium, 0.5)
+    label(error ? L10n.text("未保存") : d.words[d.focus], 51, 140, 14, tag, .semibold, 0.5, false, 66)
     glyph("arrow.trianglehead.2.clockwise.rotate.90", 86, 140, 10, tag)
     NSGraphicsContext.restoreGraphicsState()
     for (i, g) in d.goals.enumerated() {
       let y = 31 + Double(i) * 47
-      let t = g.title == Goals().goals[i].title ? ["代表作", "实物创作", "户外公里"][i] : g.title
+      let t = d.summaryTitle(at: i)
       label(t, 130, y, 14, ink, .semibold, 0, false, 75)
       label("\(g.count) / \(g.target)", 277, y, 13, skin?.quiet ?? color(0x64423c), .medium, 1, true, 69)
       fill(Box(x: 130, y: y + 15, width: 147, height: 4), skin?.line ?? color(0x714132, 0.12), 2)

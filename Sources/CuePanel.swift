@@ -12,7 +12,7 @@ import AppKit
     super.init(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
       backing: .buffered, defer: false)
-    title = "山间提词器"
+    title = L10n.text("山间提词器")
     level = .normal
     backgroundColor = .clear
     isOpaque = false
@@ -303,20 +303,20 @@ import AppKit
     speed.trackFillColor = color(0xffcb91)
     speed.target = self
     speed.action = #selector(setRate)
-    speed.toolTip = "语速 · 每分钟 80 到 480 字"
-    speed.setAccessibilityLabel("语速，字每分钟")
-    slower.setup("minus", "放慢 10 字/分  ←", 15) { [weak sun] in if let sun { sun.changeSpeed(sun.pace - 10) } }
-    faster.setup("plus", "加快 10 字/分  →", 15) { [weak sun] in if let sun { sun.changeSpeed(sun.pace + 10) } }
-    smaller.setup("", "缩小文字", 16) { [weak sun] in if let sun { sun.changeSize(sun.cueSize - 4) } }
-    larger.setup("", "放大文字", 20) { [weak sun] in if let sun { sun.changeSize(sun.cueSize + 4) } }
+    speed.toolTip = L10n.text("语速 · 每分钟 80 到 480 字")
+    speed.setAccessibilityLabel(L10n.text("语速，字每分钟"))
+    slower.setup("minus", L10n.text("放慢 10 字/分  ←"), 15) { [weak sun] in if let sun { sun.changeSpeed(sun.pace - 10) } }
+    faster.setup("plus", L10n.text("加快 10 字/分  →"), 15) { [weak sun] in if let sun { sun.changeSpeed(sun.pace + 10) } }
+    smaller.setup("", L10n.text("缩小文字"), 16) { [weak sun] in if let sun { sun.changeSize(sun.cueSize - 4) } }
+    larger.setup("", L10n.text("放大文字"), 20) { [weak sun] in if let sun { sun.changeSize(sun.cueSize + 4) } }
     smaller.caption = "A−"
     larger.caption = "A+"
-    previous.setup("backward.end.fill", "上一句  ↑", 20) { [weak sun] in sun?.step(-1) }
-    next.setup("forward.end.fill", "下一句  ↓", 20) { [weak sun] in sun?.step(1) }
+    previous.setup("backward.end.fill", L10n.text("上一句  ↑"), 20) { [weak sun] in sun?.step(-1) }
+    next.setup("forward.end.fill", L10n.text("下一句  ↓"), 20) { [weak sun] in sun?.step(1) }
     play.primary = true
-    play.setup("play.fill", "播放  空格", 23) { [weak sun] in sun?.tap() }
-    pin.setup("pin", "置顶", 16) { [weak self] in self?.togglePin() }
-    close.setup("xmark", "关闭并清空文案  Esc", 16) { [weak sun] in sun?.eraseText() }
+    play.setup("play.fill", L10n.text("播放  空格"), 23) { [weak sun] in sun?.tap() }
+    pin.setup("pin", L10n.text("置顶"), 16) { [weak self] in self?.togglePin() }
+    close.setup("xmark", L10n.text("关闭并清空文案  Esc"), 16) { [weak sun] in sun?.eraseText() }
     for v: NSView in [script, meter, slower, speed, faster, smaller, larger, previous, play, next, pin, close] {
       addSubview(v)
     }
@@ -328,7 +328,7 @@ import AppKit
   private func togglePin() {
     pin.selected.toggle()
     pin.symbol = pin.selected ? "pin.fill" : "pin"
-    pin.toolTip = pin.selected ? "取消置顶" : "置顶"
+    pin.toolTip = pin.selected ? L10n.text("取消置顶") : L10n.text("置顶")
     pin.setAccessibilityLabel(pin.toolTip)
     window?.level = pin.selected ? .floating : .normal
     window?.orderFrontRegardless()
@@ -374,7 +374,7 @@ import AppKit
     previous.isEnabled = sun.phrase > 0 || sun.atEnd
     next.isEnabled = sun.phrase < sun.cues.count - 1
     play.symbol = sun.playing ? "pause.fill" : sun.atEnd ? "arrow.counterclockwise" : "play.fill"
-    play.toolTip = (sun.playing ? "暂停" : sun.atEnd ? "从头播放" : "播放") + "  空格"
+    play.toolTip = (sun.playing ? L10n.text("暂停") : sun.atEnd ? L10n.text("从头播放") : L10n.text("播放")) + L10n.text("  空格")
     play.setAccessibilityLabel(play.toolTip)
     needsDisplay = true
   }
@@ -390,7 +390,7 @@ import AppKit
     glow.draw(fromCenter: Pt(x: 0, y: 0), radius: 0, toCenter: Pt(x: 0, y: 0), radius: w * 0.53, options: [])
     fill(Box(x: 0, y: y - 42, width: w, height: h - y + 42), color(0x120c17, 0.2), 0)
     glyph("waveform", 44, 37, 19, amber)
-    let heading = sun.atEnd ? "试读结束" : "口播试读"
+    let heading = sun.atEnd ? L10n.text("试读结束") : L10n.text("口播试读")
     label(heading, 67, 37, 17, cream, .semibold)
     let count = String(sun.phrase + 1) + " / " + String(sun.cues.count)
     label(
@@ -399,7 +399,7 @@ import AppKit
     let value = NSFont.monospacedDigitSystemFont(ofSize: 19, weight: .semibold)
     let base = faster.frame.maxX + 10
     Lettering.write(String(sun.pace), base, y, value, amber)
-    label("字/分", base + 43, y + 1, 14, muted)
+    label(L10n.text("字/分"), base + 43, y + 1, 14, muted)
     Lettering.write(String(sun.cueSize), w - 109, y, value, cream, anchor: 0.5)
   }
   override func mouseDown(with event: NSEvent) {

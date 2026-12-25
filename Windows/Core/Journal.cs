@@ -98,6 +98,7 @@ internal sealed class Organizer {
     internal readonly string FileName,Desktop;
     internal Ledger Log;
     internal Action<string> Checkpoint;
+    internal Action<string> Diagnosis=null;
     internal Organizer(string desktop,string state) {
         Desktop=Disk.Local(desktop);
         FileName=Path.Combine(state,"recovery.json");
@@ -165,9 +166,10 @@ internal sealed class Organizer {
                 That(Categories.Skip(info,Desktop,Array.Empty<string>())==null,"Protected");
                 pending=new Transfer{Name=f.Name,Destination=f.Destination,Id=f.Id,Folder=f.Folder,
                     Length=f.Length,Stamp=f.Stamp,Hash=f.Folder?null:Identity.Hash(src)};
-            }catch(IOException){result.Skipped++;continue;}
-            catch(InvalidDataException){result.Skipped++;continue;}
-            catch(UnauthorizedAccessException){result.Skipped++;continue;}
+            }catch(Exception e) when(e is IOException || e is UnauthorizedAccessException || e is InvalidDataException) {
+                Diagnosis?.Invoke("check "+e.GetType().Name+" "+e.HResult);
+                result.Skipped++;continue;
+            }
             Log.Items.Add(pending);Persist();
             Checkpoint?.Invoke("planned");
             try {
@@ -175,6 +177,8 @@ internal sealed class Organizer {
                 That(Unchanged(f,src),"Changed during preparation");
                 Move(src,dest,f.Folder);
             }catch(Exception e) when(e is IOException || e is UnauthorizedAccessException || e is InvalidDataException) {
+                Diagnosis?.Invoke("move "+e.GetType().Name+" "+e.HResult);
+                if(Identity.Same(src,f.Id,f.Folder)){pending.Returned=true;Persist();}
                 result.Skipped++;continue;
             }
             Checkpoint?.Invoke("moved");

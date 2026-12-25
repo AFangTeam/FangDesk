@@ -97,13 +97,18 @@ internal static class CoreCheck {
             string movedFile=Path.Combine(desktop,sheet.Destination,sheet.Name);
             string movedDir=Path.Combine(desktop,dir.Destination,dir.Name);
             var engine=new Organizer(desktop,state);
+            engine.Diagnosis=m=>Console.WriteLine("Fixture "+scenario+" "+m);
             Action<string> terminate=point=>{if(point==scenario)throw new OperationCanceledException("test");};
             engine.Checkpoint=terminate;
             if(scenario=="changed") File.AppendAllText(file,"more");
             if(scenario=="declined") sheet.Selected=false;
             FileStream hold=null;
             if(scenario=="locked")hold=File.Open(file,FileMode.Open,FileAccess.ReadWrite,FileShare.None);
-            try {engine.Apply(bins,arr);}catch(OperationCanceledException){} finally{hold?.Dispose();}
+            try {
+                var init=engine.Apply(bins,arr);
+                int expected=(scenario=="locked"||scenario=="declined"||scenario=="changed")?1:2;
+                Assert(init.Moved==expected,"first cleanup "+scenario+" moved "+init.Moved+", skipped "+init.Skipped+", identity issue "+init.Problem);
+            }catch(OperationCanceledException){} finally{hold?.Dispose();}
             engine=new Organizer(desktop,state);
             Assert(engine.ValidSet(),"stable roots "+scenario);
             if(scenario=="ordinary") {
@@ -125,7 +130,9 @@ internal static class CoreCheck {
             if(scenario=="rescan") {
                 File.WriteAllText(Path.Combine(desktop,"Two.txt"),"two");
                 var extra=Categories.Scan(desktop,Array.Empty<string>(),engine.Log.Categories);Categories.Match(extra,engine.Log.Categories);
-                Assert(engine.Apply(bins,extra).Moved==1,"repeated cleanup");
+                engine.Diagnosis=m=>Console.WriteLine("Fixture second pass "+m);
+                var second=engine.Apply(bins,extra);
+                Assert(second.Moved==1 && second.Skipped==0,"repeated cleanup, candidates "+extra.Count(a=>a.Selected)+", moved "+second.Moved+", skipped "+second.Skipped+", identity issue "+second.Problem);
             }
             engine.Checkpoint=terminate;
             try {engine.Restore();}catch(OperationCanceledException) {}

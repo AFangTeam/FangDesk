@@ -93,11 +93,14 @@ internal static class Categories {
             if(known.Contains(item.Name))continue;
             var entry=new Entry{Name=item.Name,Folder=item is DirectoryInfo};
             try {
+                // Directory enumeration can return stale NTFS directory-entry metadata.
+                // Use the same path query as the final pre-move check, including for folders.
+                item.Refresh();
                 entry.Reason=Skip(item,desktop,preserve);
                 if(entry.Reason==null) {
                     entry.Id=Identity.Read(item.FullName,entry.Folder);
-                    entry.Stamp=item.LastWriteTimeUtc.Ticks;
-                    entry.Length=item is FileInfo file?file.Length:0;
+                    entry.Stamp=File.GetLastWriteTimeUtc(item.FullName).Ticks;
+                    entry.Length=entry.Folder?0:new FileInfo(item.FullName).Length;
                     entry.Group=entry.Folder?DirectoryKind(item.FullName):Kind(item.Name);
                     entry.Selected=true;
                 }

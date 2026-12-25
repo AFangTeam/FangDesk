@@ -163,14 +163,19 @@ internal static class WindowsCheck {
         var gui=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
         gui.Startup+=async(_,__)=> {
             try{
-                CoreCheck.Main(new[]{repo});
-                RealFiles();
+                bool failed=false;
+                void Stage(string name,Action run) {
+                    try {run();}catch(Exception error) {failed=true;Console.WriteLine("FAILED "+name+" "+error);}
+                }
+                Stage("filesystem",()=>CoreCheck.Main(new[]{repo}));
+                Stage("shell and recovery",RealFiles);
                 L.Chinese=false;
-                Samples();
+                Stage("WPF",Samples);
                 var picture=new WindowsWallpaper().Current();
                 var icons=Explorer.Read(Path.Combine(root,"Only Synthetic"));
                 Console.WriteLine($"Read-only shell probe: Explorer={icons.Available}, primary monitor={picture.Monitor!=null}, still={picture.Static}");
-                await Cards();
+                try {await Cards();}catch(Exception error){failed=true;Console.WriteLine("FAILED HTML "+error);}
+                if(failed){gui.Shutdown(1);return;}
                 Console.WriteLine($"WINDOWS PASS {Passed} checks");
                 gui.Shutdown(0);
             }catch(Exception ex){Console.WriteLine(ex.ToString());gui.Shutdown(1);}

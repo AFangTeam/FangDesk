@@ -30,11 +30,11 @@ foreach ($project in $logic,$checks) {
     Invoke-DotnetChecked restore $project --locked-mode --source https://api.nuget.org/v3/index.json
     Invoke-DotnetChecked build $project -c Release --no-restore "-p:ContinuousIntegrationBuild=true" "-p:SourceRevisionId=$commit"
 }
-Invoke-DotnetChecked (Join-Path $PSScriptRoot 'Tests\bin\Release\net10.0\CoreCheck.dll') $repo
 $bin = Join-Path $PSScriptRoot 'bin\Release\net48'
 $validate = Join-Path $PSScriptRoot 'Verify\bin\Release\net48\FangDesk.Verification.exe'
 & $validate $repo $proof $bin
 if ($LASTEXITCODE -ne 0) { throw 'Windows checks failed. Inspect the test output.' }
+Invoke-DotnetChecked (Join-Path $PSScriptRoot 'Tests\bin\Release\net10.0\CoreCheck.dll') $repo
 $native = @('FangDesk.exe','FangDesk.exe.config','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','Microsoft.Web.WebView2.WinForms.dll','Newtonsoft.Json.dll',
     'Assets\Mountain.jpg','runtimes\win-x64\native\WebView2Loader.dll','runtimes\win-arm64\native\WebView2Loader.dll','runtimes\win-x86\native\WebView2Loader.dll')
 foreach ($name in 'CallHome','Letter','Pack','NextTrain','Reading','Rest') {$native += "Cards\$name.html"}

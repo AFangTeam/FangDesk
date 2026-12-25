@@ -4,6 +4,10 @@ Copyright (c) 2026 AFangTeam. The original FangDesk2027 software, examples and a
 
 The license covers AFangTeam’s contributions. Third-party photographs, including those shown in documentation and previews, retain their original terms. The project license does not grant rights to any viewer’s personal files or data.
 
+## Windows dependencies
+
+The Windows package uses [Microsoft WebView2 SDK 1.0.4402.50](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) and [Json.NET 13.0.4](https://www.nuget.org/packages/Newtonsoft.Json/13.0.4). The package carries their original notices in `LICENSE-WebView2.txt`, `NOTICE-WebView2.txt` and `LICENSE-Json.NET.md`. Windows and Microsoft Edge are trademarks of Microsoft. The Edge WebView2 Runtime and the .NET Framework belong to the user's system and are not bundled.
+
 ## Photography
 
 Only the mountain wallpaper ships in the app. Files named `album0.jpg` through `album4.jpg` are test fixtures for gallery renders and integration checks. The following photos are used under the [Unsplash License](https://unsplash.com/license). Rights in these photos remain with the respective photographers.

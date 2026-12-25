@@ -14,7 +14,7 @@ using static FangDesk.CoreCheck;
 
 namespace FangDesk;
 
-// Runs against the compiled app. The only desktop folder we edit here is created under TEMP.
+// All ordinary invocations use synthetic files under TEMP. HostedDesktop has separate VM-only guards.
 internal static class WindowsCheck {
     static string root,output,repo,mountain,app;
     static Profile Draft(string name) => Profile.Draft(Plan.Read(Disk.Json(Path.Combine(repo,"Example",name+".json"))),Path.Combine(repo,"Example"),Path.Combine(app,"Cards"));
@@ -181,6 +181,8 @@ internal static class WindowsCheck {
                 var picture=new WindowsWallpaper().Current();
                 var icons=Explorer.Read(Path.Combine(root,"Only Synthetic"));
                 Console.WriteLine($"Read-only shell probe: Explorer={icons.Available}, primary monitor={picture.Monitor!=null}, still={picture.Static}");
+                if(!failed)try {await HostedDesktop.Run(root,mountain);}
+                catch(Exception error){failed=true;Console.WriteLine("FAILED Explorer "+error);}
                 try {await Cards();}catch(Exception error){failed=true;Console.WriteLine("FAILED HTML "+error);}
                 if(failed){gui.Shutdown(1);return;}
                 Console.WriteLine($"WINDOWS PASS {Passed} checks");

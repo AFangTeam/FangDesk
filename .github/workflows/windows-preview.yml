@@ -22,6 +22,8 @@ jobs:
           dotnet-version: 10.0.405
       - name: Exercise native UI, WebView2, file recovery and the extracted package
         shell: pwsh
+        env:
+          FANGDESK_DISPOSABLE_SHELL: ${{ runner.environment }}
         run: ./Windows/build.ps1
       - name: Preserve test renders from synthetic profiles only
         if: always()

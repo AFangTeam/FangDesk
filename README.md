@@ -4,6 +4,16 @@
 
 Recreate AFang’s desktop or give your agent creative freedom to build something for you. The code, examples and guides are open for reuse, including commercial projects.
 
+**Windows preview** · [Download the Windows ZIP](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.0/FangDesk2027-Windows-0.1.0.zip) · [First steps and undo](Windows/README.md) · [Setup for Windows agents](docs/WINDOWS.md)
+
+> Use AFangTeam/FangDesk2027 on GitHub to set up a Windows desktop that suits me.
+
+The Windows app works with real Explorer folders, a sun that sets as you focus and personal widgets on the main display. Review moves locally and restore from the notification area. The preview is unsigned. Respect Windows security prompts.
+
+[![Native Windows layout preview of the interactive mountain desktop](docs/windows-desktop.jpg)](Windows/README.md)
+
+## macOS
+
 The prebuilt app aims for just **3–5 real Finder folders** on your Mac desktop. Keep whole projects together and give loose files a home. The folders stay searchable after you quit. FangDesk2027 reports protected or unchecked items that remain.
 
 Click the sun to focus. Drop a draft on it to rehearse. Finish a session and four words your agent picked for you appear over the mountains.

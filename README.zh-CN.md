@@ -2,7 +2,17 @@
 
 [English](README.md) · [下载跨 Mac 测试版](https://github.com/AFangTeam/FangDesk2027/releases/latest) · [查看提示词](docs/PROMPTS.zh-CN.md) · [给 Agent 的配置说明](docs/AGENT_START.md) · [MIT 开源](LICENSE)
 
-可以把我的 Mac 桌面原样搬过去，也可以让最了解你的 Agent 自由创作。项目代码、示例和配套文档都可以拿去改，也可以商用。
+可以把我的桌面搬到自己的电脑上，也可以让最了解你的 Agent 自由创作。项目代码、示例和配套文档都可以拿去改，也可以商用。
+
+**Windows 预览版** · [下载 Windows 压缩包](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.0/FangDesk2027-Windows-0.1.0.zip) · [开始使用与撤销](Windows/README.zh-CN.md) · [给 Windows Agent 的说明](docs/WINDOWS.md)
+
+> 用 GitHub 上的 AFangTeam/FangDesk2027，帮我配一套适合我的 Windows 桌面。
+
+主屏上有两侧的小组件、居中的时间和随专注落下的太阳。文件会移入资源管理器的真实文件夹。先核对清单，之后可以从任务栏托盘还原。预览版尚未签名，请保留系统安全检查。
+
+[![Windows 原生布局预览，山景与太阳、居中时钟和文件夹示意](docs/windows-desktop-zh.jpg)](Windows/README.zh-CN.md)
+
+## macOS
 
 用阿方同款，让桌面只留下 **3～5 个真实的访达文件夹**。原来的项目整夹归位，散文件按用途收好。退出 App 后，照样可以双击、拖放、搜索。有受保护或取消勾选的项目时，本机会列出例外。
 

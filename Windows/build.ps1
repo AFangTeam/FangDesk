@@ -11,6 +11,18 @@ if ($commit -notmatch '^[a-f0-9]{40}$' -or (git -C $repo status --porcelain --un
 $OutDir = [IO.Path]::GetFullPath($OutDir)
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("FangDeskBuild-" + [guid]::NewGuid().ToString('N'))
 $label = "FangDesk2027-Windows-$version"
+# Parse the shipping Windows instructions without executing any code from Markdown.
+$guide = Get-Content -LiteralPath (Join-Path $repo 'docs\WINDOWS.md') -Raw -Encoding UTF8
+$blocks = [regex]::Matches($guide,'(?ms)^```powershell\r?\n(.*?)^```\s*$')
+if ($blocks.Count -ne 2 -or !$guide.Contains("windows-v$version") -or !$guide.Contains($label)) {
+    throw 'Guide must point to the matching Windows preview and both PowerShell steps.'
+}
+foreach ($block in $blocks) {
+    $syntax = $null
+    $null = [System.Management.Automation.Language.Parser]::ParseInput($block.Groups[1].Value, [ref]$null, [ref]$syntax)
+    if ($syntax.Count) { throw 'Windows agent instructions contain a PowerShell syntax error.' }
+}
+Write-Output 'PASS Windows agent instructions and matching package names'
 $dir = Join-Path $work $label
 $proof = Join-Path $OutDir 'proof'
 $bundle = Join-Path $OutDir 'bundle'

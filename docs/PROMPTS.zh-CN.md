@@ -1,5 +1,15 @@
 # FangDesk2027 · 三个章节和一句完整配置
 
+## Windows 预览版
+
+> 用 GitHub 上的 AFangTeam/FangDesk2027，帮我配一套适合我的 Windows 桌面。
+
+> 用 GitHub 上的 AFangTeam/FangDesk2027，帮我配好阿方同款 Windows 桌面。
+
+第一句会让你选创作方向，第二句直接进入同款清单。在本机看清文件去向再确认。[Windows 使用与撤销](../Windows/README.zh-CN.md) · [Agent 配置流程](WINDOWS.md)
+
+## Mac 视频提示词
+
 把其中一句交给能在自己 Mac 上操作的 Agent。前三句可单用，也可以同一会话按顺序做。想一次配好，直接用第四句。
 
 ## 1 · 先捋顺

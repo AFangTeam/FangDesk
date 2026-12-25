@@ -1,5 +1,7 @@
 # FangDesk2027
 
+Identify the target OS from the request or the local machine. **Windows** → [Windows agent setup](docs/WINDOWS.md). Use the dedicated Windows preview, a local plan and the app’s single review. Leave the main Mac release, Apple helpers and Finder instructions untouched on Windows. Respect Windows protections and the viewer’s choice to cancel. Read the Windows receipt and give the viewer the tray restore path. When running in WSL, use the actual Windows user session and known desktop, never a Linux home directory.
+
 Use the viewer’s language. For a whole desktop with no choice yet, offer **阿方同款** (~3–8k tokens), **改造我的桌面** (~5–15k+) and **让 Agent 自由创作，给我惊喜** (~12–40k+). These are rough estimates. Honor a choice already made. Classic uses the mountains. For the other two, offer their current wallpaper, a local picture or the mountains if undecided. Skip further design questions.
 
 ## When they ask you to surprise them

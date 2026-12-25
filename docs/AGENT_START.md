@@ -1,5 +1,7 @@
 # FangDesk2027 · v0.9.0 · setup on the viewer’s Mac
 
+**Setting up Windows?** Use the [Windows agent guide](WINDOWS.md) and its dedicated release. The rest of this page applies to macOS.
+
 ## Choose by intent
 
 Use the viewer’s language. Preserve choices already made. On a general request like the one below, offer three choices with the rough token estimates. Use your question UI or the optional `fd ask` helper below, just once.

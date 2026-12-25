@@ -39,14 +39,18 @@ internal sealed class Review {
     Image preview;
     Profile profile;
     Picture seen;
-    bool previewPhotos;
-    internal Review(Profile draft,Picture previous,Picture desired,List<Entry> items,Bucket[] buckets,bool cloud,bool auto,bool canSort,string reason=null) {
+    readonly bool sweep;
+    readonly Icons existing;
+    readonly bool isMountain;
+    readonly System.Windows.Threading.DispatcherTimer changed=new System.Windows.Threading.DispatcherTimer {Interval=TimeSpan.FromMilliseconds(200)};
+    internal Review(Profile draft,Picture previous,Picture desired,List<Entry> items,Bucket[] buckets,bool cloud,bool auto,bool canSort,string reason=null,bool sweep=false,Icons existing=null,bool reuse=false,bool currentMountain=false) {
+        this.sweep=sweep;this.existing=existing;this.isMountain=currentMountain;
         entries=items;bins=buckets;profile=draft;seen=previous;Requested=desired;
         var p=draft.Plan;
-        Sort=p.Organize && canSort;
-        Replace=p.Sky && p.Wall!="keep" && previous.Static && desired.Path!=null;
-        Icons=!cloud && Sort;
-        Window=Shell("FangDesk2027",976,785);
+        Sort=(sweep||p.Organize) && canSort;
+        Replace=!sweep && p.Sky && p.Wall!="keep" && previous.Static && desired.Path!=null;
+        Icons=!reuse && !cloud && Sort;
+        Window=Shell("FangDesk2027",976,sweep?680:785);
         Window.MinWidth=Math.Min(710,ScreenInfo.Work.W-20);
         var root=new DockPanel{Margin=new Thickness(24,15,24,16)};
         Window.Content=root;
@@ -59,35 +63,36 @@ internal sealed class Review {
         stats=Text("",13,Gray);controls.Children.Add(stats);
         var stack=new StackPanel();
         root.Children.Add(new ScrollViewer{Content=stack,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled});
-        stack.Children.Add(Text(T("先看看你的新桌面","Review your desktop"),23,Ink,true));
-        stack.Children.Add(Text(T("这是布局预览。系统图标和个性卡片以实际显示为准。","Layout preview. Explorer positions and personal HTML cards may differ."),13,Gray,false,3));
+        stack.Children.Add(Text(sweep?T("把新增文件放回常用分类","Review new files"):T("先看看你的新桌面","Review your desktop"),23,Ink,true));
+        stack.Children.Add(Text(sweep?T("只整理本次勾选的项目，保留原有的壁纸、组件和文件夹位置。","Only checked items move. Keep the current wallpaper, widgets and folder positions."):
+            T("这是布局预览。系统图标和个性卡片以实际显示为准。","Layout preview. Explorer positions and personal HTML cards may differ."),13,Gray,false,3));
         var columns=new Grid{Margin=new Thickness(0,14,0,13)};
         columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.14,GridUnitType.Star)});
         columns.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
         stack.Children.Add(columns);
-        preview=new Image{Stretch=Stretch.Uniform,MaxHeight=252,VerticalAlignment=VerticalAlignment.Top};
+        preview=new Image{Stretch=Stretch.Uniform,MaxHeight=sweep?148:252,VerticalAlignment=VerticalAlignment.Top};
         RenderOptions.SetBitmapScalingMode(preview,BitmapScalingMode.HighQuality);columns.Children.Add(preview);
         var choices=new StackPanel{Margin=new Thickness(23,0,4,0)};
         Grid.SetColumn(choices,1);columns.Children.Add(choices);
-        choices.Children.Add(Text(p.IsClassic?T("阿方同款","AFang’s setup"):p.Mode=="gift"?T("为你定制","Made for you"):T("你的桌面","Your desktop"),18,Teal,true));
+        choices.Children.Add(Text(sweep?T("沿用原分类","Keep your categories"):p.IsClassic?T("阿方同款","AFang’s setup"):p.Mode=="gift"?T("为你定制","Made for you"):T("你的桌面","Your desktop"),18,Teal,true));
         CheckBox Add(string title,bool value,bool enabled,Action<bool> action) {
             var check=new CheckBox{Content=Text(title,14,Ink,true),Margin=new Thickness(0,10,0,0),IsChecked=value,IsEnabled=enabled,VerticalContentAlignment=VerticalAlignment.Center};
             check.Click+=(_,__)=>{action(check.IsChecked==true);Update();Render();};choices.Children.Add(check);return check;
         }
-        if(p.Sky && p.Wall!="keep") {
+        if(!sweep && p.Sky && p.Wall!="keep") {
             changeWall=Add(T("替换主屏壁纸并备份原图","Back up and replace the main wallpaper"),Replace,Replace,v=>Replace=v);
             if(!Replace)choices.Children.Add(Text(T("当前壁纸无法安全还原，将保留原样。","The current wallpaper cannot be restored safely. It will stay in place."),13,"#97511F",false,4));
-        }else choices.Children.Add(Text(T("保留当前壁纸","Keep the current wallpaper"),14,Gray,false,6));
-        if(p.Organize) {
-            sortFiles=Add(T("整理勾选的文件和文件夹","Move checked files and folders"),Sort,canSort,v=>Sort=v);
+        }else if(!sweep)choices.Children.Add(Text(T("保留当前壁纸","Keep the current wallpaper"),14,Gray,false,6));
+        if(sweep||p.Organize) {
+            if(!sweep)sortFiles=Add(T("整理勾选的文件和文件夹","Move checked files and folders"),Sort,canSort,v=>Sort=v);
             if(!canSort)choices.Children.Add(Text(reason??T("未能访问本地桌面，跳过整理。","Desktop unavailable. Sorting is off."),13,"#9E4725",false,5));
             else {
-                if(!cloud)icons=Add(T("给新建文件夹配色","Color new folder icons"),Icons,true,v=>Icons=v);
+                if(!cloud&&!reuse)icons=Add(T("给新建文件夹配色","Color new folder icons"),Icons,true,v=>Icons=v);
                 choices.Children.Add(Text(string.Join("   /   ",bins.Select(b=>b.Name)),13,Teal,true,9));
                 if(auto)choices.Children.Add(Text(T("保留自动排列，位置由资源管理器决定。","Auto-arrange stays on. Explorer chooses the positions."),12,Gray,false,6));
             }
         }
-        if(p.Widgets && bins!=null && items.Count>0 && (p.Preferred.Contains("photo")||p.Fill.Contains("photo")||p.IsClassic)) {
+        if(!sweep && p.Widgets && bins!=null && items.Count>0 && (p.Preferred.Contains("photo")||p.Fill.Contains("photo")||p.IsClassic)) {
             var candidates=items.Where(f=>!f.Folder && f.Eligible && f.Group=="images" &&
                 new[]{"jpg","jpeg","png","bmp"}.Contains(Categories.Ext(f.Name)) && !IsPrivate(f.Name))
                 .OrderByDescending(f=>f.Stamp).Take(5).ToArray();
@@ -97,8 +102,8 @@ internal sealed class Review {
                 pics.Margin=new Thickness(0,11,0,0);choices.Children.Add(pics);
             }
         }
-        if(p.Cards.Count>0)choices.Children.Add(Text(T($"含 {p.Cards.Count} 张本地 HTML 卡片。仅应用信任的方案。",$"{p.Cards.Count} local HTML card(s). Only use a plan you trust."),12,Gray,false,8));
-        if(p.Organize && canSort) {
+        if(!sweep && p.Cards.Count>0)choices.Children.Add(Text(T($"含 {p.Cards.Count} 张本地 HTML 卡片。仅应用信任的方案。",$"{p.Cards.Count} local HTML card(s). Only use a plan you trust."),12,Gray,false,8));
+        if((sweep||p.Organize) && canSort) {
             stack.Children.Add(Text(cloud?T("这是 OneDrive 桌面，移动会同步到其他设备。","This OneDrive desktop syncs changes to other devices."):
                 T("文件会真正移动，项目内的路径和引用可能失效。","These are real moves. Paths and project links may break."),14,"#92451C",true));
             stack.Children.Add(Text(T("原文件夹整夹移动。取消勾选仍在使用的工程。退出会保留改动，撤销请从托盘选择「还原原桌面」。",
@@ -142,6 +147,8 @@ internal sealed class Review {
             }
             stack.Children.Add(Text(T("公共桌面和系统图标始终留在原处。","Public Desktop items and system icons stay in place."),12,Gray,false,4));
         }
+        changed.Tick+=(_,__)=>{changed.Stop();if(Window.IsVisible)Render();};
+        Window.Closed+=(_,__)=>changed.Stop();
         Window.PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Escape)Window.Close();};
         Update();Render();
     }
@@ -172,24 +179,41 @@ internal sealed class Review {
         use.HorizontalAlignment=HorizontalAlignment.Right;stack.Children.Add(use);
         if(win.ShowDialog()!=true)return;
         Pictures=selected.Where(v=>v.Key.IsChecked==true).Select(v=>v.Value).ToList();
-        previewPhotos=Pictures.Count>0;
         Update();Render();
     }
     void SetAll(bool yes) {
         bulk=true;try{foreach(var row in rows)row.Selected=yes;}finally{bulk=false;Update();}
     }
     void Render() {
+        changed.Stop();
         var picture=Replace?Requested:seen;
-        preview.Source=Preview.Image(1440,810,profile,picture,Sort?bins.Select(b=>b.Name).ToArray():null,null,null,previewPhotos);
+        int w=existing==null?1440:(int)Math.Min(1920,ScreenInfo.W);
+        int h=existing==null?810:(int)Math.Max(320,w*ScreenInfo.H/ScreenInfo.W);
+        var ignore=new HashSet<string>(entries.Where(e=>Sort && e.Eligible && e.Selected).Select(e=>e.Name),Disk.Names);
+        var areas=new List<Box>();
+        Box? work=null;
+        if(existing!=null) {
+            var screen=ScreenInfo.Work;
+            double k=w/ScreenInfo.W;
+            work=new Box(screen.X*k,screen.Y*k,screen.W*k,screen.H*k);
+            if(Sort)foreach(var b in bins)ignore.Add(b.Name);
+            foreach(var r in existing.Other.Concat(existing.Local.Where(i=>!ignore.Contains(i.Key)).Select(i=>i.Value)))
+                areas.Add(new Box(r.X*k,r.Y*k,r.W*k,r.H*k));
+        }
+        var selected=(sweep?profile.Album:Pictures).FirstOrDefault(a=>a.Valid());
+        var photo=selected==null?null:Photos.Decode(selected.Path,420);
+        preview.Source=Preview.Image(w,h,profile,picture,Sort?bins.Select(b=>b.Name).ToArray():null,null,areas,photo,work,
+            Replace?profile.Plan.Wall=="mountain":isMountain);
     }
     void Update() {
         if(bulk)return;
+        if(Window.IsVisible && existing!=null){changed.Stop();changed.Start();}
         if(list!=null)list.IsEnabled=Sort;
         if(icons!=null)icons.IsEnabled=Sort;
         int n=Sort?entries.Count(e=>e.Eligible&&e.Selected):0;
         stats.Text=Sort?T($"移入 {n} 项  ·  保留 {entries.Count-n} 项",$"Move {n}  ·  Leave {entries.Count-n}"):
             T("不移动文件","No file moves");
         if(Pictures.Count>0)stats.Text+=T($"  ·  展示 {Pictures.Count} 张照片",$"  ·  Show {Pictures.Count} photos");
-        apply.IsEnabled=Sort||profile.Plan.Sky||profile.Plan.Widgets;
+        apply.IsEnabled=sweep?n>0:Sort||profile.Plan.Sky||profile.Plan.Widgets;
     }
 }

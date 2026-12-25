@@ -29,6 +29,9 @@ internal sealed partial class Host {
         try {
             try{active=store.Read(store.Current);}catch(Exception e){Program.ShowError(e);}
             Menu();
+            if(Disk.Exists(Path.Combine(store.Home,"recovery.json"))) {
+                try {Journal();} catch {Notify(T("还原记录暂时无法读取，请保留记录并检查桌面路径。","Recovery unavailable. Keep the record and check the desktop location."));}
+            }
             if(mode=="--restore") {await Restore();if(active==null)Exit();else if(windows.Count==0)Display();return;}
             if(mode=="--review"||mode=="--setup"||active==null)await Configure(file);
             else Display();
@@ -50,16 +53,20 @@ internal sealed partial class Host {
         }
         return Profile.Draft(Plan.Read(data),null,store.Templates);
     }
-    async Task Configure(string file) {
+    async Task Configure(string file,bool sweep=false) {
         if(locked)return;
         locked=true;
         try {
-            var draft=Choose(file);if(draft==null)return;
+            if(sweep && (active==null||organizer?.ValidSet()!=true)){
+                Notify(T("先从「重新配置」完成首次整理，或完成上次还原。","Complete the first setup or finish recovery from the tray."));
+                return;
+            }
+            var draft=sweep?active:Choose(file);if(draft==null)return;
             var plan=draft.Plan;
             var previous=systemWallpaper.Current();
-            var next=plan.Wall=="mountain"?store.Mountain:plan.Wall=="pick"?UI.Pick(false):previous.Path;
-            if(plan.Wall=="pick"&&next==null)return;
-            if(plan.Wall!="keep"&&Photos.Decode(next,240)==null)throw new InvalidDataException(T("请使用本机可读的 JPG、PNG 或 BMP 图片。","Choose a readable JPG, PNG or BMP on this PC."));
+            var next=sweep?previous.Path:plan.Wall=="mountain"?store.Mountain:plan.Wall=="pick"?UI.Pick(false):previous.Path;
+            if(!sweep&&plan.Wall=="pick"&&next==null)return;
+            if(!sweep&&plan.Wall!="keep"&&Photos.Decode(next,240)==null)throw new InvalidDataException(T("请使用本机可读的 JPG、PNG 或 BMP 图片。","Choose a readable JPG, PNG or BMP on this PC."));
             var desired=new Picture {Path=next,Position=previous.Position,Static=previous.Static,Monitor=previous.Monitor};
             Organizer engine=null;
             string warning=null;
@@ -67,14 +74,15 @@ internal sealed partial class Host {
             catch{warning=T("桌面路径或还原记录无法校验，保留原文件和壁纸。","Could not verify the desktop or its recovery record. Files and wallpaper will stay put.");}
             var entries=new List<Entry>();Bucket[] bins=null;
             if(engine==null)desired.Path=null;
-            bool canSort=engine!=null && plan.Organize;
+            bool canSort=engine!=null && (sweep||plan.Organize);
             bool cloud=desktop.IndexOf("OneDrive",StringComparison.OrdinalIgnoreCase)>=0;
             if(canSort) {
                 if(engine.Log.HasFolders && !engine.ValidSet()) {
                     warning=T("请先在托盘里完成上次还原。","Finish the previous recovery from the tray first.");canSort=false;
                 }else {
                     var preserve=new[]{store.Home,store.Bin.TrimEnd(Path.DirectorySeparatorChar),previous.Path,next,
-                        file==null?null:Disk.Local(file)};
+                        engine.Log.Original,file==null?null:Disk.Local(file)}
+                        .Concat(sweep?active.Album.Select(a=>a.Path):Enumerable.Empty<string>()).ToArray();
                     try {
                         entries=await Task.Run(()=>Categories.Scan(desktop,preserve,engine.Log.Categories));
                         var names=entries.Select(v=>v.Name).ToList();
@@ -85,8 +93,13 @@ internal sealed partial class Host {
                     }catch{canSort=false;bins=null;}
                 }
             }
+            if(sweep && (!canSort||!entries.Any(e=>e.Eligible))) {
+                MessageBox.Show(canSort?T("没有新增的可整理项目。快捷方式、云占位和正在展示的照片会留在原处。","No new eligible items. Shortcuts, placeholders and displayed photos stay put."):
+                    warning??T("桌面暂时无法读取。","Desktop unavailable."),"FangDesk2027");
+                return;
+            }
             var before=Explorer.Read(desktop);
-            var review=new Review(draft,previous,desired,entries,bins,cloud,before.Auto,canSort,warning){Desktop=desktop};
+            var review=new Review(draft,previous,desired,entries,bins,cloud,before.Auto,canSort,warning,sweep,before,engine?.Log.HasFolders==true,OriginalPhoto(previous.Path)){Desktop=desktop};
             operation="review";Status();
             if(review.Window.ShowDialog()!=true) {
                 operation="cancelled";Status();return;
@@ -115,7 +128,7 @@ internal sealed partial class Host {
                         await Task.Delay(240);live=Explorer.Read(desktop);
                         if(!live.Available || bins.All(b=>live.Local.ContainsKey(b.Name)))break;
                     }
-                    requested=Explorer.Place(desktop,bins,live,ScreenInfo.Work,Layout.Reserved(plan,ScreenInfo.W,ScreenInfo.H));
+                    if(!sweep)requested=Explorer.Place(desktop,bins,live,ScreenInfo.Work,Layout.Reserved(plan,ScreenInfo.W,ScreenInfo.H));
                     if(requested!=null){await Task.Delay(420);live=Explorer.Read(desktop);live.Row=requested;}
                     placement=!live.Available?"unknown":live.Auto?"auto":live.Verified(bins)?"verified":"explorer";
                     fullSort=!result.Problem && result.Skipped==0 && engine.ValidSet();
@@ -127,14 +140,16 @@ internal sealed partial class Host {
                     }
                     if(item.Valid())draft.Album.Add(item);
                 }
-                store.Put(draft,active);
-                active=draft;hidden=false;moments=new Moments();
+                if(!sweep){
+                    store.Put(draft,active);
+                    active=draft;hidden=false;moments=new Moments();
+                }
                 operation="active";Display();
                 var note=review.Sort?T($"已移动 {moved} 项，保留 {skipped} 项。",$"Moved {moved}, kept {skipped}. "):T("未移动文件。","No files moved. ");
                 if(placement=="auto"||placement=="explorer")note+=T("位置由资源管理器决定。","Explorer controls icon positions. ");
-                if(wallResult=="preserved" || plan.Wall!="keep"&&!review.Replace)note+=T("原壁纸已保留。","Original wallpaper kept. ");
+                if(!sweep && (wallResult=="preserved" || plan.Wall!="keep"&&!review.Replace))note+=T("原壁纸已保留。","Original wallpaper kept. ");
                 Notify(note+T("右键托盘图标可还原。","Use the tray to restore."));
-                if(!plan.Widgets&&!plan.Sky)Notify(T("整理结束，可从任务栏托盘还原。","Sorting finished. Restore is available in the tray."));
+                if(!sweep && !plan.Widgets&&!plan.Sky)Notify(T("整理结束，可从任务栏托盘还原。","Sorting finished. Restore is available in the tray."));
             }finally{waiting.Close();}
         }catch(Exception e) {
             operation="interrupted";Status();Program.ShowError(e);
@@ -170,15 +185,14 @@ internal sealed partial class Host {
             waiting.Show();DestroyWindows();
             Result result;string wall;
             try {
-                var points=engine.Log.OriginalPoints;
                 result=await Task.Run(()=>engine.Restore((i,n)=>Report(progress,i,n)));
+                var points=result.Positions;
                 wall=walls.Restore(engine);
                 if(points.Count>0) {
                     Explorer.Refresh(desktop);await Task.Delay(670);
                     var live=Explorer.Read(desktop);
-                    var returned=points.Where(k=>live.Points.ContainsKey(k.Key) &&
-                        engine.Log.Items.All(m=>m.Name!=k.Key||m.Returned))
-                        .ToDictionary(k=>k.Key,k=>k.Value);
+                    var returned=points.Where(k=>live.Points.ContainsKey(k.Key))
+                        .ToDictionary(k=>k.Key,k=>k.Value,Disk.Names);
                     if(returned.Count>0 && !live.Auto)Explorer.Read(desktop,returned);
                 }
                 if(!engine.Log.HasFolders){engine.Log.OriginalPoints.Clear();engine.Persist();}

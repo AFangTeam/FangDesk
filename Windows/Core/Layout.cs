@@ -185,7 +185,9 @@ internal sealed class Layout {
                     foreach(double y in ys.Distinct().OrderBy(y=>y)) {
                         var b=new Box(x,y,tw,th);
                         if(!Fits(b,gap*.75) || (x<W*.70 && b.Right>W*.30 && b.Bottom>H*.745)) continue;
-                        double cost=(y-start)+shift*.72+(side!=null && side!=s ? H*.68:0);
+                        // Prefer a single vertical edge, even when only the upper icons require an inset.
+                        double stagger=existing.Count==0?0:existing.Min(t=>Math.Abs(s=="left"?t.Frame.X-b.X:t.Frame.Right-b.Right));
+                        double cost=(y-start)+shift*.72+(side!=null && side!=s ? H*.68:0)+stagger*1.45;
                         if(existing.Count==0)cost-=H*.12;
                         candidates.Add((new Tile {Key=key,Size=size,Side=s,Frame=b},cost));
                         break;

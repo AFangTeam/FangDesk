@@ -47,6 +47,8 @@ internal static class CoreCheck {
             Categories.Match(items,bins);
             Assert(bins.Length>=3 && bins.Length<=5 && bins.All(x=>Check.Leaf(x.Name)) && bins.Select(b=>b.Name).Distinct().Count()==bins.Length &&
                items.All(f=>bins.Count(x=>x.Name==f.Destination)==1),"family routing");
+            if(items.Count>=3 && items.Count<=5 && items.All(v=>v.Group!="other"))
+                Assert(items.Select(v=>v.Destination).Distinct().Count()==items.Count,"distinct useful category labels");
         }
     }
     static void Geometry(string repo) {
@@ -98,6 +100,7 @@ internal static class CoreCheck {
             string movedDir=Path.Combine(desktop,dir.Destination,dir.Name);
             var engine=new Organizer(desktop,state);
             engine.Diagnosis=m=>Console.WriteLine("Fixture "+scenario+" "+m);
+            engine.RememberPoints(new Dictionary<string,int[]>{{sheet.Name,new[]{36,15}},{dir.Name,new[]{36,114}}});
             Action<string> terminate=point=>{if(point==scenario)throw new OperationCanceledException("test");};
             engine.Checkpoint=terminate;
             if(scenario=="changed") File.AppendAllText(file,"more");
@@ -135,7 +138,12 @@ internal static class CoreCheck {
                 Assert(second.Moved==1 && second.Skipped==0,"repeated cleanup, candidates "+extra.Count(a=>a.Selected)+", moved "+second.Moved+", skipped "+second.Skipped+", identity issue "+second.Problem);
             }
             engine.Checkpoint=terminate;
-            try {engine.Restore();}catch(OperationCanceledException) {}
+            try {
+                var undo=engine.Restore();
+                if(scenario=="collision"||scenario=="changed"||scenario=="edited"||scenario=="replaced"||scenario=="declined"||scenario=="locked")
+                    Assert(!undo.Positions.ContainsKey(sheet.Name),"do not move unrelated icons");
+                if(scenario=="ordinary")Assert(undo.Positions.Count==2 && undo.Positions[sheet.Name][1]==15,"return positions for owned items only");
+            }catch(OperationCanceledException) {}
             engine=new Organizer(desktop,state);var again=engine.Restore();
             Assert(arr.Where(a=>!a.Eligible).All(a=>File.ReadAllText(Path.Combine(desktop,a.Name))=="still here"),"protected items");
             if(scenario=="collision")Assert(File.ReadAllText(file)=="new" && File.ReadAllText(movedFile)=="abcd","no overwrite");

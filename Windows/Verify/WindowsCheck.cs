@@ -103,11 +103,29 @@ internal static class WindowsCheck {
         }
         var atlas=new RenderTargetBitmap(1440,1080,96,96,PixelFormats.Pbgra32);atlas.Render(grid);Save(atlas,"shapes");
         var ui=UI.Choices(false,v=>{});Screen(ui,"start");
+        L.Chinese=true;
+        Screen(UI.Choices(false,v=>{}),"start-zh");
+        Screen(UI.Choices(true,v=>{}),"wallpaper-zh");
+        Save(Preview.Image(1920,1080,Draft("Classic"),wall,new[]{"影像作品","造物工坊","灵感收藏","工作手记"},
+            new Moments{Now=new DateTime(2026,12,25,16,48,0)}),"classic-zh");
+        L.Chinese=false;
         var entries=new[]{new Entry {Name="Landscape.jpg",Selected=true,Group="images"},new Entry{Name="New demo",Folder=true,Group="projects",Selected=true},new Entry{Name="Interview.docx",Group="documents",Selected=true},new Entry{Name="Link.lnk",Reason="Shortcut"}}.ToList();
         var bins=Categories.Choose(p.Plan,entries,Array.Empty<string>());Categories.Match(entries,bins);
         var review=new Review(p,forest,wall,entries,bins,false,false,true);
         Screen(review.Window,"review");
         Assert(review.ClearNames,"move list shows the names");
+        var sweep=new Review(p,wall,wall,entries,bins,false,false,true,null,true,new Icons(),true,true);
+        Screen(sweep.Window,"sweep");
+        Assert(sweep.Sort&&!sweep.Replace&&!sweep.Icons&&sweep.ClearNames,"sort-only review with no wallpaper or icon edits");
+        L.Chinese=true;
+        var cn=Draft("Classic");var rows=new[]{new Entry {Name="旅行照片.jpg",Selected=true,Group="images"},
+            new Entry{Name="我的项目",Selected=true,Group="projects",Folder=true},new Entry{Name="手记与草稿.docx",Selected=true,Group="documents"},
+            new Entry{Name="应用快捷方式.lnk",Reason="快捷方式"}}.ToList();
+        var dest=Categories.Choose(cn.Plan,rows,Array.Empty<string>());Categories.Match(rows,dest);
+        var zh=new Review(cn,forest,wall,rows,dest,false,false,true);
+        Screen(zh.Window,"review-zh");
+        Assert(zh.ClearNames,"Chinese review keeps file paths visible");
+        L.Chinese=false;
         Console.WriteLine("PASS real WPF rendering for setup, move list, laptop, 18 marks, focus and finale");
     }
     static async Task Cards() {
@@ -138,6 +156,8 @@ internal static class WindowsCheck {
             await Task.Delay(450);
             Assert(await browser.ExecuteScriptAsync("!!(window.FangDesk && document.querySelector('button'))")=="true","interactive "+file);
             if(file=="Letter"){
+                using(var cover=File.Create(Path.Combine(output,"Cover.png")))
+                    await browser.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,cover);
                 Assert(await view.Activate(),"paper plane triggers letter");
                 Assert(await browser.ExecuteScriptAsync("document.querySelector('button').getAttribute('aria-expanded')==='true'")=="true","letter open");
             }
@@ -154,6 +174,17 @@ internal static class WindowsCheck {
             using(var screenshot=File.Create(Path.Combine(output,file+".png")))
                 await browser.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,screenshot);
             if(file=="Letter"){
+                L.Chinese=true;
+                var forest=new Picture{Static=true,Monitor="sample",Path=Path.Combine(repo,"Resources","album3.jpg")};
+                var style=Draft("PaperPlane");
+                var names=new[]{"影像作品","造物工坊","灵感收藏","工作手记"};
+                var tick=new Moments{Now=new DateTime(2026,12,25,16,48,0)};
+                foreach(var state in new[]{"Cover","Letter"}){
+                    var cap=Photos.Decode(Path.Combine(output,state+".png"),344);
+                    Assert(cap!=null && cap.PixelWidth>180,"HTML image source "+state);
+                    Save(Preview.Image(1920,1080,style,forest,names,tick,exampleCard:cap),"paper-plane-"+state);
+                }
+                L.Chinese=false;
                 Assert(await view.Activate(),"letter folds");
                 Assert(await browser.ExecuteScriptAsync("document.querySelector('button').getAttribute('aria-expanded')==='false'")=="true","closed");
             }

@@ -65,6 +65,8 @@ internal sealed class OwnedDirectory {
 internal sealed class Result {
     public int Moved,Protected,Skipped,Returned,Kept,Missing;
     public bool Problem;
+    // Only verified returns may request a previous Explorer position.
+    public Dictionary<string,int[]> Positions=new Dictionary<string,int[]>(Disk.Names);
 }
 internal sealed class Ledger {
     public int Schema=1;
@@ -216,6 +218,8 @@ internal sealed class Organizer {
             }catch(Exception e) when(e is IOException || e is InvalidDataException || e is UnauthorizedAccessException) {
                 result.Kept++;continue;
             }
+            if(Log.OriginalPoints.TryGetValue(m.Name,out var pt) && pt?.Length==2)
+                result.Positions[m.Name]=pt;
             result.Returned++;Persist();
         }
         foreach(var dir in Log.Dirs.Where(d=>!d.Gone)) {

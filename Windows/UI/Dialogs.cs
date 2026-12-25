@@ -51,10 +51,41 @@ internal static class UI {
     public static bool Confirm(string text)=>MessageBox.Show(text,"FangDesk2027",MessageBoxButton.OKCancel,MessageBoxImage.Question,
         MessageBoxResult.Cancel)==MessageBoxResult.OK;
 
+    static FrameworkElement Artwork(string id) {
+        var view=new Surface(94,68,p=>{
+            var q=Palette.Make(id=="gift"?"night":id=="classic"||id=="mountain"?"sunrise":id=="pick"?"grove":"coast");
+            p.D.PushClip(new RectangleGeometry(new Rect(0,0,94,68),10,10));
+            p.R(0,0,94,68,Paint.Fade(q.Paper,id=="gift"?q.Fore:q.Back));
+            if(id=="gift"){
+                p.Halo(70,17,34,"#6ED4AA99");
+                foreach(var dot in new[]{(16,18),(76,45),(60,57),(29,7),(85,20)})p.Dot(dot.Item1,dot.Item2,1.1,"#FFE6AC");
+                p.Path(new[]{new Point(4,47),new Point(12,51),new Point(21,52),new Point(31,48),new Point(35,43)},null,"#A4FFFFF5");
+                p.Path(new[]{new Point(22,32),new Point(76,11),new Point(42,40)},"#FFEDD2");
+                p.Path(new[]{new Point(42,39),new Point(76,11),new Point(51,55)},"#FBB870");
+                p.Path(new[]{new Point(42,40),new Point(51,55),new Point(42,60)},"#C77F57");
+            }else{
+                if(id=="classic"||id=="mountain") {
+                    p.Halo(53,30,24,"#FFFFF3DB");p.Dot(53,30,12,"#FFF7DA");
+                    p.Mountains(0,14,94,54,q,false);
+                }else{
+                    q.Pattern=id=="create"?"waves":"ridges";
+                    p.Mountains(0,0,94,68,q);
+                    if(id=="create") {
+                        p.R(10,12,26,14,"#EBFEFFFE",4);p.R(10,30,26,14,"#E7FEFFFE",4);
+                        p.Line(15,19,28,19,q.Accent,1.6);p.Dot(18,37,3,q.Back);p.Dot(27,37,3,q.Mid);
+                        p.R(71,38,14,14,"#EEFFFDF3",4);
+                    }
+                }
+            }
+            p.D.Pop();
+        }){Width=88,Height=64,Margin=new Thickness(0,0,16,0),VerticalAlignment=VerticalAlignment.Center};
+        return view;
+    }
     internal static Window Choices(bool wall,Action<string> select) {
-        var win=Shell("FangDesk2027",572,490);
+        var win=Shell("FangDesk2027",625,530);
+        win.Background=Paint.B("#F0F3EF");
         var stack=new StackPanel{Margin=new Thickness(31,25,31,20)};
-        win.Content=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=stack};
+        win.Content=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Content=stack};
         stack.Children.Add(Text("FANGDESK   /   2027",12,Teal,true));
         stack.Children.Add(Text(wall?T("想从哪张壁纸开始？","Choose a wallpaper"):T("这张桌面，想交给谁设计？","Who should design your desktop?"),24,Ink,true,8));
         stack.Children.Add(Text(wall?T("色彩和留白交给 FangDesk。","Colors and spacing adapt to the picture."):
@@ -64,9 +95,13 @@ internal static class UI {
             b.Background=Brushes.White;
             b.Margin=new Thickness(0,13,0,0);
             b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-            var panel=new StackPanel{Width=Math.Max(186,win.Width-136),Margin=new Thickness(0,8,0,8)};
-            panel.Children.Add(Text(label,17,Teal,true));panel.Children.Add(Text(subtitle,13,Gray,false,4));
-            b.Content=panel;AutomationProperties.SetName(b,label);stack.Children.Add(b);
+            var row=new DockPanel {Margin=new Thickness(0,4,0,4),Width=Math.Max(250,win.Width-126)};
+            if(win.Width>485)row.Children.Add(Artwork(id));
+            var arrow=Text("›",26,Teal);DockPanel.SetDock(arrow,Dock.Right);row.Children.Add(arrow);
+            var panel=new StackPanel{Margin=new Thickness(0,1,8,1),VerticalAlignment=VerticalAlignment.Center};
+            panel.Children.Add(Text(label,16,Teal,true));panel.Children.Add(Text(subtitle,13,Gray,false,4));
+            row.Children.Add(panel);
+            b.Content=row;AutomationProperties.SetName(b,label);AutomationProperties.SetHelpText(b,subtitle);stack.Children.Add(b);
         }
         if(wall) {
             Add("keep",T("保留当前壁纸","Keep my wallpaper"),T("从你熟悉的画面里找出一处互动。","Add an interaction to a familiar scene."));
@@ -77,6 +112,7 @@ internal static class UI {
             Add("create",T("改造我的桌面","Adapt my desktop"),T("保留你的风格，按习惯调整工具。约 5–15k+ tokens。","Use familiar tools and your own colors. About 5–15k+ tokens."));
             Add("gift",T("让 Agent 自由创作，给我惊喜","Let my agent surprise me"),T("让 Agent 按记忆写一份方案，再打开它。约 12–40k+ tokens。","Open a plan your agent made from shared context. About 12–40k+ tokens."));
         }
+        if(!wall)stack.Children.Add(Text(T("仅估算 Agent 的配置用量。直接运行和日常使用不消耗模型额度。","Estimates cover agent setup. The app itself uses no AI tokens."),12,Gray,false,14));
         win.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape)win.Close();};
         return win;
     }

@@ -52,6 +52,7 @@ internal sealed partial class Host:IDisposable {
         Item(T("打开提词器","Open teleprompter"),()=>Prompter.Open(null));
         menu.Items.Add(new Forms.ToolStripSeparator());
         Item(T("重新检测位置","Refresh layout"),()=>{if(active!=null){hidden=false;Display();}});
+        Item(T("整理新增文件…","Review new files…"),()=>_=Configure(null,true));
         Item(T("重新配置…","Set up desktop…"),()=>_=Configure(null));
         Item(T("载入 Agent 方案…","Load agent plan…"),()=>{var path=UI.Pick(true);if(path!=null)_=Configure(path);});
         Item(T("切换到上一套组件…","Switch to previous widgets…"),SwitchBack);
@@ -190,7 +191,9 @@ internal sealed partial class Host:IDisposable {
     }
     void LoadPhoto() {
         pictureTile=null;
-        if(albumCache.Length!=0)pictureTile=Photos.Decode(albumCache[moments.PhotoSlot%albumCache.Length],780);
+        if(albumCache.Length==0)return;
+        var path=albumCache[moments.PhotoSlot%albumCache.Length];
+        if(active.Album.Any(a=>a.Path==path && a.Valid()))pictureTile=Photos.Decode(path,780);
     }
     void Tick() {
         if(locked||closing||active==null)return;
@@ -200,7 +203,7 @@ internal sealed partial class Host:IDisposable {
             if(previous.Date!=moments.Now.Date){active.State.NewDay();active.Save();}
             bool minute=previous.Minute!=moments.Now.Minute || previous.Hour!=moments.Now.Hour;
             if(edge||minute||moments.Focus||moments.Breath>0)Redraw();
-            if(edge&&moments.Finish)Flash(string.Join("   ·   ",active.Plan.Words),14);
+            if(edge && moments.Finish && !layout.Clock.Shown)Notify(string.Join("   ·   ",active.Plan.Words));
             if(toast!=null && moments.Toast==null)CloseToast();
             if(hidden)return;
             if(Island.IsDesktop() && windows.Any(w=>!w.VisibleNow))ShowWindows();
@@ -234,7 +237,9 @@ internal sealed partial class Host:IDisposable {
                 action=plan?.Action,artClickThrough=artFace?.PassesClicks==true,
                 sideWidgets=shown?layout.Tiles.Count:0,htmlExpected=plan?.Cards.Count??0,htmlReady=html.Count(w=>w.Html.Ready),
                 boundCardReady=plan?.Action=="card" && html.Any(w=>w.Key==plan.Target&&w.Html.Ready&&w.VisibleNow),
-                foldersReviewed=operation=="active"&&expected!=null,canRestore=organizer?.Log.HasPending==true
+                foldersReviewed=operation=="active"&&expected!=null,canRestore=organizer?.Log.HasPending==true,
+                wallpaperReadable=sample?.Bgra!=null,selectedPhotos=albumCache.Length,photoShown=shown&&pictureTile!=null&&layout.Tiles.Any(t=>t.Key=="photo"),
+                workArea=shown?ScreenInfo.Work.Array():Array.Empty<double>(),scale=lastScale
             };
             var json=Newtonsoft.Json.JsonConvert.SerializeObject(info);
             if(lastState!=json){Disk.Text(store.Status,json);lastState=json;}

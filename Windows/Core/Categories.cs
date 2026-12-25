@@ -128,9 +128,10 @@ internal static class Categories {
             var all=Groups.Split(' ');
             var score=all.ToDictionary(x=>x,x=>input.Count(f=>f.Eligible && f.Group==x));
             int distinct=score.Count(k=>k.Value>0);
-            int count=distinct==0?4:distinct<=3?3:distinct>=6?5:4;
+            bool exact=distinct>=3 && distinct<=5 && score["other"]==0;
+            int count=distinct==0?4:Math.Min(5,Math.Max(3,distinct));
             int[] prior={0,3,5,4,1,2,6,7};
-            foreach(int i in prior.OrderByDescending(i=>score[all[i]]).Take(count-1))
+            foreach(int i in prior.OrderByDescending(i=>score[all[i]]).Take(exact?count:count-1))
                 output.Add(new Bucket((string)p.Raw["categoryNames"]?[all[i]]??names[i],all[i]));
             var rest=all.Except(output.SelectMany(c=>c.Groups)).ToArray();
             foreach(var g in rest.Where(g=>g!="other")) {
@@ -139,7 +140,7 @@ internal static class Categories {
                 if(bin!=null) bin.Groups=bin.Groups.Concat(new[]{g}).ToArray();
             }
             rest=all.Except(output.SelectMany(c=>c.Groups)).ToArray();
-            output.Add(new Bucket((string)p.Raw["categoryNames"]?["other"]??names[8],rest));
+            if(!exact)output.Add(new Bucket((string)p.Raw["categoryNames"]?["other"]??names[8],rest));
         }
         var seen=new HashSet<string>(occupied,Disk.Names);
         foreach(var b in output) {

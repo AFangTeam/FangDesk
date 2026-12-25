@@ -46,8 +46,14 @@ internal static class Sky {
             state.Finish?T("留给自己的时间","Time for yourself"):day;
         p.Text(heading,0,1,280,14,ink,true,1,0,"Segoe UI, Microsoft YaHei UI",true);
         string line=state.Finish?"2027":state.Focus?state.Timer:state.Breath>0?"0:"+state.Breath.ToString("00"):state.Now.ToString("HH:mm");
-        p.Text(line,0,9,280,line.Length>5?68:81,ink,false,1,0,"Segoe UI Light, Segoe UI",true);
-        if(state.Finish)p.Text(string.Join("   ",plan.Words),0,95,280,13,ink,true,1,0,"Segoe UI, Microsoft YaHei UI",true);
+        p.Text(line,0,state.Finish?7:9,280,state.Finish?72:line.Length>5?68:81,ink,false,1,0,"Segoe UI Light, Segoe UI",true);
+        if(state.Finish) {
+            var words=string.Join("   ",plan.Words);
+            if(words.Length>37) {
+                p.Text(plan.Words[0]+"   "+plan.Words[1],0,81,280,12,ink,true,1,0,"Segoe UI, Microsoft YaHei UI",true);
+                p.Text(plan.Words[2]+"   "+plan.Words[3],0,98,280,12,ink,true,1,0,"Segoe UI, Microsoft YaHei UI",true);
+            }else p.Text(words,0,94,280,14,ink,true,1,0,"Segoe UI, Microsoft YaHei UI",true);
+        }
     }
 
     internal static void Draw(Paint p,Layout l,WallpaperSample sample,Plan plan,Moments state,double motion) {

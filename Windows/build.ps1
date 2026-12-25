@@ -69,6 +69,30 @@ foreach ($sample in Get-ChildItem -LiteralPath (Join-Path $actual Examples) -Fil
     $proc = Start-Process -FilePath $exe -ArgumentList @('--validate',('"' + $sample.FullName + '"')) -PassThru
     if (!$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0) { throw ('Invalid packaged recipe ' + $sample.Name) }
 }
+if ($env:FANGDESK_DISPOSABLE_SHELL -eq 'github-hosted' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted' -and $env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_REPOSITORY -eq 'AFangTeam/FangDesk2027') {
+    # Also run the actual zipped EXE. Close only this test window, without granting any consent.
+    $state = Join-Path $env:LOCALAPPDATA 'FangDesk2027\Windows'
+    if (Test-Path -LiteralPath $state) { throw 'Expected an unused, ephemeral Windows profile.' }
+    $desktop = [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory)
+    $names = @(Get-ChildItem -LiteralPath $desktop -Force | Sort-Object Name | ForEach-Object { $_.Name })
+    $preview = Join-Path $actual 'Examples\Classic.json'
+    $receipt = Join-Path $state 'status.json'
+    $viewer = Start-Process -FilePath $exe -ArgumentList @('--review',('"' + $preview + '"')) -PassThru
+    for ($i=0; $i -lt 100; $i++) {
+        Start-Sleep -Milliseconds 245
+        $viewer.Refresh()
+        if ($viewer.HasExited) { throw 'The packaged application exited before review.' }
+        if ($viewer.MainWindowHandle -ne [IntPtr]::Zero -and (Test-Path -LiteralPath $receipt)) {break}
+    }
+    $read = Get-Content -Raw -LiteralPath $receipt | ConvertFrom-Json
+    if ($read.pid -ne $viewer.Id -or $read.operation -ne 'review' -or $viewer.MainWindowTitle -ne 'FangDesk2027') {throw 'No visible review.'}
+    if (!$viewer.CloseMainWindow() -or !$viewer.WaitForExit(15000) -or $viewer.ExitCode -ne 0) {throw 'Could not cancel the test review.'}
+    $end = Get-Content -Raw -LiteralPath $receipt | ConvertFrom-Json
+    $after = @(Get-ChildItem -LiteralPath $desktop -Force | Sort-Object Name | ForEach-Object { $_.Name })
+    if ($end.operation -ne 'cancelled' -or $end.moved -ne 0 -or ($names -join '|') -ne ($after -join '|') -or
+        (Test-Path -LiteralPath (Join-Path $state 'recovery.json')) -or (Test-Path -LiteralPath (Join-Path $state 'active.json'))) {throw 'Cancel changed the desktop.'}
+    Write-Output 'PASS packaged GUI opens the native review and cancels with no desktop edits'
+}
 $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath "$zip.sha256" -Value "$sha  $label.zip" -Encoding ASCII
 Write-Output "WINDOWS PACKAGE PASS · $version · $commit · $sha"

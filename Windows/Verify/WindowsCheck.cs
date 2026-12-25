@@ -50,6 +50,10 @@ internal static class WindowsCheck {
         Assert(!Directory.EnumerateFileSystemEntries(path).Any()&&recovered.Kept==0,"only own icon files removed");
         var wallpaper=new Fake {Value=new Picture{Path=mountain,Static=true,Monitor="test"}};
         var op=new WallChanges(wallpaper,home);string other=Path.Combine(repo,"Resources","album1.jpg");
+        Assert(File.Exists(mountain)&&File.Exists(other),"checked-in wallpaper assets");
+        Assert(Photos.Valid(mountain)&&Photos.Valid(other),"fixed-drive JPEG inputs");
+        Assert(Photos.Decode(mountain,160)?.PixelWidth==160,"WIC mountain decode");
+        Assert(Photos.Decode(other,160)?.PixelWidth==160,"WIC alternate decode");
         Assert(op.Apply(reverse,wallpaper.Current(),other),"wallpaper receipt");
         Assert(op.Restore(reverse)=="restored"&&wallpaper.Current().Path==mountain,"wallpaper undo");
         Assert(op.Apply(reverse,wallpaper.Current(),other),"wallpaper repeat");
@@ -70,9 +74,11 @@ internal static class WindowsCheck {
         Console.WriteLine("PASS Windows IDs, isolated folder decoration, profiles, changed album, simulated wallpaper and recovery");
     }
     static void Samples() {
-        var p=Draft("Classic");var wall=new Picture{Static=true,Monitor="sample",Path=mountain};
+        var p=Profile.Draft(Plan.Read(Plan.Initial("classic")),null,Path.Combine(app,"Cards"));var wall=new Picture{Static=true,Monitor="sample",Path=mountain};
         var tick=new Moments{Now=new DateTime(2026,12,25,16,48,0)};
-        var names=p.Plan.Raw["folders"].Select(x=>(string)x["name"]).ToArray();
+        var names=new[]{"Photos","Projects","Reference","Notes"};
+        var sample=Photos.Inspect(mountain,4,true,1920,1080);
+        Assert(sample.Mountain && sample.Bgra?.Length>0 && sample.Pick(p.Plan)=="sun","mountain actually rendered");
         Save(Preview.Image(1920,1080,p,wall,names,tick),"classic");
         Save(Preview.Image(1280,720,p,wall,names,tick,new[]{new Box(0,0,93,330),new Box(850,0,400,100)}),"laptop");
         tick.Start(25);tick.Tick(tick.Now.AddMinutes(19));Save(Preview.Image(1440,900,p,wall,names,tick),"focus");
@@ -101,6 +107,7 @@ internal static class WindowsCheck {
         var bins=Categories.Choose(p.Plan,entries,Array.Empty<string>());Categories.Match(entries,bins);
         var review=new Review(p,forest,wall,entries,bins,false,false,true);
         Screen(review.Window,"review");
+        Assert(review.ClearNames,"move list shows the names");
         Console.WriteLine("PASS real WPF rendering for setup, move list, laptop, 18 marks, focus and finale");
     }
     static async Task Cards() {

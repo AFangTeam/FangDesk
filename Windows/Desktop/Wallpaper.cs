@@ -121,15 +121,25 @@ internal static class Photos {
             return info.Exists && info.Length>0 && info.Length<=83886080 && !Disk.Link(info.Attributes);
         }catch{return false;}
     }
-    internal static BitmapImage Decode(string file,int width) {
+    internal static BitmapSource Decode(string file,int width) {
         try {
             if(!Valid(file))return null;
             using var stream=File.OpenRead(file);
+            // StreamSource has no URI to invalidate. WIC must finish while the stream is open.
+            var flags=BitmapCreateOptions.IgnoreColorProfile;
+            var bounds=BitmapDecoder.Create(stream,flags,BitmapCacheOption.None).Frames[0];
+            if(bounds.PixelHeight<1||bounds.PixelWidth<1||
+                (long)bounds.PixelHeight*bounds.PixelWidth>120000000L)return null;
             var picture=new BitmapImage();
-            picture.BeginInit();picture.CacheOption=BitmapCacheOption.OnLoad;
-            picture.StreamSource=stream;picture.DecodePixelWidth=width;
-            picture.CreateOptions=BitmapCreateOptions.IgnoreImageCache;
-            picture.EndInit();picture.Freeze();
+            picture.BeginInit();
+            picture.CacheOption=BitmapCacheOption.OnLoad;
+            picture.CreateOptions=flags;
+            stream.Position=0;
+            picture.StreamSource=stream;
+            picture.DecodePixelWidth=Math.Min(bounds.PixelWidth,Math.Min(width,
+                Math.Max(1,(int)(8192L*bounds.PixelWidth/bounds.PixelHeight))));
+            picture.EndInit();
+            picture.Freeze();
             return picture;
         }catch{return null;}
     }

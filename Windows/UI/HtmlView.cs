@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -40,9 +41,13 @@ internal sealed class HtmlView:IDisposable {
             cfg.IsWebMessageEnabled=true;cfg.IsStatusBarEnabled=false;
             core.IsMuted=true;
             browser.ZoomFactor=window.Width/(size=="1x1"?164:344);
+            // A distinct origin per instance, served entirely in memory. No file access or network fallback.
+            string document="https://"+Guid.NewGuid().ToString("N")+".invalid/index.html";
+            byte[] markup=Encoding.UTF8.GetBytes(HtmlCard.Document(profile.Html[name]));
+            ulong? navigation=null;
             core.NavigationStarting+=(_,e)=>{
-                if(started||e.Uri!="about:blank"){e.Cancel=true;return;}
-                started=true;
+                if(started||e.Uri!=document){e.Cancel=true;return;}
+                started=true;navigation=e.NavigationId;
             };
             core.FrameNavigationStarting+=(_,e)=>e.Cancel=true;
             core.NewWindowRequested+=(_,e)=>e.Handled=true;
@@ -51,11 +56,14 @@ internal sealed class HtmlView:IDisposable {
             core.LaunchingExternalUriScheme+=(_,e)=>e.Cancel=true;
             core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
             core.WebResourceRequested+=(_,e)=>{
-                if(!e.Request.Uri.StartsWith("data:image/",StringComparison.OrdinalIgnoreCase) && e.Request.Uri!="about:blank")
+                if(e.ResourceContext==CoreWebView2WebResourceContext.Document && e.Request.Uri==document && e.Request.Method=="GET")
+                    e.Response=core.Environment.CreateWebResourceResponse(new MemoryStream(markup,false),200,"OK",
+                        "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-DNS-Prefetch-Control: off");
+                else if(!e.Request.Uri.StartsWith("data:image/",StringComparison.OrdinalIgnoreCase))
                     e.Response=core.Environment.CreateWebResourceResponse(null,403,"Offline","Content-Type: text/plain");
             };
             core.WebMessageReceived+=(_,e)=>{
-                if(disposed||e.Source!="about:blank")return;
+                if(disposed||e.Source!=document)return;
                 try {
                     var message=e.TryGetWebMessageAsString();
                     if(message==null||message.Length>8192)return;
@@ -82,12 +90,12 @@ internal sealed class HtmlView:IDisposable {
                 }catch{ /* Ignore messages outside the card's two-operation storage contract. */ }
             };
             core.NavigationCompleted+=(_,e)=>{
-                if(disposed || Ready)return;
+                if(disposed || Ready || navigation!=e.NavigationId)return;
                 if(e.IsSuccess){
                     Ready=true;window.Drawing.Visibility=Visibility.Collapsed;
                 }else Failure=e.WebErrorStatus.ToString();
             };
-            core.NavigateToString(HtmlCard.Document(profile.Html[name]));
+            core.Navigate(document);
         }catch(Exception e) {
             Failure=e.GetType().Name;
             if(!disposed)Dispose();

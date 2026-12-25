@@ -31,6 +31,8 @@ internal sealed class Review {
     Button apply;
     CheckBox changeWall,sortFiles,icons;
     DataGrid list;
+    internal bool ClearNames=>list==null || rows.Count==0 || list.Columns[1].ActualWidth>=180;
+    bool bulk;
     List<ReviewRow> rows;
     List<Entry> entries;
     Bucket[] bins;
@@ -118,7 +120,13 @@ internal sealed class Review {
             f.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
             f.SetBinding(CheckBox.IsCheckedProperty,new Binding("Selected"){Mode=BindingMode.TwoWay,UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged});
             cc.CellTemplate.VisualTree=f;list.Columns.Add(cc);
-            list.Columns.Add(new DataGridTextColumn {Header=T("桌面项目","Desktop item"),Binding=new Binding("Name"),IsReadOnly=true,Width=new DataGridLength(1,DataGridLengthUnitType.Star)});
+            var names=new DataGridTextColumn {Header=T("桌面项目","Desktop item"),Binding=new Binding("Name"),IsReadOnly=true,MinWidth=185,Width=355};
+            var cell=new Style(typeof(TextBlock));
+            cell.Setters.Add(new Setter(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center));
+            cell.Setters.Add(new Setter(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis));
+            cell.Setters.Add(new Setter(FrameworkElement.ToolTipProperty,new Binding("Name")));
+            names.ElementStyle=cell;list.Columns.Add(names);
+            list.SizeChanged+=(_,e)=>names.Width=Math.Max(185,e.NewSize.Width-61-200-SystemParameters.VerticalScrollBarWidth-4);
             var dest=new DataGridTemplateColumn {Header=T("移入","Move into"),Width=200,CellTemplate=new DataTemplate()};
             var cb=new FrameworkElementFactory(typeof(ComboBox));
             cb.SetValue(ItemsControl.ItemsSourceProperty,bins.Select(b=>b.Name).ToArray());
@@ -167,12 +175,15 @@ internal sealed class Review {
         previewPhotos=Pictures.Count>0;
         Update();Render();
     }
-    void SetAll(bool yes) {foreach(var row in rows)row.Selected=yes;}
+    void SetAll(bool yes) {
+        bulk=true;try{foreach(var row in rows)row.Selected=yes;}finally{bulk=false;Update();}
+    }
     void Render() {
         var picture=Replace?Requested:seen;
         preview.Source=Preview.Image(1440,810,profile,picture,Sort?bins.Select(b=>b.Name).ToArray():null,null,null,previewPhotos);
     }
     void Update() {
+        if(bulk)return;
         if(list!=null)list.IsEnabled=Sort;
         if(icons!=null)icons.IsEnabled=Sort;
         int n=Sort?entries.Count(e=>e.Eligible&&e.Selected):0;

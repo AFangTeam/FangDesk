@@ -27,7 +27,7 @@ internal sealed class WallpaperSample {
     public string Tone="sunrise";
     public string Scene="plain";
     public double Light(double x,double y) {
-        if(Bgra==null)return .74;
+        if(Bgra==null)return .28;
         int k=Index(x,y);
         return (.21*Bgra[k+2]+.72*Bgra[k+1]+.07*Bgra[k])/255d;
     }

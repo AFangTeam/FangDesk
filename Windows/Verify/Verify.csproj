@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>FangDesk.Verification</AssemblyName>
+    <Prefer32Bit>false</Prefer32Bit>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <StartupObject>FangDesk.WindowsCheck</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Tests/CoreCheck.cs" />
+    <Reference Include="System.Drawing;System.Windows.Forms;System.Xaml;WindowsBase;PresentationCore;PresentationFramework" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <ProjectReference Include="../FangDesk.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+{
+  "mode":"create",
+  "scope":"all",
+  "wallpaper":"keep",
+  "tools":["calendar","hour","water","resume","habit"],
+  "habit":"出门散步",
+  "cards":[{"template":"Pack","side":"right","data":{"title":"去散步","items":["钥匙","耳机","水壶","门卡"]}}],
+  "words":["轻松","耐心","进步","出发"],
+  "action":"card","target":"Pack.html",
+  "motif":"auto",
+  "organize":"review"
+}

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>FangDesk</AssemblyName>
+    <RootNamespace>FangDesk</RootNamespace>
+    <Product>FangDesk2027</Product>
+    <Authors>AFangTeam</Authors>
+    <Copyright>Copyright © 2026 AFangTeam</Copyright>
+    <Version>0.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>FangDesk.ico</ApplicationIcon>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/FangDesk/Windows</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Core/*.cs;Desktop/*.cs;UI/*.cs;Program.cs" />
+    <Reference Include="System.Drawing;System.Windows.Forms;System.Xaml;WindowsBase;PresentationCore;PresentationFramework;System.IO.Compression.FileSystem;UIAutomationTypes" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <Content Include="../Resources/simon-berger-twukN12EN7c-unsplash.jpg" Link="Assets/Mountain.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Example/Letter.html;../Example/Pack.html;../Example/NextTrain.html;../Example/CallHome.html;../Example/Reading.html;../Example/Rest.html" Link="Cards/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+{
+  "mode":"gift",
+  "scope":"all",
+  "wallpaper":"keep",
+  "language":"en",
+  "tools":["calendar","resume","rest"],
+  "goals":[{"title":"Go on a walk","target":52},{"title":"See the sea","target":1},{"title":"Keep a photo","target":12}],
+  "words":["Light","Home","Time","Sky"],
+  "cards":[{"template":"Letter","side":"right","data":{"title":"After work","lines":["After the last shot,","put the camera down.","Watch the light fade.","This part is yours."]}}],
+  "action":"card","target":"Letter.html",
+  "motif":"ink",
+  "skyLines":[[[34,43],[73,5],[48,64],[34,43]],[[48,64],[73,5],[56,85],[48,64]],[[48,64],[48,96],[52,72],[48,64]],[[4,66],[14,74],[26,76],[42,70]]],
+  "organize":"review"
+}

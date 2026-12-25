@@ -17,14 +17,18 @@ $bundle = Join-Path $OutDir 'bundle'
 if ((Test-Path $proof) -or (Test-Path $bundle)) { throw 'Use a new empty output directory.' }
 New-Item -ItemType Directory -Path $dir,$proof,$bundle | Out-Null
 function Invoke-DotnetChecked {
-    & dotnet @args
-    if ($LASTEXITCODE -ne 0) { throw 'A build or verification step failed.' }
+    Push-Location -LiteralPath $PSScriptRoot
+    try {
+        & dotnet @args
+        if ($LASTEXITCODE -ne 0) { throw 'A build or verification step failed.' }
+    } finally { Pop-Location }
 }
+Invoke-DotnetChecked --version
 $checks = Join-Path $PSScriptRoot 'Verify\Verify.csproj'
 $logic = Join-Path $PSScriptRoot 'Tests\CoreCheck.csproj'
 foreach ($project in $logic,$checks) {
     Invoke-DotnetChecked restore $project --locked-mode --source https://api.nuget.org/v3/index.json
-    Invoke-DotnetChecked build $project -c Release --no-restore -p:ContinuousIntegrationBuild=true "-p:SourceRevisionId=$commit"
+    Invoke-DotnetChecked build $project -c Release --no-restore "-p:ContinuousIntegrationBuild=true" "-p:SourceRevisionId=$commit"
 }
 Invoke-DotnetChecked (Join-Path $PSScriptRoot 'Tests\bin\Release\net10.0\CoreCheck.dll') $repo
 $bin = Join-Path $PSScriptRoot 'bin\Release\net48'

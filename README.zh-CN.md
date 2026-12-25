@@ -4,6 +4,14 @@
 
 可以把我的桌面搬到自己的电脑上，也可以让最了解你的 Agent 自由创作。项目代码、示例和配套文档都可以拿去改，也可以商用。
 
+## 视频演示
+
+[![2027，让 AI定制你的 Mac 桌面🙋‍♂️（中文语音）](docs/video-cover.jpg)](https://www.youtube.com/watch?v=fIl-G5iYd-k)
+
+[在 YouTube 观看 · 阿方EricFang](https://www.youtube.com/watch?v=fIl-G5iYd-k) · [在 B 站观看 · 阿方mini](https://www.bilibili.com/video/BV1wqStzxEyc/)
+
+视频语言：中文。
+
 **Windows 预览版** · [下载 Windows 压缩包](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.1/FangDesk2027-Windows-0.1.1.zip) · [开始使用与撤销](Windows/README.zh-CN.md) · [给 Windows Agent 的说明](docs/WINDOWS.md)
 
 > 用 GitHub 上的 AFangTeam/FangDesk2027，帮我配一套适合我的 Windows 桌面。

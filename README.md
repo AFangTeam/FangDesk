@@ -4,6 +4,14 @@
 
 Recreate AFang’s desktop or give your agent creative freedom to build something for you. The code, examples and guides are open for reuse, including commercial projects.
 
+## Watch the Video
+
+[![2027，让 AI定制你的 Mac 桌面🙋‍♂️ (Chinese audio)](docs/video-cover.jpg)](https://www.youtube.com/watch?v=fIl-G5iYd-k)
+
+[Watch on YouTube · 阿方EricFang](https://www.youtube.com/watch?v=fIl-G5iYd-k) · [Watch on Bilibili · 阿方mini](https://www.bilibili.com/video/BV1wqStzxEyc/)
+
+Video language: Mandarin Chinese.
+
 **Windows preview** · [Download the Windows ZIP](https://github.com/AFangTeam/FangDesk2027/releases/download/windows-v0.1.1/FangDesk2027-Windows-0.1.1.zip) · [First steps and undo](Windows/README.md) · [Setup for Windows agents](docs/WINDOWS.md)
 
 > Use AFangTeam/FangDesk2027 on GitHub to set up a Windows desktop that suits me.
